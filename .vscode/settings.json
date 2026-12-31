@@ -1,0 +1,4 @@
+{
+  "cucumber.features": ["backend/apitest/features/**/*.feature"],
+  "cucumber.glue": ["backend/apitest/**/*_test.go"]
+}
