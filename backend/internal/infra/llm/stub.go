@@ -19,7 +19,7 @@ func (Stub) Decide(_ context.Context, input run.NavigationInput) (run.Decision, 
 	decision := run.Decision{Model: "stub", PromptVersion: "stub"}
 	if targets := input.Page.Targets(); len(targets) > 0 && len(input.History) < stubClickLimit {
 		target := targets[0]
-		a, err := run.NewAction(run.ActionSpec{Type: run.Click, Target: &target, Label: "ここを押す", Message: "（スタブ）画面の最初の要素を押します"})
+		a, err := run.NewAction(run.ActionSpec{Type: run.Click, Target: &target, Label: "最初の要素を押す", Message: "（スタブ）画面の最初の要素を押します"})
 		if err != nil {
 			return run.Decision{}, err
 		}

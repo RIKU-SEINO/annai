@@ -175,9 +175,6 @@ func NewAction(spec ActionSpec) (Action, error) {
             return Action{}, fmt.Errorf("%s without target: %w", spec.Type, ErrInvalidAction)
         }
     case Request:
-        if spec.Label != "" {
-            return Action{}, fmt.Errorf("%s with label: %w", spec.Type, ErrInvalidAction)
-        }
     case Back, Ask, Finish, Unable:
         if spec.Target != nil {
             return Action{}, fmt.Errorf("%s with target: %w", spec.Type, ErrInvalidAction)

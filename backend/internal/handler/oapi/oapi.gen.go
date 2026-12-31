@@ -71,7 +71,7 @@ func (e StepResult) Valid() bool {
 
 // Action 次の1操作
 type Action struct {
-	// Label 押す場所の横に出す短い文言。click と input のときだけ入る
+	// Label 操作を表す短い文言。押す場所の横とパネルに出す。click と input では入り、request では入ることがある
 	Label *string `json:"label,omitempty"`
 
 	// Message パネルの中に出す説明。request では頼むこと、ask では質問

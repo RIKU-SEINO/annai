@@ -62,7 +62,7 @@ POST /runs
   "action": {
     "type": "click",
     "target": 12,
-    "label": "ここを押す",
+    "label": "「契約情報」を開く",
     "message": "請求書の送付先は「契約情報」の中で変えられます"
   }
 }
@@ -174,7 +174,7 @@ flowchart LR
 | `type` | `click`、`input`、`back`、`request`、`ask`、`finish`、`unable`のどれか（下の表） |
 | `target` | 操作する要素の番号。`click`と`input`では必ず入る。`request`では、示せる要素があるときだけ入る |
 | `value` | 入力する内容。`input`のときだけ入る |
-| `label` | 押す場所の横に出す短い文言。`click`と`input`のときだけ入る |
+| `label` | 操作を表す短い文言。押す場所の横と、パネルのやりとりに出す。`click`と`input`では入り、`request`では入ることがある |
 | `message` | パネルの中に出す説明。`request`では頼むこと、`ask`では質問 |
 | `options` | 質問の選択肢（`label`と、あれば`description`）。`ask`のときだけ、2〜4つ入る |
 

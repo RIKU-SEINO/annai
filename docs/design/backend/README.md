@@ -125,7 +125,7 @@ LLMの返答は、次を検証してから返す。
 - `type`が7つの操作（[api.md](../api.md)の`action`）のどれかである
 - 操作の種類と、番号（`target`）の有無が合っている。`click`と`input`には番号があり、`request`は示せる要素があるときだけ番号を持ち、ほかにはない
 - `target`が、送られてきた画面の中にある
-- 種類ごとに入る項目だけが入っている（`label`は`click`と`input`だけ、`value`は`input`だけ、`options`は`ask`だけで2〜4つ）
+- 種類ごとに入る項目だけが入っている（`label`は`click`、`input`、`request`だけ、`value`は`input`だけ、`options`は`ask`だけで2〜4つ）
 - 長さが上限（[api.md](../api.md)の長さの上限）に収まっている
 
 ## サービスの分け方

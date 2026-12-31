@@ -61,7 +61,7 @@ model Action {
   @maxLength(500)
   value?: string;
 
-  /** 押す場所の横に出す短い文言。click と input のときだけ入る */
+  /** 操作を表す短い文言。押す場所の横とパネルに出す。click と input では入り、request では入ることがある */
   @maxLength(100)
   label?: string;
 
