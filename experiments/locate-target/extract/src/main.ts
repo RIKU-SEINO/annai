@@ -1,10 +1,22 @@
-// cases/*.json の画面を読み取り、results/extracted.json に書き出す
+// cases/*.json の画面を読み取り、results/extracted-<読み取り方>.json に書き出す
+// 使い方：npm run extract -- --reader ax        読み取り方を選ぶ（既定は page-agent）
+//         npm run extract -- --reader ax --all  採点から外した問題も含める
 import { readdir, readFile, writeFile, mkdir } from 'node:fs/promises'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import puppeteer from 'puppeteer-core'
 import type { ActionType, Case, ExtractedCase, ExtractedFile } from './types'
-import { CASES_DIR, CHROME_PATH, PAGES_DIR, RESULTS_DIR, injectBrowserBundle, isRecord, VIEWPORT } from './common'
+import {
+  CASES_DIR,
+  CHROME_PATH,
+  PAGES_DIR,
+  RESULTS_DIR,
+  VIEWPORT,
+  extractedPath,
+  injectBrowserBundle,
+  isRecord,
+  readerOption,
+} from './common'
 
 const ACTION_TYPES: readonly ActionType[] = ['click', 'input', 'explain']
 
@@ -53,13 +65,16 @@ async function loadCases(): Promise<Case[]> {
 }
 
 async function main(): Promise<void> {
+  const reader = readerOption()
+  const includeExcluded = process.argv.includes('--all')
   const cases = await loadCases()
+  console.log(`読み取り方: ${reader}`)
   const browser = await puppeteer.launch({ executablePath: CHROME_PATH, headless: true })
   const extracted: ExtractedCase[] = []
   const problems: string[] = []
   try {
     for (const testCase of cases) {
-      if (testCase.exclude !== undefined) {
+      if (testCase.exclude !== undefined && !includeExcluded) {
         console.log(`${testCase.id}: 採点から外す（${testCase.exclude}）`)
         continue
       }
@@ -71,7 +86,8 @@ async function main(): Promise<void> {
         })
         await injectBrowserBundle(page)
         const result = await page.evaluate(
-          (selectors) => window.annaiExtract(selectors),
+          (name, selectors) => window.annaiExtract(name, selectors),
+          reader,
           testCase.expect.selectors,
         )
         if (result.unmatchedSelectors.length > 0) {
@@ -96,8 +112,8 @@ async function main(): Promise<void> {
     throw new Error(`問題の定義を直す:\n${problems.join('\n')}`)
   }
   await mkdir(RESULTS_DIR, { recursive: true })
-  const output: ExtractedFile = { generatedAt: new Date().toISOString(), cases: extracted }
-  const outPath = join(RESULTS_DIR, 'extracted.json')
+  const output: ExtractedFile = { reader, generatedAt: new Date().toISOString(), cases: extracted }
+  const outPath = extractedPath(reader)
   await writeFile(outPath, `${JSON.stringify(output, null, 2)}\n`)
   console.log(`${extracted.length}件を書き出した: ${outPath}`)
 }
