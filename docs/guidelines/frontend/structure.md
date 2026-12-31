@@ -78,7 +78,7 @@ frontend/
 | ルール | 強さ | 理由 |
 |---|---|---|
 | 1つの処理を、`RunController`の1つのメソッドにする | 必須 | 処理のエントリポイントを1か所にする |
-| ルール（例：知らない`type`は説明だけにする）は、modelの関数に書く | 必須 | Preactやブラウザなしで、単体でテストできるようにする |
+| ルール（例：知らない`type`は`target`のない`request`として扱う）は、modelの関数に書く | 必須 | Preactやブラウザなしで、単体でテストできるようにする |
 | uiに判断を書かない。modelが決めた状態を表示するだけにする | 必須 | 判断を1か所に集める |
 
 ### 外部を扱うとき
@@ -119,7 +119,7 @@ frontend/
 |---|---|---|
 | APIとやり取りする型（`Action`など）は、生成した型をそのまま使い、modelで同じ形の型を作り直さない | 必須 | 2重に持つと、TypeSpecを変えたときにずれる |
 | 外から来た値（APIの返答、保存したデータ、拡張機能の中のメッセージ）は、adapterでValibotで検証してから渡す | 必須 | 外から来た値を信じない |
-| APIの返答のスキーマには、知らない`type`の受け皿を置き、`message`があれば`explain`として扱う | 必須 | サーバーを先に更新しても、古い拡張機能が止まらない（[設計のapi.md](../../design/api.md)） |
+| APIの返答のスキーマには、知らない`type`の受け皿を置き、`message`があれば`target`のない`request`として扱う | 必須 | サーバーを先に更新しても、古いクライアントが止まらない（[設計のapi.md](../../design/api.md)） |
 | 検証済みであることが要る型（`SendablePage`）はブランド型にし、作る関数を1つにする | 必須 | 入力欄の値を除き忘れた画面を、型の誤りにする |
 | 入力欄の値は、`PageReader`の実装が除いて返す。modelの`toSendablePage`は、実装によらない仕上げ（URLのクエリとフラグメントを除く、パスワード欄が残っていないかを確認する）をして、`SendablePage`を作る。パスワード欄が残っていたら、送らずに`throw`する | 必須 | 値は文字列になる前にしか安全に除けないので、読み取りの実装ごとに要る。仕上げは、どの実装でも同じ処理を通す |
 | modelの型は`readonly`にする | 推奨 | 作った後に書き換えない |
@@ -143,14 +143,14 @@ export type SendablePage = Readonly<{ url: string; title: string; format: string
 // API の返答を検証する。検証した値は、生成した型の Action として使う
 const KnownActionSchema = v.variant("type", [
   v.object({ type: v.literal("click"), target: v.number(), label: v.string(), message: v.string() }),
-  v.object({ type: v.literal("explain"), message: v.string() }),
+  v.object({ type: v.literal("finish"), message: v.string() }),
   // ...
 ]);
 
-// 知らない type は、message だけを持つ explain として扱う（設計の api.md）
+// 知らない type は、target のない request として扱う（設計の api.md）
 const UnknownActionSchema = v.pipe(
   v.object({ type: v.string(), message: v.string() }),
-  v.transform(({ message }) => ({ type: "explain" as const, message })),
+  v.transform(({ message }) => ({ type: "request" as const, message })),
 );
 
 const ActionSchema = v.union([KnownActionSchema, UnknownActionSchema]);

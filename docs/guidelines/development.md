@@ -13,7 +13,7 @@
 | ファイル | 役割 |
 |---|---|
 | `.devcontainer/Dockerfile` | 開発用のイメージ。Go、Node.js、pnpm、golangci-lintとそのバージョン |
-| `compose.yaml` | `workspace`（開発用のコンテナ）と`dynamodb`（DynamoDB Local）。本番に載せるAPIのイメージは、別のサービス（`api`）として作る |
+| `compose.yaml` | `workspace`（開発用のコンテナ）と`dynamodb`（DynamoDB Local） |
 | `bin/dev` | `workspace`の中でコマンドを動かす。止まっていれば立ち上げる |
 | `Makefile` | よく使う操作（立ち上げる、止める、シェルに入る、ビルドし直す）。コードのタスクは、コードを足すときに足す |
 | `.devcontainer/devcontainer.json` | エディタから`workspace`につなぐときの設定。使わなくてもよい |
