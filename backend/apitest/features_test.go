@@ -1,0 +1,48 @@
+// Package apitest_test は、API を外から呼び、features/ のシナリオどおりに動くかを確かめる。
+package apitest_test
+
+import (
+	"context"
+	"os"
+	"strconv"
+	"testing"
+	"time"
+
+	"github.com/cucumber/godog"
+
+	ddb "github.com/RIKU-SEINO/annai/backend/internal/infra/dynamodb"
+)
+
+func TestFeatures(t *testing.T) {
+	// arrange
+	endpoint := os.Getenv("DYNAMODB_ENDPOINT")
+	if endpoint == "" {
+		t.Skip("DYNAMODB_ENDPOINT がないので飛ばす（bin/dev の中で動かす）")
+	}
+	ctx := context.Background()
+	client, err := ddb.NewClient(ctx, endpoint)
+	if err != nil {
+		t.Fatal(err)
+	}
+	suffix := strconv.FormatInt(time.Now().UnixNano(), 36)
+	runsTable, idempotencyTable := "apitest-runs-"+suffix, "apitest-idem-"+suffix
+	if err := ddb.CreateTables(ctx, client, runsTable, idempotencyTable); err != nil {
+		t.Fatal(err)
+	}
+	runRepository := ddb.NewRunRepository(client, runsTable)
+	store := ddb.NewIdempotencyStore(client, idempotencyTable)
+	suite := godog.TestSuite{
+		ScenarioInitializer: func(sc *godog.ScenarioContext) {
+			newScenario(runRepository, store).register(sc)
+		},
+		Options: &godog.Options{Format: "pretty", Paths: []string{"features"}, Strict: true, TestingT: t},
+	}
+
+	// act
+	status := suite.Run()
+
+	// assert
+	if status != 0 {
+		t.Fatalf("シナリオが失敗した（status = %d）", status)
+	}
+}
