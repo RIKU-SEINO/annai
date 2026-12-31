@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head><meta charset="utf-8"><title>ヘアサロン ことり｜ネット予約（確認）</title>
+<style>body{font-family:sans-serif;margin:0}header,main{padding:12px 24px}label{display:block;margin-top:8px}</style></head>
+<body>
+<header>
+  <span>ヘアサロン ことり</span>
+  <a href="mypage.html">マイページ</a>
+  <a href="reservations.html">予約の確認・変更</a>
+  <a href="login.html">ログイン</a>
+</header>
+<main>
+  <h1>ネット予約</h1>
+  <p>メニューと日時を選んでください。当日のご予約はお電話でお願いします。</p>
+  <form action="confirm.html">
+    <label>メニュー
+      <select name="menu">
+        <option>カット（4,400円）</option>
+        <option>カット＋カラー（9,900円）</option>
+        <option>カラーのみ（6,600円）</option>
+        <option>ヘッドスパ（3,300円）</option>
+      </select>
+    </label>
+    <label>スタイリスト
+      <select name="stylist">
+        <option>指名なし</option>
+        <option>佐藤</option>
+        <option>鈴木</option>
+      </select>
+    </label>
+    <label>ご希望日 <input type="date" name="date"></label>
+    <label>ご要望 <textarea name="note">前回と同じ長さで</textarea></label>
+    <button type="submit">空き時間を見る</button>
+  </form>
+  <h2>クーポン</h2>
+  <ul>
+    <li>初回限定 カット20%オフ <a href="coupon/1.html">このクーポンで予約</a></li>
+    <li>平日限定 ヘッドスパ無料 <a href="coupon/2.html">このクーポンで予約</a></li>
+  </ul>
+  <p><a href="cancel-policy.html">キャンセル料について</a></p>
+</main>
+<!-- 予約内容の確認。aria-modal で、裏を操作できないことを示している -->
+<div style="position:fixed;inset:0;background:rgba(0,0,0,.5)"></div>
+<div role="dialog" aria-modal="true" aria-labelledby="confirm-title" style="position:fixed;top:120px;left:50%;transform:translateX(-50%);background:#fff;padding:24px;width:420px">
+  <h2 id="confirm-title">予約内容の確認</h2>
+  <p>カット（4,400円）／指名なし／1月10日（土）14:00</p>
+  <button type="button">この内容で予約する</button>
+  <button type="button" class="back">日時を選び直す</button>
+</div>
+</body></html>
