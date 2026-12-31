@@ -23,7 +23,7 @@ export const defaultLayout: PanelLayout = { collapsed: false };
 // minWidthEm と minHeightEm と maxWidthEm は、パネルの大きさの下限と幅の上限を、パネルの文字の大きさの倍数で表す。
 const minWidthEm = 18;
 const minHeightEm = 12;
-const maxWidthEm = 48;
+const maxWidthEm = 40;
 
 // viewportMarginEm は、幅の上限を決めるときに、表示領域の左右に残す幅を、文字の大きさの倍数で表す。
 const viewportMarginEm = 2;

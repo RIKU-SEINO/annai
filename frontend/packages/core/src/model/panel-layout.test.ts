@@ -26,7 +26,7 @@ function fakeStore(initial?: PanelLayout): { store: LayoutStore; saved: PanelLay
 
 describe("sizeLimits", () => {
   it.each<[string, number, { width: number; height: number }, ReturnType<typeof sizeLimits>]>([
-    ["広い画面", 16, { width: 1600, height: 1000 }, { minWidth: 288, minHeight: 192, maxWidth: 768, maxHeight: 900 }],
+    ["広い画面", 16, { width: 1600, height: 1000 }, { minWidth: 288, minHeight: 192, maxWidth: 640, maxHeight: 900 }],
     [
       "幅の狭い画面",
       16,
@@ -37,7 +37,7 @@ describe("sizeLimits", () => {
       "文字の大きな設定",
       20,
       { width: 1600, height: 1000 },
-      { minWidth: 360, minHeight: 240, maxWidth: 960, maxHeight: 900 },
+      { minWidth: 360, minHeight: 240, maxWidth: 800, maxHeight: 900 },
     ],
   ])("%sのとき、下限と上限を文字の大きさと画面から決める", (_name, emPx, viewport, expected) => {
     // Act
@@ -49,12 +49,12 @@ describe("sizeLimits", () => {
 });
 
 describe("clampSize", () => {
-  const limits = { minWidth: 288, minHeight: 192, maxWidth: 768, maxHeight: 900 };
+  const limits = { minWidth: 288, minHeight: 192, maxWidth: 640, maxHeight: 900 };
 
   it.each<[string, PanelSize, PanelSize]>([
     ["範囲の中", { width: 400, height: 300 }, { width: 400, height: 300 }],
     ["下限より小さい", { width: 100, height: 50 }, { width: 288, height: 192 }],
-    ["上限より大きい", { width: 2000, height: 2000 }, { width: 768, height: 900 }],
+    ["上限より大きい", { width: 2000, height: 2000 }, { width: 640, height: 900 }],
   ])("大きさが%sとき、範囲に収めた大きさを返す", (_name, size, expected) => {
     // Act
     const clamped = clampSize(size, limits);

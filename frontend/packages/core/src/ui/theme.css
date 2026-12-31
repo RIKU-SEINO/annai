@@ -1,6 +1,8 @@
 /* theme.css は、annai の色を表す。色はここでだけ決め、ほかの CSS は変数で使う。 */
 .annai-theme {
   display: contents;
+  /* color-scheme は、サイトが暗い配色でも、入力欄の文字やカーソルの色をこの配色に合わせる。 */
+  color-scheme: light;
   /* accent は、見出し、主なボタン、ハイライトの文言の背景の色を表す。白い文字と並べても読める濃さにする。 */
   --annai-accent: #c94b08;
   /* accent-text は、白い背景の上に書くオレンジの文字の色を表す。 */

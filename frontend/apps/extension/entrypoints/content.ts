@@ -24,6 +24,8 @@ export default defineContentScript({
       position: "inline",
       anchor: "body",
       append: "last",
+      // サイトのキーボードショートカット（GitHub など）が、パネルで打った文字を奪わないようにする。
+      isolateEvents: ["keydown", "keyup", "keypress"],
       onMount: (container) =>
         createAnnai({
           container,
