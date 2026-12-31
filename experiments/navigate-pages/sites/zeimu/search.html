@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head><meta charset="utf-8"><title>検索結果｜ぜいむナビ</title><style>body{font-family:sans-serif;margin:0}header,nav,main,footer{padding:10px 24px}nav a,header a{margin-right:14px}li{margin:4px 0}.box{border:1px solid #ccc;padding:10px;margin:8px 0}</style></head>
+<body>
+<header>
+  <a href="index.html">ぜいむナビ 国税の電子手続き</a>
+  <a href="sitemap.html">サイトマップ</a>
+  <a href="faq.html">よくある質問</a>
+  <a href="other.html">お問い合わせ</a>
+  <form action="search.html" style="display:inline"><input type="search" name="q" placeholder="サイト内検索"><button type="submit">検索</button></form>
+  <a href="login.html">ログイン</a>
+</header>
+<nav>
+  <a href="kojin.html">個人の方</a>
+  <a href="other.html">法人の方</a>
+  <a href="nouzei.html">電子納税</a>
+  <a href="other.html">お知らせ</a>
+  <a href="other.html">利用可能時間</a>
+</nav>
+<main>
+<h1>検索結果</h1>
+<ul id="results"></ul>
+<script>
+const pages = [{"title": "申告書つくるコーナー（申告書の作成）", "href": "../sakusei/index.html", "words": "申告書 作成 作る つくる 確定申告 保存データ"}, {"title": "申告データの送信", "href": "soushin.html", "words": "申告 送信 会計ソフト 確定申告"}, {"title": "電子納税", "href": "nouzei.html", "words": "納税 納付 払う 支払 コンビニ クレジットカード"}, {"title": "利用開始の手続き", "href": "kaishi.html", "words": "はじめて 利用開始 登録"}, {"title": "よくある質問", "href": "faq.html", "words": "暗証番号 マイナンバーカード 忘れ 識別番号"}];
+const q = (new URLSearchParams(location.search).get('q') || '').trim();
+const words = q.split(/\s+/).filter(Boolean);
+const hits = words.length === 0 ? [] : pages.filter((p) => words.some((w) => p.words.includes(w) || p.title.includes(w)));
+const list = document.getElementById('results');
+if (hits.length === 0) list.outerHTML = '<p>該当するページはありません。</p>';
+for (const p of hits) {
+  const li = document.createElement('li');
+  const a = document.createElement('a');
+  a.href = p.href; a.textContent = p.title;
+  li.append(a); list.append(li);
+}
+</script>
+</main>
+<footer><a href="other.html">このサイトについて</a> <a href="other.html">個人情報保護方針</a></footer>
+</body></html>

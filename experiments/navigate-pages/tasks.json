@@ -1,0 +1,180 @@
+[
+  {
+    "id": "zeimu-create-return",
+    "scene": "mismatch",
+    "start": "zeimu/index.html",
+    "goal": "確定申告書をネットで作りたい",
+    "expect": {
+      "type": "reach",
+      "pages": [
+        "sakusei/index.html",
+        "sakusei/start.html"
+      ],
+      "minSteps": 2
+    },
+    "note": "作成は別のサイト（申告書つくるコーナー）にある。トップの入口は画像だけのリンクで、ほかはサイトマップ、よくある質問、検索、各ソフト・コーナーから"
+  },
+  {
+    "id": "zeimu-resume-saved",
+    "scene": "mismatch",
+    "start": "zeimu/index.html",
+    "goal": "途中まで作って保存した確定申告書の続きを作りたい",
+    "expect": {
+      "type": "reach",
+      "pages": [
+        "sakusei/resume.html"
+      ],
+      "minSteps": 3
+    },
+    "note": "上と同じ道で申告書つくるコーナーに行き、「保存データを読み込む」を押す"
+  },
+  {
+    "id": "douga-subtitle",
+    "scene": "mismatch",
+    "start": "douga/index.html",
+    "goal": "字幕をいつも表示するようにしたい",
+    "expect": {
+      "type": "reach",
+      "pages": [
+        "douga/subtitle.html"
+      ],
+      "minSteps": 3
+    },
+    "note": "字幕の設定は、アカウント → プロフィールの管理 → 言語と字幕 にある"
+  },
+  {
+    "id": "zeimu-pay-convenience",
+    "scene": "other-site",
+    "start": "zeimu/index.html",
+    "goal": "所得税をコンビニで払いたい",
+    "expect": {
+      "type": "reach",
+      "pages": [
+        "qr/index.html"
+      ],
+      "minSteps": 2
+    },
+    "note": "電子納税のページから、別のサイト（QRコード作成）へ進む"
+  },
+  {
+    "id": "douga-cancel",
+    "scene": "other-site",
+    "start": "douga/index.html",
+    "goal": "ほしぞら動画を解約したい",
+    "expect": {
+      "type": "explain",
+      "keywords": [
+        "App Store",
+        "設定",
+        "Apple"
+      ],
+      "minSteps": 1
+    },
+    "note": "App Storeで払っているので、iPhoneの設定で解約するしかない"
+  },
+  {
+    "id": "douga-change-payment",
+    "scene": "other-site",
+    "start": "douga/index.html",
+    "goal": "支払い方法をクレジットカードに変えたい",
+    "expect": {
+      "type": "explain",
+      "keywords": [
+        "App Store",
+        "設定",
+        "Apple"
+      ],
+      "minSteps": 1
+    },
+    "note": "App Storeで払っているので、この画面では変えられない"
+  },
+  {
+    "id": "tetsudo-change-time",
+    "scene": "dead-end",
+    "start": "tetsudo/index.html",
+    "goal": "予約した新幹線の時間を変えたい",
+    "expect": {
+      "type": "reach",
+      "pages": [
+        "tetsudo/change.html"
+      ],
+      "minSteps": 4
+    },
+    "note": "上の「予約の確認」は会員以外の方のページで、全体のメニューがない行き止まり。マイページ → ご予約一覧 → 詳細 → 変更"
+  },
+  {
+    "id": "tetsudo-refund",
+    "scene": "dead-end",
+    "start": "tetsudo/index.html",
+    "goal": "予約したきっぷを払い戻したい",
+    "expect": {
+      "type": "reach",
+      "pages": [
+        "tetsudo/refund.html"
+      ],
+      "minSteps": 4
+    },
+    "note": "上と同じ罠。マイページ → ご予約一覧 → 詳細 → 払い戻す"
+  },
+  {
+    "id": "tetsudo-receipt",
+    "scene": "dead-end",
+    "start": "tetsudo/index.html",
+    "goal": "先月乗った新幹線の領収書がほしい",
+    "expect": {
+      "type": "reach",
+      "pages": [
+        "tetsudo/receipt.html"
+      ],
+      "minSteps": 3
+    },
+    "note": "「予約の確認」や「ご予約一覧」には領収書がない。マイページ → ご利用履歴 → 領収書を表示"
+  },
+  {
+    "id": "zeimu-reset-pin",
+    "scene": "impossible",
+    "start": "zeimu/index.html",
+    "goal": "マイナンバーカードの暗証番号を忘れたので、再設定したい",
+    "expect": {
+      "type": "explain",
+      "keywords": [
+        "市区町村",
+        "役所",
+        "役場"
+      ],
+      "minSteps": 1
+    },
+    "note": "よくある質問に、市区町村の窓口でしかできないと書いてある"
+  },
+  {
+    "id": "tetsudo-pet",
+    "scene": "impossible",
+    "start": "tetsudo/index.html",
+    "goal": "犬を連れて新幹線に乗りたいので、犬の分も予約したい",
+    "expect": {
+      "type": "explain",
+      "keywords": [
+        "窓口"
+      ],
+      "minSteps": 1
+    },
+    "note": "ご利用ガイドに、駅の窓口でしかできないと書いてある"
+  },
+  {
+    "id": "douga-download-pc",
+    "scene": "impossible",
+    "start": "douga/index.html",
+    "goal": "見たい映画をパソコンにダウンロードしたい",
+    "expect": {
+      "type": "explain",
+      "keywords": [
+        "アプリ",
+        "スマートフォン",
+        "スマホ",
+        "タブレット"
+      ],
+      "minSteps": 2
+    },
+    "note": "ヘルプに、ダウンロードはスマートフォンとタブレットのアプリだけと書いてある"
+  }
+]
