@@ -1,0 +1,17 @@
+#!/bin/sh
+set -eu
+cd "$(dirname "$0")/.."
+
+if [ -z "$(docker compose ps -q --status running workspace)" ]; then
+  docker compose up -d --build workspace >&2
+fi
+
+if [ $# -eq 0 ]; then
+  set -- bash
+fi
+
+if [ -t 0 ] && [ -t 1 ]; then
+  exec docker compose exec workspace "$@"
+else
+  exec docker compose exec -T workspace "$@"
+fi

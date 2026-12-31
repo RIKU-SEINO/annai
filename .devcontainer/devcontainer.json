@@ -1,0 +1,17 @@
+{
+  "name": "annai",
+  "dockerComposeFile": "../compose.yaml",
+  "service": "workspace",
+  "workspaceFolder": "/workspace",
+  "shutdownAction": "none",
+  "customizations": {
+    "vscode": {
+      "extensions": [
+        "golang.go",
+        "biomejs.biome",
+        "typespec.typespec-vscode",
+        "editorconfig.editorconfig"
+      ]
+    }
+  }
+}
