@@ -1,0 +1,8 @@
+[
+  { "page": "real/keisan-nta-top.mhtml", "url": "https://www.keisan.nta.go.jp/kyoutu/ky/sm/top", "how": "manual" },
+  { "page": "real/etax-top.mhtml", "url": "https://www.e-tax.nta.go.jp/", "how": "auto" },
+  { "page": "real/myna-top.mhtml", "url": "https://myna.go.jp/", "how": "auto" },
+  { "page": "real/ekinet-top.mhtml", "url": "https://www.eki-net.com/personal/top/index", "how": "manual" },
+  { "page": "real/amazon-top.mhtml", "url": "https://www.amazon.co.jp/", "how": "auto" },
+  { "page": "real/adobe-cancel-help.mhtml", "url": "https://helpx.adobe.com/jp/account/individual/subscriptions-and-plans/renewals-and-cancellations/cancel-adobe-subscription.html", "how": "manual" }
+]
