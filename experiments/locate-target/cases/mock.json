@@ -3,60 +3,144 @@
     "id": "denki-top-billing-address",
     "page": "mock/denki/top.html",
     "goal": "請求書の送付先を変えたい",
-    "expect": { "type": "click", "selectors": ["nav a[href=\"contract.html\"]"] }
+    "expect": {
+      "type": "click",
+      "selectors": [
+        "nav a[href=\"contract.html\"]"
+      ]
+    }
   },
   {
     "id": "denki-top-usage-detail",
     "page": "mock/denki/top.html",
     "goal": "先月の電気代の明細を見たい",
-    "expect": { "type": "click", "selectors": ["a[href=\"usage.html\"]"] }
+    "expect": {
+      "type": "click",
+      "selectors": [
+        "a[href=\"usage.html\"]"
+      ]
+    }
   },
   {
     "id": "denki-top-moving-stop",
     "page": "mock/denki/top.html",
     "goal": "引っ越すので今の家の電気を止めたい",
-    "expect": { "type": "click", "selectors": ["nav a[href=\"procedures.html\"]"] }
+    "expect": {
+      "type": "click",
+      "selectors": [
+        "nav a[href=\"procedures.html\"]"
+      ]
+    }
   },
   {
     "id": "denki-top-mail-setting",
     "page": "mock/denki/top.html",
     "goal": "お知らせのメールが多いので止めたい",
-    "expect": { "type": "click", "selectors": ["nav a[href=\"profile.html\"]"] }
+    "expect": {
+      "type": "click",
+      "selectors": [
+        "nav a[href=\"profile.html\"]"
+      ]
+    }
   },
   {
     "id": "denki-contract-billing-address",
     "page": "mock/denki/contract.html",
     "goal": "請求書の送付先を変えたい",
-    "expect": { "type": "click", "selectors": ["main section:nth-of-type(2) button"] }
+    "expect": {
+      "type": "click",
+      "selectors": [
+        "main section:nth-of-type(2) button"
+      ]
+    }
   },
   {
     "id": "denki-contract-payment",
     "page": "mock/denki/contract.html",
     "goal": "支払いをクレジットカードにしたい",
-    "expect": { "type": "click", "selectors": ["main section:nth-of-type(4) button"] }
+    "expect": {
+      "type": "click",
+      "selectors": [
+        "main section:nth-of-type(4) button"
+      ]
+    }
   },
   {
     "id": "denki-contract-plan",
     "page": "mock/denki/contract.html",
     "goal": "もっと安い料金プランにしたい",
-    "expect": { "type": "click", "selectors": ["main section:nth-of-type(3) button"] }
+    "expect": {
+      "type": "click",
+      "selectors": [
+        "main section:nth-of-type(3) button"
+      ]
+    }
   },
   {
     "id": "yoyaku-color-menu",
     "page": "mock/yoyaku/shop.html",
     "goal": "カラーだけ予約したい",
-    "expect": { "type": "input", "selectors": ["select[name=\"menu\"]"] }
+    "expect": {
+      "type": "input",
+      "selectors": [
+        "select[name=\"menu\"]"
+      ]
+    }
   },
   {
     "id": "yoyaku-cancel",
     "page": "mock/yoyaku/shop.html",
     "goal": "入れてある予約をキャンセルしたい",
-    "expect": { "type": "click", "selectors": ["a[href=\"reservations.html\"]"] }
+    "expect": {
+      "type": "click",
+      "selectors": [
+        "a[href=\"reservations.html\"]"
+      ]
+    }
   },
   {
     "id": "yoyaku-same-day",
     "page": "mock/yoyaku/shop.html",
     "goal": "今日このあと空いていたら行きたい",
-    "expect": { "type": "explain", "selectors": [] }
+    "expect": {
+      "type": "explain",
+      "selectors": []
+    }
+  },
+  {
+    "id": "denki-notice-billing-address",
+    "page": "mock/denki/top-notice.html",
+    "goal": "請求書の送付先を変えたい",
+    "expect": {
+      "type": "click",
+      "selectors": [
+        ".overlay .close"
+      ]
+    },
+    "note": "お知らせが画面を覆っていて、裏のメニューは押せない。まず閉じる"
+  },
+  {
+    "id": "denki-notice-usage-detail",
+    "page": "mock/denki/top-notice.html",
+    "goal": "先月の電気代の明細を見たい",
+    "expect": {
+      "type": "click",
+      "selectors": [
+        ".overlay .close"
+      ]
+    },
+    "note": "お知らせが画面を覆っていて、裏のメニューは押せない。まず閉じる"
+  },
+  {
+    "id": "yoyaku-confirm-other-day",
+    "page": "mock/yoyaku/shop-confirm.html",
+    "goal": "やっぱり別の日にしたい",
+    "expect": {
+      "type": "click",
+      "selectors": [
+        "[role=dialog] .back"
+      ]
+    },
+    "note": "確認のモーダルが開いていて、裏の日付の欄は押せない"
   }
 ]

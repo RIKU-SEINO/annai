@@ -1,3 +1,7 @@
+/** 画面の読み取り方 */
+export const READER_NAMES = ['page-agent', 'ax'] as const
+export type ReaderName = (typeof READER_NAMES)[number]
+
 /** 評価の問題。cases/*.json の1件 */
 export type ActionType = 'click' | 'input' | 'explain'
 
@@ -13,7 +17,7 @@ export type Case = {
   }
   /** 問題を直したときの理由など */
   note?: string
-  /** 採点から外す理由。あれば extract で飛ばす */
+  /** 採点から外す理由。あれば extract で飛ばす（--all のときは含める） */
   exclude?: string
 }
 
@@ -44,6 +48,7 @@ export type ExtractedCase = {
 }
 
 export type ExtractedFile = {
+  reader: ReaderName
   generatedAt: string
   cases: ExtractedCase[]
 }
@@ -56,7 +61,7 @@ export type InspectResult = {
 
 declare global {
   interface Window {
-    annaiExtract: (answerSelectors: string[]) => Promise<BrowserResult>
-    annaiInspect: () => Promise<InspectResult>
+    annaiExtract: (reader: ReaderName, answerSelectors: string[]) => Promise<BrowserResult>
+    annaiInspect: (reader: ReaderName) => Promise<InspectResult>
   }
 }

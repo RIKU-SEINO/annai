@@ -8,6 +8,7 @@ import (
 
 // extract が書き出すファイルの形（extract/src/types.ts の ExtractedFile）
 type extractedFile struct {
+	Reader      string          `json:"reader"`
 	GeneratedAt string          `json:"generatedAt"`
 	Cases       []extractedCase `json:"cases"`
 }
