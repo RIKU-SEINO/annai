@@ -20,6 +20,7 @@ type caseResult struct {
 }
 
 type runFile struct {
+	Reader    string       `json:"reader"`
 	Model     string       `json:"model"`
 	Effort    string       `json:"effort"`
 	StartedAt string       `json:"startedAt"`
@@ -102,8 +103,8 @@ func printResult(r caseResult) {
 	}
 }
 
-func printSummaries(summaries []summary, effort string) {
-	fmt.Printf("\n## 比較（effort=%s）\n\n", effort)
+func printSummaries(summaries []summary, reader, effort string) {
+	fmt.Printf("\n## 比較（読み取り方=%s, effort=%s）\n\n", reader, effort)
 	fmt.Println("| モデル | 正解 | エラー | 入力トークン（平均） | 出力トークン（平均） | 時間 p50 | 時間 p90 | 1問の費用 |")
 	fmt.Println("|---|---|---|---|---|---|---|---|")
 	for _, s := range summaries {
