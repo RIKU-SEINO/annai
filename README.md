@@ -37,13 +37,12 @@
 flowchart LR
     ext[拡張機能] --> api[annai API]
     embed[埋め込み部品] --> api
-    api --> gw[LLM Gateway]
     api --> db[(DynamoDB)]
-    gw --> llm[外部のLLM]
+    api --> llm[外部のLLM]
 ```
 
 1. 拡張機能または埋め込み部品が、ページの構造を読み取ってAPIに送る。
-2. APIが利用上限を確認し、LLM Gatewayを通してLLMに次の操作を尋ねる。
+2. APIが利用上限を確認し、LLMに次の操作を尋ねる。
 3. APIが、返ってきた操作がそのページで実行できるものかを確かめる。
 4. 説明と押す場所を画面に表示する。目的を果たすまで1から繰り返す。
 

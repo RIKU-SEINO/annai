@@ -1,14 +1,15 @@
 # annai
 
 初めて使うWebサイトでも目的を果たせるように、画面の上で手伝うサービス。
-目的は`docs/plan.md`、設計は`docs/design.md`。どちらも仮置きで、作りながら変える。
+目的は`docs/project/`、設計は`docs/design/`、コードの書き方は`docs/guidelines/`（案内は`docs/README.md`）。
 
 ## 決まり
 
 - 返答とドキュメントは日本語
 - 設計を変えるときや迷ったときは、選択肢とおすすめを出して聞く
+- docs/に書いてあることは仮置き。従う前提で使うが、合わない場面や食い違いに気づいたら、そのまま進めずに指摘する
 - LLMのキーはサーバー側だけで読む。ブラウザで動くコードに書かず、コミットもしない
 
 ## 注意
 
-- page-agentの出力には、入力欄の初期値や編集中の文章が混ざる。LLMに送る前に除く（`docs/page-agent-notes.md`）
+- page-agentの出力には、入力欄の初期値や編集中の文章が混ざる。LLMに送る前に除く（`docs/design/frontend/page-agent.md`）
