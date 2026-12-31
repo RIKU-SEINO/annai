@@ -7,7 +7,7 @@ import (
 	"time"
 )
 
-// ErrLockLost は、「処理中」の印がこのリクエストのものでなくなったことを表す。
+// ErrLockLost は、ロックがこのリクエストのものでなくなったことを表す。
 var ErrLockLost = errors.New("idempotency: lock lost")
 
 // State は、キーの処理を始めようとした結果を表す。
@@ -38,23 +38,23 @@ type Outcome struct {
 	Response Response
 }
 
-// Lock は、「処理中」の印を表す。
+// Lock は、処理中のリクエストのロックを表す。
 type Lock struct {
-	// Token は、印を付けたリクエストを見分ける値を表す。
+	// Token は、ロックを取ったリクエストを見分ける値を表す。
 	Token string
-	// Until は、印の期限を表す。
+	// Until は、ロックの期限を表す。
 	Until time.Time
 }
 
 // Store は、キーごとの処理の状態と返答の保存先を表す。
 type Store interface {
 	// Begin は、キーの処理を始め、その結果を返す。
-	// キーがない、保存した返答の期限が過ぎた、または「処理中」の印の期限が過ぎたときは、lock の印を付けて Started を返す。
+	// キーがない、保存した返答の期限が過ぎた、またはロックの期限が過ぎたときは、lock でロックを取って Started を返す。
 	Begin(ctx context.Context, key, requestHash string, lock Lock, now time.Time) (Outcome, error)
-	// Complete は、token の印を、成功した返答に置き換える。
-	// 印が token のものでなければ、何も変えずに ErrLockLost を返す。
+	// Complete は、token のロックを、成功した返答に置き換える。
+	// ロックが token のものでなければ、何も変えずに ErrLockLost を返す。
 	Complete(ctx context.Context, key, token string, response Response, expiresAt time.Time) error
-	// Release は、token の印を消す。
-	// 印が token のものでなければ、何も変えずに ErrLockLost を返す。
+	// Release は、token のロックを外す。
+	// ロックが token のものでなければ、何も変えずに ErrLockLost を返す。
 	Release(ctx context.Context, key, token string) error
 }

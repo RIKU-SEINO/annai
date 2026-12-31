@@ -40,7 +40,7 @@ func TestLoad(t *testing.T) {
 		{"時間が負のとき、エラーを返す", map[string]string{"LLM_API_KEY": "k", "IDEMPOTENCY_LOCK_TTL": "-1s"}, "IDEMPOTENCY_LOCK_TTL", nil},
 		{"LLMの上限が全体の上限より長いとき、エラーを返す", map[string]string{"LLM_API_KEY": "k", "LLM_TIMEOUT": "101s"}, "LLM_TIMEOUT", nil},
 		{"LLMの上限が全体の上限と同じとき、読む", map[string]string{"LLM_API_KEY": "k", "LLM_TIMEOUT": "100s"}, "", nil},
-		{"印の期限が全体の上限と同じとき、エラーを返す", map[string]string{"LLM_API_KEY": "k", "IDEMPOTENCY_LOCK_TTL": "100s"}, "IDEMPOTENCY_LOCK_TTL", nil},
+		{"ロックの期限が全体の上限と同じとき、エラーを返す", map[string]string{"LLM_API_KEY": "k", "IDEMPOTENCY_LOCK_TTL": "100s"}, "IDEMPOTENCY_LOCK_TTL", nil},
 		{"CORSのオリジンが並んでいるとき、空白を除いて分ける", map[string]string{"LLM_API_KEY": "k", "CORS_ALLOWED_ORIGINS": "https://a.example, http://localhost:3000,"}, "", func(t *testing.T, c Config) {
 			if len(c.CORSAllowedOrigins) != 2 || c.CORSAllowedOrigins[1] != "http://localhost:3000" {
 				t.Fatalf("origins = %v", c.CORSAllowedOrigins)

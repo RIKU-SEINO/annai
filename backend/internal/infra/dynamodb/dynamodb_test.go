@@ -375,7 +375,7 @@ func TestIdempotencyStore(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	// takeOver は、key の印の期限を過ぎさせ、別の token "t2" の印を付け直す。
+	// takeOver は、key のロックの期限を過ぎさせ、別の token "t2" でロックを取り直す。
 	takeOver := func(t *testing.T, key string) {
 		t.Helper()
 		mustBegin(t, key)
@@ -421,7 +421,7 @@ func TestIdempotencyStore(t *testing.T) {
 		}
 	})
 
-	t.Run("処理中の印の期限が過ぎたとき、Startedを返す", func(t *testing.T) {
+	t.Run("ロックの期限が過ぎたとき、Startedを返す", func(t *testing.T) {
 		// arrange
 		mustBegin(t, "k-lock-expired")
 
@@ -460,7 +460,7 @@ func TestIdempotencyStore(t *testing.T) {
 		}
 	})
 
-	t.Run("失敗して印を消したとき、もう一度Startedを返す", func(t *testing.T) {
+	t.Run("失敗してロックを外したとき、もう一度Startedを返す", func(t *testing.T) {
 		// arrange
 		mustBegin(t, "k-release")
 		if err := store.Release(ctx, "k-release", lock.Token); err != nil {
@@ -476,7 +476,7 @@ func TestIdempotencyStore(t *testing.T) {
 		}
 	})
 
-	t.Run("返答を保存した後に印を消そうとしたとき、ErrLockLostを返し、保存した返答を残す", func(t *testing.T) {
+	t.Run("返答を保存した後にロックを外そうとしたとき、ErrLockLostを返し、保存した返答を残す", func(t *testing.T) {
 		// arrange
 		mustComplete(t, "k-release-done")
 
@@ -490,7 +490,7 @@ func TestIdempotencyStore(t *testing.T) {
 		}
 	})
 
-	t.Run("印が別のリクエストに移ったとき、Completeは何も変えずにErrLockLostを返す", func(t *testing.T) {
+	t.Run("ロックが別のリクエストに移ったとき、Completeは何も変えずにErrLockLostを返す", func(t *testing.T) {
 		// arrange
 		takeOver(t, "k-complete-lost")
 
@@ -504,7 +504,7 @@ func TestIdempotencyStore(t *testing.T) {
 		}
 	})
 
-	t.Run("印が別のリクエストに移ったとき、Releaseは何も消さずにErrLockLostを返す", func(t *testing.T) {
+	t.Run("ロックが別のリクエストに移ったとき、Releaseは何も消さずにErrLockLostを返す", func(t *testing.T) {
 		// arrange
 		takeOver(t, "k-release-lost")
 

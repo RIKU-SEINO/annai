@@ -59,7 +59,7 @@ func (s *memoryStore) Begin(_ context.Context, key, hash string, lock idempotenc
 	}
 }
 
-// Complete は、本物と同じく token の印だけを返答に置き換える。
+// Complete は、本物と同じく token のロックだけを返答に置き換える。
 func (s *memoryStore) Complete(_ context.Context, key, token string, resp idempotency.Response, expiresAt time.Time) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -75,7 +75,7 @@ func (s *memoryStore) Complete(_ context.Context, key, token string, resp idempo
 	return nil
 }
 
-// Release は、本物と同じく token の印だけを消す。
+// Release は、本物と同じく token のロックだけを外す。
 func (s *memoryStore) Release(_ context.Context, key, token string) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -207,7 +207,7 @@ func TestMiddleware_Failure(t *testing.T) {
 }
 
 func TestMiddleware_bodyTooLarge(t *testing.T) {
-	t.Run("本文がMaxBytesReaderの上限を超えるとき、FailureBodyTooLargeを書き、印を残さず処理しない", func(t *testing.T) {
+	t.Run("本文がMaxBytesReaderの上限を超えるとき、FailureBodyTooLargeを書き、ロックを残さず処理しない", func(t *testing.T) {
 		// arrange
 		e := newEnv()
 		req := httptest.NewRequest(http.MethodPost, "/runs", strings.NewReader(`{"a":"bcdef"}`))
@@ -315,7 +315,7 @@ func TestMiddleware(t *testing.T) {
 		}
 	})
 
-	t.Run("処理中の印の期限が過ぎたとき、もう一度処理する", func(t *testing.T) {
+	t.Run("ロックの期限が過ぎたとき、もう一度処理する", func(t *testing.T) {
 		// arrange
 		e := newEnv()
 		var second *httptest.ResponseRecorder
@@ -333,7 +333,7 @@ func TestMiddleware(t *testing.T) {
 		}
 	})
 
-	t.Run("印の期限が過ぎた後に前のリクエストが終わったとき、後のリクエストの返答を残す", func(t *testing.T) {
+	t.Run("ロックの期限が過ぎた後に前のリクエストが終わったとき、後のリクエストの返答を残す", func(t *testing.T) {
 		// arrange
 		e := newEnv()
 		e.during = func() {
@@ -351,7 +351,7 @@ func TestMiddleware(t *testing.T) {
 		}
 	})
 
-	t.Run("印の期限が過ぎた後に前のリクエストが失敗したとき、後のリクエストの返答を消さない", func(t *testing.T) {
+	t.Run("ロックの期限が過ぎた後に前のリクエストが失敗したとき、後のリクエストの返答を消さない", func(t *testing.T) {
 		// arrange
 		e := newEnv()
 		e.during = func() {
@@ -387,7 +387,7 @@ func TestMiddleware(t *testing.T) {
 		}
 	})
 
-	t.Run("処理がpanicしたとき、印を消してからpanicを投げ直す", func(t *testing.T) {
+	t.Run("処理がpanicしたとき、ロックを外してからpanicを投げ直す", func(t *testing.T) {
 		// arrange
 		e := newEnv()
 		e.panics = true
@@ -400,7 +400,7 @@ func TestMiddleware(t *testing.T) {
 
 		// assert
 		if e.store.len() != 0 {
-			t.Fatal("panic の後に処理中の印が残っている")
+			t.Fatal("panic の後にロックが残っている")
 		}
 	})
 
@@ -447,7 +447,7 @@ func TestMiddleware(t *testing.T) {
 		}
 	})
 
-	t.Run("印を消すのに失敗したとき、返答は変えない", func(t *testing.T) {
+	t.Run("ロックを外すのに失敗したとき、返答は変えない", func(t *testing.T) {
 		// arrange
 		e := newEnv()
 		e.status = http.StatusBadGateway
@@ -535,7 +535,7 @@ func TestMiddleware_Options(t *testing.T) {
 		})
 	}
 
-	t.Run("Nowがないとき、今の時刻で印を付けて処理する", func(t *testing.T) {
+	t.Run("Nowがないとき、今の時刻でロックを取って処理する", func(t *testing.T) {
 		// arrange
 		calls := 0
 		next := http.HandlerFunc(func(http.ResponseWriter, *http.Request) { calls++ })

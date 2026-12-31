@@ -225,7 +225,7 @@ func TestRun_NavigationInput(t *testing.T) {
 		{"結果が届いていないとき、結果を空にする", func(t *testing.T) run.Decision { return mustDecision(t, run.Click, &one, "") }, "", run.HistoryItem{Title: "契約情報", ActionType: run.Click, TargetText: "契約情報"}},
 		{"入力する操作のとき、入力する内容を入れる", func(t *testing.T) run.Decision { return mustDecision(t, run.Input, &one, "山田") }, run.Done, run.HistoryItem{Title: "契約情報", ActionType: run.Input, TargetText: "契約情報", Value: "山田", Result: run.Done}},
 		{"番号のない操作のとき、要素の文言を空にする", func(t *testing.T) run.Decision { return mustDecision(t, run.Back, nil, "") }, run.Done, run.HistoryItem{Title: "契約情報", ActionType: run.Back, Result: run.Done}},
-		{"新しく出た印の付いた要素のとき、文言を入れる", func(t *testing.T) run.Decision { return mustDecision(t, run.Click, &marked, "") }, run.Done, run.HistoryItem{Title: "契約情報", ActionType: run.Click, TargetText: "変更する", Result: run.Done}},
+		{"`*`の付いた要素のとき、文言を入れる", func(t *testing.T) run.Decision { return mustDecision(t, run.Click, &marked, "") }, run.Done, run.HistoryItem{Title: "契約情報", ActionType: run.Click, TargetText: "変更する", Result: run.Done}},
 		{"示した操作がされなかったとき、結果を入れる", func(t *testing.T) run.Decision { return mustDecision(t, run.Click, &one, "") }, run.Skipped, run.HistoryItem{Title: "契約情報", ActionType: run.Click, TargetText: "契約情報", Result: run.Skipped}},
 		{"requestのとき、頼んだことを入れる", func(t *testing.T) run.Decision { return mustDecision(t, run.Request, nil, "") }, run.Done, run.HistoryItem{Title: "契約情報", ActionType: run.Request, Message: "説明", Result: run.Done}},
 		{"メモがあるとき、メモを入れる", func(t *testing.T) run.Decision {

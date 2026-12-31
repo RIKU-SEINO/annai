@@ -42,7 +42,7 @@ const (
 type Options struct {
 	// Now は、今の時刻を返す。
 	Now func() time.Time
-	// LockTTL は、「処理中」の印の期限を表す。
+	// LockTTL は、ロックの期限を表す。
 	LockTTL time.Duration
 	// ResponseTTL は、保存した返答を消すまでの時間を表す。
 	ResponseTTL time.Duration
@@ -50,7 +50,7 @@ type Options struct {
 	WriteError func(w http.ResponseWriter, r *http.Request, f Failure)
 }
 
-// settleTimeout は、「処理中」の印を片付けるのにかけてよい時間の上限を表す。
+// settleTimeout は、ロックを片付けるのにかけてよい時間の上限を表す。
 const settleTimeout = 5 * time.Second
 
 // Middleware は、POST のリクエストに Idempotency-Key ヘッダーを求め、再送には保存した返答を返すミドルウェアを生成する。
@@ -145,7 +145,7 @@ func replay(w http.ResponseWriter, resp Response) {
 	_, _ = w.Write(resp.Body)
 }
 
-// process は、next にリクエストを処理させ、結果に合わせて「処理中」の印を片付ける。
+// process は、next にリクエストを処理させ、結果に合わせてロックを片付ける。
 func process(w http.ResponseWriter, r *http.Request, next http.Handler, store Store, opts Options, key, token string) {
 	rec := &recorder{ResponseWriter: w, status: http.StatusOK}
 	defer func() {
@@ -171,7 +171,7 @@ func complete(ctx context.Context, store Store, key, token string, resp Response
 	logSettleError(ctx, "idempotency complete failed", err)
 }
 
-// release は、「処理中」の印を消す。
+// release は、ロックを外す。
 func release(ctx context.Context, store Store, key, token string) {
 	settleCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), settleTimeout)
 	defer cancel()
@@ -179,7 +179,7 @@ func release(ctx context.Context, store Store, key, token string) {
 	logSettleError(ctx, "idempotency release failed", err)
 }
 
-// logSettleError は、印を片付けるときの誤り err をログに出す。
+// logSettleError は、ロックを片付けるときの誤り err をログに出す。
 func logSettleError(ctx context.Context, msg string, err error) {
 	switch {
 	case err == nil:

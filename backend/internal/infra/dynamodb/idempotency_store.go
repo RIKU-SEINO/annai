@@ -22,7 +22,7 @@ const (
 	statusDone = "done"
 )
 
-// ownedLockCondition は、項目がまだ処理中で、印が :token のものであることを表す条件式を表す。
+// ownedLockCondition は、項目がまだ処理中で、ロックが :token のものであることを表す条件式を表す。
 // 項目が消えていても条件に合わないので、Complete で返答だけの項目を作らない。
 const ownedLockCondition = "#s = :processing AND #t = :token"
 
@@ -65,7 +65,7 @@ func (s *IdempotencyStore) Begin(ctx context.Context, key, hash string, lock ide
 	return outcomeOf(old, hash), nil
 }
 
-// acquire は、キーの「処理中」の印を取る。
+// acquire は、キーのロックを取る。
 func (s *IdempotencyStore) acquire(ctx context.Context, key, hash string, lock idempotency.Lock, now time.Time) (old idempotencyItem, acquired bool, err error) {
 	av, err := attributevalue.MarshalMap(idempotencyItem{
 		Key: key, Hash: hash, Status: statusProcessing, Token: lock.Token, LockedUntilMs: lock.Until.UnixMilli(),
@@ -142,7 +142,7 @@ func (s *IdempotencyStore) Complete(ctx context.Context, key, token string, resp
 	}
 }
 
-// Release は、「処理中」の印を消す。
+// Release は、ロックを外す。
 func (s *IdempotencyStore) Release(ctx context.Context, key, token string) error {
 	_, err := s.client.DeleteItem(ctx, &dynamodb.DeleteItemInput{
 		TableName:                aws.String(s.table),

@@ -86,7 +86,7 @@ func TestPage_Has(t *testing.T) {
 		want   bool
 	}{
 		{"画面にある番号のとき、trueを返す", 1, true},
-		{"新しく出た印の付いた番号のとき、trueを返す", 12, true},
+		{"`*`の付いた番号のとき、trueを返す", 12, true},
 		{"画面にない番号のとき、falseを返す", 2, false},
 	}
 	for _, tt := range tests {
