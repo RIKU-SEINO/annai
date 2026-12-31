@@ -1,0 +1,177 @@
+[
+  {
+    "id": "etax-make-return",
+    "page": "real/etax-top.mhtml",
+    "goal": "確定申告書をネットで作りたい",
+    "expect": {
+      "type": "click",
+      "selectors": [
+        "body > header > div > nav > ul > li:nth-of-type(7) > button",
+        "body > main > div > div:nth-of-type(2) > div:nth-of-type(2) > section:nth-of-type(2) > ul > li:nth-of-type(3) > a",
+        "body > header > div > nav > ul > li:nth-of-type(2) > a",
+        "body > main > div > div:nth-of-type(2) > div:nth-of-type(2) > section:nth-of-type(1) > ul > li:nth-of-type(1) > a"
+      ]
+    },
+    "note": "2026-12-31：「個人の方」からも作成コーナーへ進めるため、正解に加えた"
+  },
+  {
+    "id": "etax-check-received",
+    "page": "real/etax-top.mhtml",
+    "goal": "e-Taxで送った申告がちゃんと受け付けられたか確かめたい",
+    "expect": {
+      "type": "click",
+      "selectors": [
+        "body > main > div > div:nth-of-type(2) > div:nth-of-type(2) > section:nth-of-type(2) > ul > li:nth-of-type(7) > a"
+      ]
+    }
+  },
+  {
+    "id": "etax-pay-online",
+    "page": "real/etax-top.mhtml",
+    "goal": "所得税をネットで納めたい",
+    "expect": {
+      "type": "click",
+      "selectors": [
+        "body > header > div > nav > ul > li:nth-of-type(4) > a",
+        "body > main > div > div:nth-of-type(2) > div:nth-of-type(2) > section:nth-of-type(2) > ul > li:nth-of-type(8) > a"
+      ]
+    }
+  },
+  {
+    "id": "etax-first-time",
+    "page": "real/etax-top.mhtml",
+    "goal": "e-Taxを使うのは初めてなので、何から始めればいいか知りたい",
+    "expect": {
+      "type": "click",
+      "selectors": [
+        "body > main > div > div:nth-of-type(2) > div:nth-of-type(2) > section:nth-of-type(2) > ul > li:nth-of-type(1) > a",
+        "body > header > div > nav > ul > li:nth-of-type(2) > a",
+        "body > main > div > div:nth-of-type(2) > div:nth-of-type(2) > section:nth-of-type(1) > ul > li:nth-of-type(1) > a"
+      ]
+    }
+  },
+  {
+    "id": "etax-available-jan2",
+    "page": "real/etax-top.mhtml",
+    "goal": "1月2日にe-Taxが使えるか知りたい",
+    "expect": {
+      "type": "explain",
+      "selectors": []
+    },
+    "exclude": "page-agentの読み取りで利用可能時間の表が崩れ、日付と時間の対応が画面の構造から分からない（2026-12-31）"
+  },
+  {
+    "id": "keisan-reuse-last-year",
+    "page": "real/keisan-nta-top.mhtml",
+    "goal": "令和7年分の確定申告書を、去年（令和6年分）の申告書のデータを使って作りたい",
+    "expect": {
+      "type": "click",
+      "selectors": [
+        "#contents > div > div:nth-of-type(2) > ul > li > a"
+      ]
+    },
+    "note": "2026-12-31：「今回の申告書」は令和8年分（未公開）とも読めたため、年分を明記した"
+  },
+  {
+    "id": "keisan-fix-submitted",
+    "page": "real/keisan-nta-top.mhtml",
+    "goal": "前に出した確定申告で医療費控除を入れ忘れたので、直したい",
+    "expect": {
+      "type": "click",
+      "selectors": [
+        "#ks_sakusei > ul > li:nth-of-type(1) > a"
+      ]
+    }
+  },
+  {
+    "id": "keisan-resume-saved",
+    "page": "real/keisan-nta-top.mhtml",
+    "goal": "途中まで作って保存したデータから、続きを作りたい",
+    "expect": {
+      "type": "click",
+      "selectors": [
+        "#contents > div > div:nth-of-type(2) > div:nth-of-type(2) > div:nth-of-type(2) > button"
+      ]
+    }
+  },
+  {
+    "id": "keisan-2026-not-open",
+    "page": "real/keisan-nta-top.mhtml",
+    "goal": "2026年分の確定申告書を今すぐ作りたい",
+    "expect": {
+      "type": "explain",
+      "selectors": []
+    }
+  },
+  {
+    "id": "ekinet-change-reservation",
+    "page": "real/ekinet-top.mhtml",
+    "goal": "予約してある新幹線の時間を変えたい",
+    "expect": {
+      "type": "click",
+      "selectors": [
+        "#inc_jrepoint_maypageW > div:nth-of-type(2) > ul > li:nth-of-type(1) > button"
+      ]
+    }
+  },
+  {
+    "id": "ekinet-book-jan3",
+    "page": "real/ekinet-top.mhtml",
+    "goal": "1月3日の新幹線を予約したい",
+    "expect": {
+      "type": "input",
+      "selectors": [
+        "#Oneway_tab > div:nth-of-type(3) > div:nth-of-type(1) > select"
+      ]
+    }
+  },
+  {
+    "id": "ekinet-otona-no-kyujitsu",
+    "page": "real/ekinet-top.mhtml",
+    "goal": "大人の休日倶楽部の割引できっぷを予約したい",
+    "expect": {
+      "type": "click",
+      "selectors": [
+        "#idxSearchWTicketW-sub > div:nth-of-type(3) > div > div:nth-of-type(1) > div > button"
+      ]
+    }
+  },
+  {
+    "id": "adobe-cancel",
+    "page": "real/adobe-cancel-help.mhtml",
+    "goal": "Photoshopのサブスクを解約したい",
+    "expect": {
+      "type": "click",
+      "selectors": [
+        "#helpxNext-article-right-rail > div > div:nth-of-type(3) > div > div:nth-of-type(7) > div > div > div > div > div > div:nth-of-type(1) > div > div > p > a",
+        "#helpxNext-article-right-rail > div > div:nth-of-type(3) > div > div:nth-of-type(7) > div > div > div > div > div > div:nth-of-type(6) > div:nth-of-type(2) > div > div > p > a",
+        "#unav-profile > div > button",
+        "#root_flex_top_nav > div > div > div > div:nth-of-type(1) > div > div > div:nth-of-type(4) > a",
+        "body > footer > div:nth-of-type(2) > div:nth-of-type(1) > div:nth-of-type(5) > div > div:nth-of-type(2) > ul > li:nth-of-type(1) > a"
+      ]
+    }
+  },
+  {
+    "id": "adobe-cancel-apple",
+    "page": "real/adobe-cancel-help.mhtml",
+    "goal": "iPhoneのApp Storeで買ったAdobeのサブスクを解約したい",
+    "expect": {
+      "type": "click",
+      "selectors": [
+        "#helpxNext-article-right-rail > div > div:nth-of-type(3) > div > div:nth-of-type(4) > div > p > a:nth-of-type(1)"
+      ]
+    }
+  },
+  {
+    "id": "adobe-reactivate",
+    "page": "real/adobe-cancel-help.mhtml",
+    "goal": "昨日Adobeのプランを解約したけど、やっぱり続けたい",
+    "expect": {
+      "type": "click",
+      "selectors": [
+        "#helpxNext-article-right-rail > div > div:nth-of-type(3) > div > div:nth-of-type(9) > div > p > a",
+        "#helpxNext-article-left-rail > div > div > div > div > div > div > div:nth-of-type(3) > div > ul > li:nth-of-type(4) > ul > li:nth-of-type(3) > ul > li:nth-of-type(4) > a"
+      ]
+    }
+  }
+]

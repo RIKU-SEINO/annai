@@ -53,12 +53,3 @@ flowchart LR
 
 - ページを読み取るのは、利用者が頼んだときだけ。
 - 読み取った内容は、annaiのサーバーを通して外部のLLMに送る。入力欄の中身は送らない。
-
-## 開発
-
-| パス | 内容 | 言語 |
-|---|---|---|
-| `packages/core` | ページの読み取りと案内の表示。拡張機能と埋め込み部品で共有する | TypeScript |
-| `packages/extension` | 拡張機能 | TypeScript |
-| `packages/embed` | 埋め込み部品 | TypeScript |
-| `server` | annai APIとLLM Gateway | Go |
