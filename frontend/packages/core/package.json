@@ -1,0 +1,27 @@
+{
+  "name": "@annai/core",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "imports": {
+    "#/*": "./src/*"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "openapi-fetch": "0.17.0",
+    "preact": "11.3.0",
+    "valibot": "1.6.0"
+  },
+  "devDependencies": {
+    "@testing-library/preact": "3.2.6",
+    "happy-dom": "21.0.4",
+    "typescript": "6.0.3",
+    "vite": "8.4.6",
+    "vitest": "5.1.2"
+  }
+}

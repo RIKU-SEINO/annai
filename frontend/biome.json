@@ -1,0 +1,324 @@
+{
+  "$schema": "./node_modules/@biomejs/biome/configuration_schema.json",
+  "vcs": {
+    "enabled": true,
+    "clientKind": "git",
+    "useIgnoreFile": true,
+    "root": ".."
+  },
+  "files": {
+    "includes": ["**", "!**/src/api-types/openapi.ts", "!**/.wxt", "!**/.output", "!**/adapter/page-agent/vendor/*.js"]
+  },
+  "formatter": {
+    "indentStyle": "space",
+    "indentWidth": 2,
+    "lineWidth": 120
+  },
+  "linter": {
+    "rules": {
+      "preset": "recommended",
+      "suspicious": {
+        "noExplicitAny": "error",
+        "noImportCycles": "error"
+      },
+      "style": {
+        "noDefaultExport": "error",
+        "useImportType": "error"
+      },
+      "performance": {
+        "noBarrelFile": "error",
+        "noReExportAll": "error"
+      }
+    }
+  },
+  "overrides": [
+    {
+      "includes": ["**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": ["./*", "../*", "./**", "../**"],
+                    "message": "相対パスで import しない。#/ で書く（style.md）"
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["packages/core/src/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "paths": {
+                  "@page-agent/page-controller": "page-agent は adapter/page-agent だけで import する（structure.md）",
+                  "openapi-fetch": "openapi-fetch は adapter/api だけで import する（structure.md）"
+                },
+                "patterns": [
+                  {
+                    "group": ["./*", "../*", "./**", "../**"],
+                    "message": "相対パスで import しない。#/ で書く（style.md）"
+                  }
+                ]
+              }
+            },
+            "noRestrictedGlobals": {
+              "level": "error",
+              "options": {
+                "deniedGlobals": {
+                  "chrome": "core から chrome.* を呼ばない。apps/ から渡す（structure.md）",
+                  "browser": "core から browser.* を呼ばない。apps/ から渡す（structure.md）",
+                  "localStorage": "core から保存先を直接使わない。SessionStore を使う（structure.md）",
+                  "sessionStorage": "core から保存先を直接使わない。SessionStore を使う（structure.md）"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["packages/core/src/model/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "paths": {
+                  "@page-agent/page-controller": "page-agent は adapter/page-agent だけで import する（structure.md）",
+                  "openapi-fetch": "openapi-fetch は adapter/api だけで import する（structure.md）",
+                  "preact": "model は Preact を知らない（structure.md）",
+                  "preact/hooks": "model は Preact を知らない（structure.md）",
+                  "valibot": "外から来た値の検証は adapter で行う（structure.md）"
+                },
+                "patterns": [
+                  {
+                    "group": ["./*", "../*", "./**", "../**"],
+                    "message": "相対パスで import しない。#/ で書く（style.md）"
+                  },
+                  {
+                    "group": ["#/adapter", "#/adapter/**"],
+                    "message": "adapter に依存しない（structure.md の層と依存の向き）"
+                  },
+                  {
+                    "group": ["#/ui", "#/ui/**"],
+                    "message": "ui に依存しない（structure.md の層と依存の向き）"
+                  }
+                ]
+              }
+            },
+            "noRestrictedGlobals": {
+              "level": "error",
+              "options": {
+                "deniedGlobals": {
+                  "chrome": "core から chrome.* を呼ばない。apps/ から渡す（structure.md）",
+                  "browser": "core から browser.* を呼ばない。apps/ から渡す（structure.md）",
+                  "localStorage": "core から保存先を直接使わない。SessionStore を使う（structure.md）",
+                  "sessionStorage": "core から保存先を直接使わない。SessionStore を使う（structure.md）"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["packages/core/src/ui/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "paths": {
+                  "@page-agent/page-controller": "page-agent は adapter/page-agent だけで import する（structure.md）",
+                  "openapi-fetch": "openapi-fetch は adapter/api だけで import する（structure.md）"
+                },
+                "patterns": [
+                  {
+                    "group": ["./*", "../*", "./**", "../**"],
+                    "message": "相対パスで import しない。#/ で書く（style.md）"
+                  },
+                  {
+                    "group": ["#/adapter", "#/adapter/**"],
+                    "message": "adapter に依存しない（structure.md の層と依存の向き）"
+                  }
+                ]
+              }
+            },
+            "noRestrictedGlobals": {
+              "level": "error",
+              "options": {
+                "deniedGlobals": {
+                  "chrome": "core から chrome.* を呼ばない。apps/ から渡す（structure.md）",
+                  "browser": "core から browser.* を呼ばない。apps/ から渡す（structure.md）",
+                  "localStorage": "core から保存先を直接使わない。SessionStore を使う（structure.md）",
+                  "sessionStorage": "core から保存先を直接使わない。SessionStore を使う（structure.md）"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["packages/core/src/adapter/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "paths": {
+                  "@page-agent/page-controller": "page-agent は adapter/page-agent だけで import する（structure.md）",
+                  "openapi-fetch": "openapi-fetch は adapter/api だけで import する（structure.md）"
+                },
+                "patterns": [
+                  {
+                    "group": ["./*", "../*", "./**", "../**"],
+                    "message": "相対パスで import しない。#/ で書く（style.md）"
+                  },
+                  {
+                    "group": ["#/ui", "#/ui/**"],
+                    "message": "ui に依存しない（structure.md の層と依存の向き）"
+                  }
+                ]
+              }
+            },
+            "noRestrictedGlobals": {
+              "level": "error",
+              "options": {
+                "deniedGlobals": {
+                  "chrome": "core から chrome.* を呼ばない。apps/ から渡す（structure.md）",
+                  "browser": "core から browser.* を呼ばない。apps/ から渡す（structure.md）",
+                  "localStorage": "core から保存先を直接使わない。SessionStore を使う（structure.md）",
+                  "sessionStorage": "core から保存先を直接使わない。SessionStore を使う（structure.md）"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["packages/core/src/adapter/page-agent/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "paths": {
+                  "openapi-fetch": "openapi-fetch は adapter/api だけで import する（structure.md）"
+                },
+                "patterns": [
+                  {
+                    "group": ["./*", "../*", "./**", "../**"],
+                    "message": "相対パスで import しない。#/ で書く（style.md）"
+                  },
+                  {
+                    "group": ["#/ui", "#/ui/**"],
+                    "message": "ui に依存しない（structure.md の層と依存の向き）"
+                  }
+                ]
+              }
+            },
+            "noRestrictedGlobals": {
+              "level": "error",
+              "options": {
+                "deniedGlobals": {
+                  "chrome": "core から chrome.* を呼ばない。apps/ から渡す（structure.md）",
+                  "browser": "core から browser.* を呼ばない。apps/ から渡す（structure.md）",
+                  "localStorage": "core から保存先を直接使わない。SessionStore を使う（structure.md）",
+                  "sessionStorage": "core から保存先を直接使わない。SessionStore を使う（structure.md）"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["packages/core/src/adapter/api/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "paths": {
+                  "@page-agent/page-controller": "page-agent は adapter/page-agent だけで import する（structure.md）"
+                },
+                "patterns": [
+                  {
+                    "group": ["./*", "../*", "./**", "../**"],
+                    "message": "相対パスで import しない。#/ で書く（style.md）"
+                  },
+                  {
+                    "group": ["#/ui", "#/ui/**"],
+                    "message": "ui に依存しない（structure.md の層と依存の向き）"
+                  }
+                ]
+              }
+            },
+            "noRestrictedGlobals": {
+              "level": "error",
+              "options": {
+                "deniedGlobals": {
+                  "chrome": "core から chrome.* を呼ばない。apps/ から渡す（structure.md）",
+                  "browser": "core から browser.* を呼ばない。apps/ から渡す（structure.md）",
+                  "localStorage": "core から保存先を直接使わない。SessionStore を使う（structure.md）",
+                  "sessionStorage": "core から保存先を直接使わない。SessionStore を使う（structure.md）"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["packages/core/src/index.ts"],
+      "linter": {
+        "rules": {
+          "performance": {
+            "noBarrelFile": "off",
+            "noReExportAll": "off"
+          }
+        }
+      }
+    },
+    {
+      "includes": ["**/*.config.ts", "apps/extension/entrypoints/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noDefaultExport": "off"
+          }
+        }
+      }
+    }
+  ],
+  "assist": {
+    "actions": {
+      "source": {
+        "organizeImports": {
+          "level": "on",
+          "options": {
+            "groups": [":PACKAGE:", ":ALIAS:"]
+          }
+        }
+      }
+    }
+  }
+}

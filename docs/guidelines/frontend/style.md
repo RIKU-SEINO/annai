@@ -29,6 +29,19 @@
 | `export default`を使わず、名前付きのexportにする | 必須 | 名前が揃い、探しやすい |
 | インターフェースの名前は、役割を表す名詞にする（例：`PageReader`、`SessionStore`）。`I`を付けない | 必須 | 何をする部品かを名前で伝える |
 
+### importを書くとき
+
+| ルール | 強さ | 理由 |
+|---|---|---|
+| パッケージの中のファイルは、`#/`から始めて拡張子まで書く（例：`#/model/action.ts`）。`#/`は`package.json`の`imports`で`src/`を指す | 必須 | どのファイルから読んでも同じ書き方になる。Node、TypeScript、Vite、Vitestが同じ設定を読むので、別名を2か所に書かずに済む。拡張子がないと、Viteが`imports`を解決できない |
+| 相対パス（`./`、`../`）で`import`しない | 必須 | 書き方を1つにする。層の決まりを、パスの先頭だけでlintで確かめられる |
+| 型だけを使うときは、`import type`で書く | 必須 | ビルドに要らないコードを残さない |
+| ファイル同士で、互いに`import`し合わない | 必須 | 読み込む順番で壊れるコードを作らない |
+| 中身を`export`し直すだけのファイルを作らない。パッケージの入口（`packages/core/src/index.ts`）だけは例外にする | 必須 | どこで定義したかを、`import`の行で分かるようにする |
+| `import`の並びは、外のパッケージ、`#/`の順にする | 必須 | 並びを考えずに済む |
+
+これらは、Biome（`noRestrictedImports`、`useImportType`、`noImportCycles`、`noBarrelFile`、`noReExportAll`、`organizeImports`）で確かめる。
+
 ### コメントを書くとき
 
 | ルール | 強さ | 理由 |
