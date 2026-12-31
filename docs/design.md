@@ -33,15 +33,15 @@ flowchart LR
 
 ### 構成要素
 
-| 要素 | 場所 | 役割 | 技術 |
-|---|---|---|---|
-| core | `packages/core` | 画面の読み取り、案内の表示、操作の代行 | TypeScript、page-agent |
-| 拡張機能 | `packages/extension` | coreをChromeの拡張機能として動かす | TypeScript |
-| annai API | `server` | 依頼の進み具合の管理、返す操作の確認 | Go、DynamoDB |
-| LLM Gateway | `server` | LLMの呼び出し、キーの管理 | Go |
+| 要素 | 役割 | 技術 |
+|---|---|---|
+| core | 画面の読み取り、案内の表示、操作の代行 | TypeScript、page-agent |
+| 拡張機能 | coreをChromeの拡張機能として動かす | TypeScript |
+| annai API | 依頼の進み具合の管理、返す操作の確認 | Go、DynamoDB |
+| LLM Gateway | LLMの呼び出し、キーの管理 | Go |
 
 - coreを拡張機能から分けるのは、後で作る埋め込み部品と共有するため
-- LLM GatewayをAPIから分けるのは、LLMを替えてもAPIに影響させないため。動かすときは1つのコンテナにまとめ、AWS Lambdaに置く
+- LLM GatewayをAPIから分けるのは、LLMを替えてもAPIに影響させないため
 
 ## 詳細設計
 
