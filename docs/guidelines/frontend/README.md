@@ -41,4 +41,5 @@
 | 型、名前、整形とlint | [style.md](style.md) |
 | APIの形を変える | [api.md](../api.md) |
 | テストを書く | [test.md](test.md) |
+| 開発環境（コンテナ、コマンドの動かし方） | [development.md](../development.md) |
 | 画面の内容の扱いを確認する | [設計のprivacy.md](../../design/privacy.md) |

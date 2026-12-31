@@ -4,7 +4,7 @@
 |---|---|
 | [project/](project/README.md) | 何のために、何を目指すか（背景、ゴール、ロードマップ） |
 | [design/](design/README.md) | 何を、どう作るか |
-| [guidelines/](guidelines/) | コードをどう書くか（[バックエンド](guidelines/backend/README.md)、[フロントエンド](guidelines/frontend/README.md)） |
+| [guidelines/](guidelines/) | コードをどう書くか（[開発環境](guidelines/development.md)、[バックエンド](guidelines/backend/README.md)、[フロントエンド](guidelines/frontend/README.md)） |
 
 ## 置き場所の基準
 
