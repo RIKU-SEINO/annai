@@ -1,0 +1,14 @@
+emit:
+  - "@typespec/openapi3"
+  - "@typespec/json-schema"
+output-dir: "{project-root}/generated"
+options:
+  "@typespec/openapi3":
+    emitter-output-dir: "{output-dir}"
+    output-file: "openapi.yaml"
+    # oapi-codegen が 3.1 に対応しきっていないため、3.0 で出す
+    openapi-versions:
+      - "3.0.0"
+  "@typespec/json-schema":
+    emitter-output-dir: "{output-dir}/schemas"
+    file-type: "json"

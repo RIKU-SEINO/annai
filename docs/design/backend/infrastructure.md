@@ -54,7 +54,8 @@ flowchart LR
 | 要素 | 選択 | 理由 |
 |---|---|---|
 | 実行環境 | Lambda（Go、arm64）＋ Lambda Web Adapter | 使った分だけ払う。Web Adapterで、`http.Server`のコードがそのまま動き、後でコンテナに移ってもコードが変わらない |
-| エンドポイント | Lambda Function URL。CORSで、埋め込み部品の導入先のオリジンを許可する（拡張機能は背景のスクリプトから送るので要らない） | API Gatewayは応答を30秒までしか待てない。LLMの呼び出しは、深く考えると30秒を超えうる |
+| 時間の上限 | LLMでの1回の判断（リトライとフォールバックを含む）60秒 ≤ リクエスト全体100秒 < Lambdaの上限110秒 ≤ ロックの期限120秒。関係は、設定を読むときに確かめる | 全体の上限を超えたら、Lambdaに止められる前に503（`Retry-After`付き）を返す。ロックの期限の理由は[api.md](../api.md)の再送 |
+| エンドポイント | Lambda Function URL。CORSはアプリが扱い、埋め込み部品の導入先のオリジンを許可する（拡張機能は背景のスクリプトから送るので要らない）。Function URLのCORSの設定は使わない。両方で付けると、ヘッダーが二重になる | API Gatewayは応答を30秒までしか待てない。LLMの呼び出しは、深く考えると30秒を超えうる |
 | DB | DynamoDB（オンデマンド） | 使った分だけ払う。TTLで、Runが終わった後に自動で消せる |
 | キーの保管 | SSM Parameter Store（SecureString）。Terraformはパラメータの名前と種類だけを定義し、値はAWSのCLIかコンソールで手動で設定する。Terraformは値の変更を無視する | 標準の枠なら無料。キーの値が、リポジトリにもTerraformの状態ファイルにも残らない。起動時に1回読むガイドライン（[config.md](../../guidelines/backend/config.md)）に合う |
 | LLM | Claude API（Anthropic直接）。設計の文書で「LLM」と書いたものは、これを指す | 実験で検証した機能（サーバー側のフォールバック、構造化出力）が、そのまま使える |

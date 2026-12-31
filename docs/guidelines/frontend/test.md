@@ -46,8 +46,8 @@
 
 ```ts
 // ✓ 「<条件>とき、<期待結果>」の名前を付ける
-it("知らないtypeが返ったとき、explainとして扱う", () => {
+it("知らないtypeが返ったとき、targetのないrequestとして扱う", () => {
   const result = parseAction({ type: "scroll", message: "下を見てください" });
-  expect(result).toEqual({ type: "explain", message: "下を見てください" });
+  expect(result).toEqual({ type: "request", message: "下を見てください" });
 });
 ```

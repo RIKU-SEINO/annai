@@ -1,0 +1,19 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "NavigatorOption.json",
+    "type": "object",
+    "properties": {
+        "label": {
+            "type": "string"
+        },
+        "description": {
+            "type": "string",
+            "description": "補足がないときは空の文字列にする"
+        }
+    },
+    "required": [
+        "label",
+        "description"
+    ],
+    "additionalProperties": false
+}

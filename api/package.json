@@ -1,0 +1,16 @@
+{
+  "name": "annai-api",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@12.31.0",
+  "scripts": {
+    "build": "tsp compile . && node scripts/copy-schemas.mjs"
+  },
+  "devDependencies": {
+    "@typespec/compiler": "1.19.0",
+    "@typespec/http": "1.19.0",
+    "@typespec/json-schema": "1.19.0",
+    "@typespec/openapi": "1.19.0",
+    "@typespec/openapi3": "1.19.0"
+  }
+}

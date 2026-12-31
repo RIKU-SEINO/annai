@@ -40,7 +40,7 @@ func Load() (Config, error) {
     // 本番で SSM Parameter Store の値をどう読み込むかは、作るときに決める
     key := os.Getenv("LLM_API_KEY")
     if key == "" {
-        return Config{}, errors.New("LLM_API_KEY がない")
+        return Config{}, &Error{Key: "LLM_API_KEY", Reason: "required"}
     }
     return Config{Addr: os.Getenv("ADDR"), LLM: llm.Config{APIKey: key, Model: os.Getenv("LLM_MODEL")}}, nil
 }

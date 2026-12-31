@@ -1,0 +1,122 @@
+version: "2"
+
+linters:
+  enable:
+    - depguard
+    - errorlint
+    - gosec
+    - misspell
+    - modernize
+    - revive
+  settings:
+    depguard:
+      rules:
+        domain:
+          files: ["**/internal/domain/**"]
+          list-mode: strict
+          allow:
+            - $gostd
+            - github.com/RIKU-SEINO/annai/backend/internal/domain
+        usecase:
+          files: ["**/internal/usecase/**"]
+          deny:
+            - pkg: github.com/RIKU-SEINO/annai/backend/internal/handler
+              desc: usecase は handler を知らない
+            - pkg: github.com/RIKU-SEINO/annai/backend/internal/infra
+              desc: usecase は domain のインターフェース越しに infra を使う
+            - pkg: github.com/RIKU-SEINO/annai/backend/internal/idempotency
+              desc: usecase は HTTP の仕組みを知らない
+            - pkg: github.com/aws
+              desc: usecase は SDK を知らない
+            - pkg: github.com/anthropics
+              desc: usecase は SDK を知らない
+        handler:
+          files: ["**/internal/handler/**"]
+          deny:
+            - pkg: github.com/RIKU-SEINO/annai/backend/internal/infra
+              desc: handler は infra を知らない
+            - pkg: github.com/aws
+              desc: handler は SDK を知らない
+            - pkg: github.com/anthropics
+              desc: handler は SDK を知らない
+        infra:
+          files: ["**/internal/infra/**"]
+          deny:
+            - pkg: github.com/RIKU-SEINO/annai/backend/internal/usecase
+              desc: infra は usecase を知らない
+            - pkg: github.com/RIKU-SEINO/annai/backend/internal/handler
+              desc: infra は handler を知らない
+        anthropic-sdk:
+          files: ["$all", "!**/internal/infra/llm/anthropic/**"]
+          deny:
+            - pkg: github.com/anthropics
+              desc: Anthropic の SDK は infra/llm/anthropic の中でだけ使う
+        aws-sdk:
+          files: ["$all", "!**/internal/infra/dynamodb/**"]
+          deny:
+            - pkg: github.com/aws
+              desc: AWS の SDK は infra/dynamodb の中でだけ使う
+        llm:
+          files: ["**/internal/infra/llm/**"]
+          deny:
+            - pkg: github.com/RIKU-SEINO/annai/backend/internal/infra/dynamodb
+              desc: infra/llm はほかの infra を使わない（LLM Gateway に切り出せるようにする）
+        mechanisms:
+          files: ["**/internal/idempotency/**", "**/internal/logctx/**", "**/internal/config/**"]
+          list-mode: strict
+          allow:
+            - $gostd
+            - github.com/RIKU-SEINO/annai/backend/internal/idempotency
+            - github.com/google/uuid
+    errorlint:
+      # SDK のエラーと壊れた保存データは、わざと %v で文にだけ残す（domain のエラーにつながず 500 にする）
+      errorf: false
+    staticcheck:
+      checks:
+        - all
+        # パッケージのコメントは revive の package-comments で検証する
+        - -ST1000
+    revive:
+      # rules を書くと既定のルールが外れるので、既定のルールも並べる
+      rules:
+        - name: blank-imports
+        - name: context-as-argument
+        - name: context-keys-type
+        - name: dot-imports
+        - name: empty-block
+        - name: error-naming
+        - name: error-return
+        - name: errorf
+        - name: increment-decrement
+        - name: indent-error-flow
+        - name: package-comments
+        - name: range
+        - name: receiver-naming
+        - name: redefines-builtin-id
+        - name: superfluous-else
+        - name: time-naming
+        - name: unexported-return
+        - name: unreachable-code
+        - name: unused-parameter
+        - name: var-declaration
+        - name: var-naming
+        # 公開する名前に、名前で始まるコメントがあるかを確かめる
+        - name: exported
+          arguments:
+            - checkPrivateReceivers
+        - name: comment-spacings
+  exclusions:
+    paths:
+      - internal/handler/oapi/oapi.gen.go
+    rules:
+      - path: _test\.go
+        linters: [gosec]
+
+formatters:
+  enable:
+    - gofmt
+    - goimports
+  settings:
+    goimports:
+      local-prefixes:
+        - github.com/RIKU-SEINO/annai/backend

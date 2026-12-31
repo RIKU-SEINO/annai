@@ -52,8 +52,10 @@ function describe(action: Action): string {
     case "input":
       return action.label;
     case "back":
-    case "explain":
+    case "request":
+    case "ask":
     case "finish":
+    case "unable":
       return action.message;
     default: {
       const unhandled: never = action;

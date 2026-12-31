@@ -1,0 +1,93 @@
+{
+  "type": "object",
+  "properties": {
+    "type": {
+      "anyOf": [
+        {
+          "type": "string",
+          "const": "click"
+        },
+        {
+          "type": "string",
+          "const": "input"
+        },
+        {
+          "type": "string",
+          "const": "back"
+        },
+        {
+          "type": "string",
+          "const": "request"
+        },
+        {
+          "type": "string",
+          "const": "ask"
+        },
+        {
+          "type": "string",
+          "const": "finish"
+        },
+        {
+          "type": "string",
+          "const": "unable"
+        }
+      ]
+    },
+    "target": {
+      "type": [
+        "integer",
+        "null"
+      ]
+    },
+    "value": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "label": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "message": {
+      "type": "string"
+    },
+    "options": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "label": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string",
+            "description": "補足がないときは空の文字列にする"
+          }
+        },
+        "required": [
+          "label",
+          "description"
+        ],
+        "additionalProperties": false
+      },
+      "description": "ask のときだけ選択肢を入れる。ほかは空の配列にする"
+    },
+    "note": {
+      "type": "string",
+      "description": "この画面で分かった、目的に要ること。なければ空の文字列にする"
+    }
+  },
+  "required": [
+    "type",
+    "target",
+    "value",
+    "label",
+    "message",
+    "options",
+    "note"
+  ],
+  "additionalProperties": false
+}

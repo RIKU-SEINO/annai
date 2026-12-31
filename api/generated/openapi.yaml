@@ -1,0 +1,334 @@
+openapi: 3.0.0
+info:
+  title: annai API
+  description: ブラウザ側（core）と annai API のやり取り。何を返すかは docs/design/api.md で決める
+  version: 0.0.0
+tags: []
+paths:
+  /runs:
+    post:
+      operationId: Runs_startRun
+      description: Run を開始し、最初の操作を返す
+      parameters:
+        - name: Idempotency-Key
+          in: header
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: The request has succeeded.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RunResponse'
+        '400':
+          description: The server could not understand the request due to invalid syntax.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '404':
+          description: The server cannot find the requested resource.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '409':
+          description: The request conflicts with the current state of the server.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '413':
+          description: Client error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '422':
+          description: Client error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '429':
+          description: Client error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '500':
+          description: Server error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '502':
+          description: Server error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '503':
+          description: Service unavailable.
+          headers:
+            Retry-After:
+              required: false
+              schema:
+                type: integer
+                format: int32
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StartRunRequest'
+  /runs/{run_id}/steps:
+    post:
+      operationId: Runs_continueRun
+      description: 前の操作の結果と新しい画面を受け取り、次の操作を返す
+      parameters:
+        - name: run_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: Idempotency-Key
+          in: header
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: The request has succeeded.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RunResponse'
+        '400':
+          description: The server could not understand the request due to invalid syntax.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '404':
+          description: The server cannot find the requested resource.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '409':
+          description: The request conflicts with the current state of the server.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '413':
+          description: Client error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '422':
+          description: Client error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '429':
+          description: Client error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '500':
+          description: Server error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '502':
+          description: Server error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '503':
+          description: Service unavailable.
+          headers:
+            Retry-After:
+              required: false
+              schema:
+                type: integer
+                format: int32
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ContinueRunRequest'
+components:
+  schemas:
+    Action:
+      type: object
+      required:
+        - type
+        - message
+      properties:
+        type:
+          $ref: '#/components/schemas/ActionType'
+        target:
+          type: integer
+          format: int32
+          description: 操作する要素の番号。click と input では必ず入り、request では示せる要素があるときだけ入る
+        value:
+          type: string
+          maxLength: 500
+          description: 入力する内容。input のときだけ入る
+        label:
+          type: string
+          maxLength: 100
+          description: 押す場所の横に出す短い文言。click と input のときだけ入る
+        message:
+          type: string
+          maxLength: 1000
+          description: パネルの中に出す説明。request では頼むこと、ask では質問
+        options:
+          type: array
+          items:
+            $ref: '#/components/schemas/Option'
+          minItems: 2
+          maxItems: 4
+          description: 質問の選択肢。ask のときだけ、2〜4つ入る
+      description: 次の1操作
+    ActionType:
+      type: string
+      enum:
+        - click
+        - input
+        - back
+        - request
+        - ask
+        - finish
+        - unable
+      description: 次の操作の種類。finish と unable で Run が終わる
+    Answer:
+      type: object
+      properties:
+        option:
+          type: integer
+          format: int32
+          description: 選んだ選択肢の番号（0 から）
+        text:
+          type: string
+          maxLength: 500
+          description: 自由に書いた答え
+      description: ask への利用者の答え。option と text のどちらか1つだけを入れる
+    ContinueRunRequest:
+      type: object
+      required:
+        - result
+        - page
+      properties:
+        result:
+          $ref: '#/components/schemas/StepResult'
+        answer:
+          allOf:
+            - $ref: '#/components/schemas/Answer'
+          description: 前の操作が ask のときだけ入れられる
+        page:
+          $ref: '#/components/schemas/Page'
+    Option:
+      type: object
+      required:
+        - label
+      properties:
+        label:
+          type: string
+          maxLength: 100
+        description:
+          type: string
+          maxLength: 200
+          description: 選択肢の補足。ないときは入らない
+      description: 質問の選択肢
+    Page:
+      type: object
+      required:
+        - url
+        - title
+        - format
+        - content
+      properties:
+        url:
+          type: string
+          maxLength: 2048
+          description: オリジンとパス。クエリとフラグメントは含まない
+        title:
+          type: string
+          maxLength: 200
+        format:
+          type: string
+          description: 読み取り方とそのバージョン（例：page-agent/1）
+        content:
+          type: string
+          maxLength: 100000
+          description: 読み取った画面の構造。上限を超えると 413 を返す
+      description: 画面。入力欄の値は含まない
+    ProblemDetails:
+      type: object
+      required:
+        - type
+        - title
+        - status
+      properties:
+        type:
+          type: string
+        title:
+          type: string
+        status:
+          type: integer
+          format: int32
+        detail:
+          type: string
+      description: RFC 9457 の本文
+    RunResponse:
+      type: object
+      required:
+        - run_id
+        - action
+      properties:
+        run_id:
+          type: string
+          format: uuid
+        action:
+          $ref: '#/components/schemas/Action'
+    StartRunRequest:
+      type: object
+      required:
+        - goal
+        - page
+      properties:
+        goal:
+          type: string
+          maxLength: 500
+        page:
+          $ref: '#/components/schemas/Page'
+    StepResult:
+      type: string
+      enum:
+        - done
+        - skipped
+        - failed
+      description: 前の操作の結果
