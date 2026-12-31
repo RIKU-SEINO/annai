@@ -200,7 +200,7 @@ components:
         label:
           type: string
           maxLength: 100
-          description: 押す場所の横に出す短い文言。click と input のときだけ入る
+          description: 操作を表す短い文言。押す場所の横とパネルに出す。click と input では入り、request では入ることがある
         message:
           type: string
           maxLength: 1000

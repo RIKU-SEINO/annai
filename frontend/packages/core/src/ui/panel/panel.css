@@ -1,0 +1,210 @@
+/* panel.css は、パネルの見た目を表す。Shadow Root の中にだけ読み込む。色は theme.css の変数で使う。 */
+.annai-panel {
+  position: fixed;
+  right: 1em;
+  bottom: 1em;
+  z-index: 2147483647;
+  display: flex;
+  flex-direction: column;
+  width: 24em;
+  height: min(30em, 60vh);
+  min-width: 18em;
+  max-width: min(40em, calc(100vw - 2em));
+  min-height: 12em;
+  max-height: 90vh;
+  box-sizing: border-box;
+  overflow: hidden;
+  border-radius: 0.75em;
+  background: var(--annai-surface);
+  color: var(--annai-text);
+  box-shadow: 0 0.5em 1.5em rgb(0 0 0 / 25%);
+  font:
+    medium / 1.6 system-ui,
+    sans-serif;
+}
+
+.annai-panel[hidden] {
+  display: none;
+}
+
+.annai-panel__resize {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 1;
+  width: 0.875em;
+  height: 0.875em;
+  cursor: nwse-resize;
+  touch-action: none;
+}
+
+.annai-panel__header {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 0.5em;
+  padding: 0.25em 0.25em 0.25em 0.75em;
+  background: var(--annai-accent);
+  color: var(--annai-on-accent);
+  cursor: move;
+  touch-action: none;
+  user-select: none;
+}
+
+.annai-panel__grip {
+  width: 0.625em;
+  height: 1em;
+  background-image: radial-gradient(circle, currentcolor 1.5px, transparent 1.5px);
+  background-size: 0.3125em 0.3333em;
+  opacity: 0.8;
+}
+
+.annai-panel__title {
+  flex: 1;
+  font-weight: 700;
+}
+
+.annai-panel button.annai-panel__icon-button {
+  display: grid;
+  place-items: center;
+  width: 2em;
+  height: 2em;
+  padding: 0;
+  border: 0;
+  border-radius: 0.375em;
+  background: transparent;
+  color: inherit;
+}
+
+.annai-panel button.annai-panel__icon-button:hover {
+  background: rgb(255 255 255 / 20%);
+}
+
+.annai-panel__minimize {
+  width: 0.75em;
+  border-top: 2px solid currentcolor;
+}
+
+.annai-panel__visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.annai-panel__options {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5em;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.annai-panel__option-description {
+  display: block;
+  font-size: 0.875em;
+  font-weight: 400;
+  color: var(--annai-muted);
+}
+
+.annai-panel__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5em;
+}
+
+.annai-panel textarea {
+  box-sizing: border-box;
+  color: var(--annai-text);
+  caret-color: var(--annai-text);
+  width: 100%;
+  padding: 0.375em 0.5em;
+  border: 1px solid var(--annai-border);
+  border-radius: 0.375em;
+  font: inherit;
+}
+
+.annai-panel button {
+  padding: 0.375em 0.875em;
+  border: 1px solid var(--annai-accent);
+  border-radius: 0.375em;
+  background: var(--annai-accent);
+  color: var(--annai-on-accent);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.annai-panel button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.annai-panel button.annai-panel__secondary,
+.annai-panel .annai-panel__options button {
+  background: var(--annai-surface);
+  color: var(--annai-accent-text);
+}
+
+.annai-panel .annai-panel__options button {
+  width: 100%;
+  text-align: left;
+}
+
+.annai-launcher {
+  position: fixed;
+  right: 1em;
+  bottom: 1em;
+  z-index: 2147483647;
+  padding: 0.5em 1em;
+  border: 0;
+  border-radius: 999px;
+  background: var(--annai-accent);
+  color: var(--annai-on-accent);
+  box-shadow: 0 0.25em 0.75em rgb(0 0 0 / 25%);
+  font:
+    700 medium / 1.6 system-ui,
+    sans-serif;
+  cursor: pointer;
+}
+
+.annai-fallback__button {
+  padding: 0.375em 0.875em;
+  border: 1px solid var(--annai-accent);
+  border-radius: 0.375em;
+  background: var(--annai-accent);
+  color: var(--annai-on-accent);
+  font: inherit;
+  cursor: pointer;
+}
+
+.annai-panel button:focus-visible,
+.annai-panel textarea:focus-visible,
+.annai-launcher:focus-visible,
+.annai-fallback__button:focus-visible {
+  outline: 3px solid var(--annai-accent-ring);
+  outline-offset: 2px;
+}
+
+.annai-panel__header button.annai-panel__icon-button:focus-visible {
+  outline-color: var(--annai-on-accent);
+  outline-offset: -3px;
+}
+
+.annai-fallback {
+  position: fixed;
+  right: 1em;
+  bottom: 1em;
+  z-index: 2147483647;
+  padding: 0.75em;
+  border-radius: 0.75em;
+  background: var(--annai-surface);
+  color: var(--annai-text);
+  box-shadow: 0 0.5em 1.5em rgb(0 0 0 / 25%);
+  font:
+    medium / 1.6 system-ui,
+    sans-serif;
+}

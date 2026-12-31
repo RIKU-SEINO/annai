@@ -1,7 +1,7 @@
 # macOS に最初から入っている GNU Make 3.81 で動かす。それより新しい Make の機能は使わない
 
 .DEFAULT_GOAL := help
-.PHONY: help up down sh build ps logs clean
+.PHONY: help up down sh build ps logs clean fe-check
 
 help: ## タスクの一覧を出す
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk 'BEGIN { FS = ":.*## " } { printf "  make %-8s %s\n", $$1, $$2 }'
@@ -26,3 +26,6 @@ logs: ## コンテナのログを追う
 
 clean: ## コンテナを止めて、キャッシュのボリュームも消す
 	docker compose down -v
+
+fe-check: ## フロントエンドの lint、型、テストを回す
+	bin/dev sh -c 'cd frontend && pnpm install --frozen-lockfile && pnpm lint && pnpm typecheck && pnpm test'

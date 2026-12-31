@@ -12,7 +12,7 @@
 
 | 用途 | 技術 |
 |---|---|
-| 言語 | TypeScript（`strict`） |
+| 言語 | TypeScript 6（`strict`） |
 | パッケージの管理 | pnpm（workspace） |
 | UI | Preact |
 | 拡張機能 | WXT |

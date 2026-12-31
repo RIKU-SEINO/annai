@@ -39,7 +39,7 @@ const maxTarget = math.MaxInt32
 const (
 	// MaxMessageLength は、説明の文字数の上限を表す。
 	MaxMessageLength = 1000
-	// MaxLabelLength は、押す場所の横に出す文言の文字数の上限を表す。
+	// MaxLabelLength は、操作の短い文言の文字数の上限を表す。
 	MaxLabelLength = 100
 	// MaxValueLength は、入力する内容の文字数の上限を表す。
 	MaxValueLength = 500
@@ -89,9 +89,6 @@ func NewAction(spec ActionSpec) (Action, error) {
 			return Action{}, fmt.Errorf("%s without target: %w", typ, ErrInvalidAction)
 		}
 	case Request:
-		if label != "" {
-			return Action{}, fmt.Errorf("%s with label: %w", typ, ErrInvalidAction)
-		}
 	case Back, Ask, Finish, Unable:
 		if target != nil {
 			return Action{}, fmt.Errorf("%s with target: %w", typ, ErrInvalidAction)
@@ -174,7 +171,7 @@ func (a Action) Target() (target int, ok bool) {
 // Value は、入力する内容を返す。
 func (a Action) Value() string { return a.value }
 
-// Label は、押す場所の横に出す文言を返す。
+// Label は、操作の短い文言を返す。
 func (a Action) Label() string { return a.label }
 
 // Message は、パネルに出す説明を返す。

@@ -1,0 +1,7 @@
+packages:
+  - packages/*
+  - apps/*
+
+# openapi-typescript は typescript 5 を求めるが、6 でも型を生成できることを確かめて使う
+overrides:
+  "openapi-typescript>typescript:peer": "6"

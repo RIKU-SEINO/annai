@@ -23,12 +23,12 @@ func TestNewAction(t *testing.T) {
 		spec run.ActionSpec
 		want error
 	}{
-		{"clickに番号があるとき、Actionを作れる", run.ActionSpec{Type: run.Click, Target: &target, Label: "ここを押す", Message: "説明"}, nil},
-		{"inputに番号と内容があるとき、Actionを作れる", run.ActionSpec{Type: run.Input, Target: &target, Value: "山田", Label: "ここに入れる", Message: "説明"}, nil},
+		{"clickに番号があるとき、Actionを作れる", run.ActionSpec{Type: run.Click, Target: &target, Label: "「住所の変更」を開く", Message: "説明"}, nil},
+		{"inputに番号と内容があるとき、Actionを作れる", run.ActionSpec{Type: run.Input, Target: &target, Value: "山田", Label: "名前を入れる", Message: "説明"}, nil},
 		{"requestに番号があるとき、Actionを作れる", run.ActionSpec{Type: run.Request, Target: &target, Message: "予約番号を入れてください"}, nil},
 		{"requestに番号がないとき、Actionを作れる", run.ActionSpec{Type: run.Request, Message: "届いた確認コードを入れてください"}, nil},
 		{"requestに入力する内容があるとき、ErrInvalidActionを返す", run.ActionSpec{Type: run.Request, Target: &target, Value: "山田", Message: "説明"}, run.ErrInvalidAction},
-		{"requestに押す場所の文言があるとき、ErrInvalidActionを返す", run.ActionSpec{Type: run.Request, Target: &target, Label: "ここ", Message: "説明"}, run.ErrInvalidAction},
+		{"requestに短い文言があるとき、Actionを作れる", run.ActionSpec{Type: run.Request, Target: &target, Label: "住所を入力して変更する", Message: "説明"}, nil},
 		{"requestに選択肢があるとき、ErrInvalidActionを返す", run.ActionSpec{Type: run.Request, Message: "説明", Options: options(run.MinOptions)}, run.ErrInvalidAction},
 		{"requestの番号が負のとき、ErrInvalidActionを返す", run.ActionSpec{Type: run.Request, Target: new(-1), Message: "説明"}, run.ErrInvalidAction},
 		{"askに選択肢がないとき、ErrInvalidActionを返す", run.ActionSpec{Type: run.Ask, Message: "どちらですか"}, run.ErrInvalidAction},

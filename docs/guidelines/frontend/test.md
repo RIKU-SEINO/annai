@@ -13,7 +13,7 @@
 | 層 | 確認すること | 方法 |
 |---|---|---|
 | model | ルール（知らない`type`の扱いなど）、`SendablePage`を作る関数、`RunController`の順番 | 単体テスト。`PageReader`、`RunApi`、`ActionExecutor`、`SessionStore`をフェイクに差し替える |
-| adapter | 読み取りで、入力欄の値とannai自身のShadow Rootが出ないこと。APIの返答の検証と変換 | 単体テスト。読み取りは、架空のHTMLをhappy-domなどのDOMに読み込んで入力にする。APIは返答の例を入力にする |
+| adapter | 読み取りで、入力欄の値とannai自身のShadow Rootが出ないこと。APIの返答の検証と変換 | 単体テスト。読み取りは、どの実装も契約のテスト（`describePageReaderContract`）に通し、架空のHTMLをhappy-domに読み込んで入力にする。APIは返答の例を入力にする |
 | ui | 表示と、ボタンを押したときにmodelを呼ぶこと | Testing Library（Preact）。modelをフェイクに差し替える |
 
 ## 場面ごとのルール

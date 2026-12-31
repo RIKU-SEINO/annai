@@ -1,0 +1,21 @@
+import { messages } from "#/ui/messages.ts";
+import panelCss from "#/ui/panel/panel.css?inline";
+
+// ErrorFallbackProps は、ErrorFallback に渡すものを表す。
+export type ErrorFallbackProps = Readonly<{
+  // onClose は、閉じるボタンが押されたことを受け取る。
+  onClose: () => void;
+}>;
+
+// ErrorFallback は、描画中に想定していない誤りが起きたときの知らせと、閉じるボタンを返す。
+export function ErrorFallback({ onClose }: ErrorFallbackProps) {
+  return (
+    <div class="annai-fallback" role="alert">
+      <style>{panelCss}</style>
+      <p>{messages.unexpected}</p>
+      <button type="button" class="annai-fallback__button" onClick={onClose}>
+        {messages.close}
+      </button>
+    </div>
+  );
+}
