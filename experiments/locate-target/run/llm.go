@@ -22,7 +22,7 @@ type action struct {
 // usage は1問で使ったトークン。尋ね直したときは合計する
 type usage struct{ input, output int64 }
 
-const promptIntro = `あなたは、初めて使うWebサイトで利用者の用事を手伝う案内役です。
+const promptIntro = `あなたは、初めて使うWebサイトで利用者が目的を果たすのを手伝う案内役です。
 利用者の依頼と、いま開いている画面の構造を受け取り、次にすべき操作を1つだけ決めます。
 `
 
