@@ -6,7 +6,7 @@
 <g fill="#999" font-size="14" text-anchor="end">
 <text x="60" y="265">0</text><text x="60" y="220">1</text><text x="60" y="175">2</text><text x="60" y="130">3</text><text x="60" y="85">4</text>
 </g>
-<text x="20" y="20" fill="#999" font-size="14">ゴールまでの最短の手数 d</text>
+<text x="20" y="20" fill="#999" font-size="14">ゴールまでの最短のステップ数 d</text>
 <!-- 試行 -->
 <line x1="110" y1="125" x2="240" y2="80" stroke="#FB923C" stroke-width="2"/>
 <line x1="240" y1="80" x2="370" y2="125" stroke="#2DD4BF" stroke-width="2"/>
