@@ -28,7 +28,7 @@
 1. adapter（page-agent）が、入力欄の値とannai自身のUIを除いて画面を取得し、modelの`toSendablePage`が`SendablePage`に変換する
 2. model（`RunController`）が、adapter（API）を通して、結果と画面を送信する
 3. adapter（API）がレスポンスをValibotで検証し、`Action`として返す
-4. modelが状態を更新する。案内の場合は、uiがその状態を受け取って表示する。代行の場合は、modelがadapter（DOM）に操作を実行させる
+4. modelが状態を更新する。依頼や質問の場合は、uiがその状態を受け取って表示する。annaiが操作する場合は、modelがadapter（DOM）に操作を実行させる
 5. modelが、状態を`SessionStore`に保存する
 
 ## どの文書を読むか

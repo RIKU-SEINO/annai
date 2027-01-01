@@ -37,7 +37,7 @@ await controller.cleanUpHighlights()
 
 - `value` は既定で必ず含まれ、除く設定がない。`includeAttributes` は属性の追加しかできない
 - 出力を後から正規表現で削除する方法は信頼できない。`value=山田 太郎 id=9` のように引用符がなく、値の終わりを判別できない
-- `<input type=submit value=申し込む>` の `value` はボタンの名前のため、削除すると案内できなくなる
+- `<input type=submit value=申し込む>` の `value` はボタンの名前のため、削除すると、annaiがボタンを判別できなくなる
 - 対策の候補：`packages/page-controller/src/dom` を取り込み、文字列にする前の段階で、ボタン以外の `value` と、編集できる欄の文章を除く。コピーする場合はMITの著作権表示を残す
 
 ### ほかの個人情報
