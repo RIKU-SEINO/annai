@@ -130,6 +130,7 @@ func (n *Navigator) Decide(ctx context.Context, input run.NavigationInput) (run.
 		}
 		return run.Decision{
 			Action:        answer.Action,
+			PreviousDone:  answer.PreviousDone,
 			Note:          answer.Note,
 			Model:         string(msg.Model),
 			Effort:        n.cfg.Effort,

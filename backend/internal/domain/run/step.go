@@ -5,60 +5,71 @@ import (
 	"unicode/utf8"
 )
 
-// maxTargetTextLength は、ステップに保持する、操作した要素の文言の文字数の上限を表す。
+// maxTargetTextLength は、ステップに保持する、要素の文言の文字数の上限を表す。
 const maxTargetTextLength = 100
 
 // MaxNoteLength は、Decision.Note の文字数の上限を表す。
 const MaxNoteLength = 200
 
-// Step は、1つの画面と、その画面で判断した操作と、その結果を表す。
+// Step は、前の表示の後に起きた出来事、そのときの画面、その画面で判断した操作を表す。
 type Step struct {
-	url        string
-	title      string
-	format     string
-	targetText string
-	decision   Decision
-	result     StepResult
-	answer     Answer
+	base        int
+	event       Event
+	url         string
+	title       string
+	format      string
+	targetTexts []string
+	decision    Decision
+	hidden      bool
 }
 
 // StoredStep は、保存した Step の値を表す。
 type StoredStep struct {
+	// Base は、このステップを判断したときに、クライアントが最後に表示していたステップの番号を表す。
+	// Run の最初のステップでは 0 になる。
+	Base   int
+	Event  Event
 	URL    string
 	Title  string
 	Format string
-	// TargetText は、操作した要素の文言を表す。
-	TargetText string
-	Decision   Decision
-	// Result は、操作の結果を表す。
-	Result StepResult
-	// Answer は、ask への回答を表す。
-	Answer Answer
+	// TargetTexts は、操作した要素か、枠で囲んだ要素の文言を表す。
+	TargetTexts []string
+	Decision    Decision
+	// Hidden は、判断が利用者に表示されなかったかを表す。
+	Hidden bool
 }
 
-// newStep は、画面 page で判断した操作 decision から、結果をまだ受信していない Step を生成する。
-func newStep(page Page, decision Decision) (Step, error) {
-	targetText := ""
-	if t, ok := decision.Action.Target(); ok {
+// newStep は、画面 page で判断した操作 decision から Step を生成する。
+func newStep(base int, event Event, page Page, decision Decision) (Step, error) {
+	targets := decision.Action.pageTargets()
+	texts := make([]string, 0, len(targets))
+	for _, t := range targets {
 		if !page.Has(t) {
 			return Step{}, fmt.Errorf("target %d not on page: %w", t, ErrTargetNotOnPage)
 		}
-		targetText = truncate(page.targetText(t), maxTargetTextLength)
+		texts = append(texts, truncate(page.targetText(t), maxTargetTextLength))
 	}
-	return RestoreStep(StoredStep{URL: page.URL(), Title: page.Title(), Format: page.Format(), TargetText: targetText, Decision: decision})
+	return RestoreStep(StoredStep{
+		Base: base, Event: event, URL: page.URL(), Title: page.Title(), Format: page.Format(), TargetTexts: texts, Decision: decision,
+	})
 }
 
 // RestoreStep は、保存した値 s から Step を生成する。
 func RestoreStep(s StoredStep) (Step, error) {
-	a := s.Decision.Action
-	if a.Type() == "" {
+	if s.Decision.Action.Type() == "" {
 		return Step{}, fmt.Errorf("empty action: %w", ErrInvalidAction)
+	}
+	if s.Event.Type() == "" {
+		return Step{}, fmt.Errorf("empty event: %w", ErrInvalidInput)
+	}
+	if s.Base < 0 {
+		return Step{}, fmt.Errorf("negative base: %w", ErrInvalidInput)
 	}
 	if utf8.RuneCountInString(s.Decision.Note) > MaxNoteLength {
 		return Step{}, fmt.Errorf("note too long: %w", ErrInvalidAction)
 	}
-	if _, hasTarget := a.Target(); hasTarget != (s.TargetText != "") {
-		return Step{}, fmt.Errorf("target text does not match target: %w", ErrInvalidInput)
+	if len(s.TargetTexts) != len(s.Decision.Action.pageTargets()) {
+		return Step{}, fmt.Errorf("target texts do not match targets: %w", ErrInvalidInput)
 	}
 	stepURL, err := normalizeURL(s.URL)
 	if err != nil {
@@ -67,19 +78,17 @@ func RestoreStep(s StoredStep) (Step, error) {
 	if err := checkFormat(s.Format); err != nil {
 		return Step{}, err
 	}
-	if s.Result != "" {
-		if _, err := ParseStepResult(string(s.Result)); err != nil {
-			return Step{}, fmt.Errorf("step result: %w", err)
-		}
-	}
-	if s.Result == "" && !s.Answer.IsZero() {
-		return Step{}, fmt.Errorf("answer without result: %w", ErrInvalidInput)
-	}
-	if err := checkAnswer(a, s.Answer); err != nil {
-		return Step{}, err
-	}
-	return Step{url: stepURL, title: s.Title, format: s.Format, targetText: s.TargetText, decision: s.Decision, result: s.Result, answer: s.Answer}, nil
+	return Step{
+		base: s.Base, event: s.Event, url: stepURL, title: s.Title, format: s.Format,
+		targetTexts: append([]string(nil), s.TargetTexts...), decision: s.Decision, hidden: s.Hidden,
+	}, nil
 }
+
+// Base は、このステップを判断したときに、クライアントが最後に表示していたステップの番号を返す。
+func (s Step) Base() int { return s.base }
+
+// Event は、このステップの判断の前に起きた出来事を返す。
+func (s Step) Event() Event { return s.event }
 
 // URL は、ステップの画面の URL を返す。
 func (s Step) URL() string { return s.url }
@@ -90,35 +99,31 @@ func (s Step) Title() string { return s.title }
 // Format は、ステップの画面の取得形式を返す。
 func (s Step) Format() string { return s.format }
 
-// TargetText は、操作した要素の文言を返す。
-func (s Step) TargetText() string { return s.targetText }
+// TargetTexts は、操作した要素か、枠で囲んだ要素の文言のコピーを返す。
+func (s Step) TargetTexts() []string { return append([]string(nil), s.targetTexts...) }
 
 // Decision は、ステップで判断した操作と記録を返す。
 func (s Step) Decision() Decision { return s.decision }
 
-// Result は、操作の結果を返す。
-func (s Step) Result() StepResult { return s.result }
-
-// Answer は、ask への回答を返す。
-func (s Step) Answer() Answer { return s.answer }
-
-// withResult は、結果を r、回答を answer にした Step を返す。
-func (s Step) withResult(r StepResult, answer Answer) Step {
-	s.result, s.answer = r, answer
-	return s
-}
+// Hidden は、判断が利用者に表示されなかったかを返す。
+func (s Step) Hidden() bool { return s.hidden }
 
 // historyItem は、ステップを HistoryItem に変換して返す。
-func (s Step) historyItem() HistoryItem {
+// event には、このステップの出来事を、履歴に使う形に変換したものを渡す。
+func (s Step) historyItem(event HistoryEvent) HistoryItem {
+	item := HistoryItem{Event: event, Hidden: s.hidden}
+	if s.hidden {
+		return item
+	}
 	a := s.decision.Action
-	item := HistoryItem{Title: s.title, ActionType: a.Type(), TargetText: s.targetText, Value: a.Value(), Result: s.result, Note: s.decision.Note}
-	switch a.Type() {
-	case Ask:
-		item.Message = a.Message()
-		item.Answer = answerText(a, s.answer)
-	case Request:
+	item.Title, item.ActionType, item.TargetTexts, item.Note = s.title, a.Type(), s.TargetTexts(), s.decision.Note
+	if op, ok := a.Operation(); ok {
+		item.OperationKind, item.Value = op.Kind(), op.Value()
+	}
+	if a.Type() != Operate {
 		item.Message = a.Message()
 	}
+	item.Outcome, item.Reason = a.Outcome(), a.Reason()
 	return item
 }
 
@@ -129,26 +134,4 @@ func truncate(s string, limit int) string {
 		return s
 	}
 	return string(r[:limit])
-}
-
-// StepResult は、前の操作を実行した結果を表す。
-type StepResult string
-
-const (
-	// Done は、操作を完了したことを表す。
-	Done StepResult = "done"
-	// Skipped は、提示した操作を利用者が実行しなかったことを表す。
-	Skipped StepResult = "skipped"
-	// Failed は、代行した操作が失敗したことを表す。
-	Failed StepResult = "failed"
-)
-
-// ParseStepResult は、s から StepResult を生成する。
-func ParseStepResult(s string) (StepResult, error) {
-	switch r := StepResult(s); r {
-	case Done, Skipped, Failed:
-		return r, nil
-	default:
-		return "", fmt.Errorf("unknown step result: %w", ErrInvalidInput)
-	}
 }

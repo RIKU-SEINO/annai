@@ -18,12 +18,9 @@ import (
 // Defines values for ActionType.
 const (
 	Ask     ActionType = "ask"
-	Back    ActionType = "back"
-	Click   ActionType = "click"
 	Finish  ActionType = "finish"
-	Input   ActionType = "input"
+	Operate ActionType = "operate"
 	Request ActionType = "request"
-	Unable  ActionType = "unable"
 )
 
 // Valid indicates whether the value is a known member of the ActionType enum.
@@ -31,36 +28,42 @@ func (e ActionType) Valid() bool {
 	switch e {
 	case Ask:
 		return true
-	case Back:
-		return true
-	case Click:
-		return true
 	case Finish:
 		return true
-	case Input:
+	case Operate:
 		return true
 	case Request:
-		return true
-	case Unable:
 		return true
 	default:
 		return false
 	}
 }
 
-// Defines values for StepResult.
+// Defines values for EventType.
 const (
-	Done    StepResult = "done"
-	Failed  StepResult = "failed"
-	Skipped StepResult = "skipped"
+	Answered  EventType = "answered"
+	Cancelled EventType = "cancelled"
+	Changed   EventType = "changed"
+	Completed EventType = "completed"
+	Goal      EventType = "goal"
+	Operated  EventType = "operated"
+	Skipped   EventType = "skipped"
 )
 
-// Valid indicates whether the value is a known member of the StepResult enum.
-func (e StepResult) Valid() bool {
+// Valid indicates whether the value is a known member of the EventType enum.
+func (e EventType) Valid() bool {
 	switch e {
-	case Done:
+	case Answered:
 		return true
-	case Failed:
+	case Cancelled:
+		return true
+	case Changed:
+		return true
+	case Completed:
+		return true
+	case Goal:
+		return true
+	case Operated:
 		return true
 	case Skipped:
 		return true
@@ -69,28 +72,112 @@ func (e StepResult) Valid() bool {
 	}
 }
 
+// Defines values for OperationKind.
+const (
+	Back    OperationKind = "back"
+	Click   OperationKind = "click"
+	Forward OperationKind = "forward"
+	Input   OperationKind = "input"
+)
+
+// Valid indicates whether the value is a known member of the OperationKind enum.
+func (e OperationKind) Valid() bool {
+	switch e {
+	case Back:
+		return true
+	case Click:
+		return true
+	case Forward:
+		return true
+	case Input:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for Outcome.
+const (
+	Achieved          Outcome = "achieved"
+	PartiallyAchieved Outcome = "partially-achieved"
+	Unachievable      Outcome = "unachievable"
+)
+
+// Valid indicates whether the value is a known member of the Outcome enum.
+func (e Outcome) Valid() bool {
+	switch e {
+	case Achieved:
+		return true
+	case PartiallyAchieved:
+		return true
+	case Unachievable:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for Reason.
+const (
+	NotEligible   Reason = "not-eligible"
+	NotFound      Reason = "not-found"
+	NotOffered    Reason = "not-offered"
+	Prohibited    Reason = "prohibited"
+	UnclearGoal   Reason = "unclear-goal"
+	Unknown       Reason = "unknown"
+	UnrelatedGoal Reason = "unrelated-goal"
+)
+
+// Valid indicates whether the value is a known member of the Reason enum.
+func (e Reason) Valid() bool {
+	switch e {
+	case NotEligible:
+		return true
+	case NotFound:
+		return true
+	case NotOffered:
+		return true
+	case Prohibited:
+		return true
+	case UnclearGoal:
+		return true
+	case Unknown:
+		return true
+	case UnrelatedGoal:
+		return true
+	default:
+		return false
+	}
+}
+
 // Action 次の1つの操作
 type Action struct {
-	// Label 操作を表す短い文言。ハイライトした要素の横とパネルに表示する。click と input では含み、request では含むことがある
+	// Label 操作を表す短い文言。操作の行に表示する。operate では含み、request では含むことがある
 	Label *string `json:"label,omitempty"`
 
-	// Message パネルに表示する説明。request では依頼の内容を、ask では質問を書く
+	// Message パネルに表示する説明。request では依頼の内容を、ask では質問を、finish では結果を書く
 	Message string `json:"message"`
+
+	// Operation 実行する操作。operate のときのみ含む
+	Operation *Operation `json:"operation,omitempty"`
 
 	// Options 質問の選択肢。ask のときのみ、2〜4つ含む
 	Options *[]Option `json:"options,omitempty"`
 
-	// Target 操作する要素のインデックス。click と input では必須で、request ではハイライトできる要素があるときのみ含む
-	Target *int32 `json:"target,omitempty"`
+	// Outcome 伝える結果。finish のときのみ含む
+	Outcome *Outcome `json:"outcome,omitempty"`
 
-	// Type 次の操作の種類。finish と unable で Run が終了する
+	// Reason 目的の全体か一部を達成できなかった原因。outcome が partially-achieved か unachievable のときのみ含む
+	Reason *Reason `json:"reason,omitempty"`
+
+	// Targets 枠で囲む要素のインデックス。request のときのみ、囲む要素があれば含む
+	Targets *[]int32 `json:"targets,omitempty"`
+
+	// Type 次の操作の種類。どの種類でも Run は終了しない
 	Type ActionType `json:"type"`
-
-	// Value 入力する内容。input のときのみ含む
-	Value *string `json:"value,omitempty"`
 }
 
-// ActionType 次の操作の種類。finish と unable で Run が終了する
+// ActionType 次の操作の種類。どの種類でも Run は終了しない
 type ActionType string
 
 // Answer ask への利用者の回答。option と text のどちらか1つのみを含める
@@ -104,15 +191,48 @@ type Answer struct {
 
 // ContinueRunRequest defines model for ContinueRunRequest.
 type ContinueRunRequest struct {
-	// Answer 前の操作が ask のときのみ含められる
-	Answer *Answer `json:"answer,omitempty"`
+	// BaseStep クライアントが最後に表示したステップの番号（1 から）
+	BaseStep int32 `json:"base_step"`
+
+	// Event 前の応答の後に起きた出来事
+	Event Event `json:"event"`
 
 	// Page 画面。入力欄の値は含まない
 	Page Page `json:"page"`
-
-	// Result 前の操作の結果
-	Result StepResult `json:"result"`
 }
+
+// Event 前の応答の後に起きた出来事
+type Event struct {
+	// Answer 質問への回答。answered のときのみ含める
+	Answer *Answer `json:"answer,omitempty"`
+
+	// Goal 新しい目的。goal のときのみ含める
+	Goal *string `json:"goal,omitempty"`
+
+	// Succeeded 操作に成功したか。operated のときのみ含める
+	Succeeded *bool `json:"succeeded,omitempty"`
+
+	// Type 前の応答の後に起きた出来事の種類
+	Type EventType `json:"type"`
+}
+
+// EventType 前の応答の後に起きた出来事の種類
+type EventType string
+
+// Operation annai がページに対して実行する操作
+type Operation struct {
+	// Kind annai がページに対して実行する操作の種類
+	Kind OperationKind `json:"kind"`
+
+	// Target 操作する要素のインデックス。click と input のときのみ含む
+	Target *int32 `json:"target,omitempty"`
+
+	// Value 入力する内容。input のときのみ含む
+	Value *string `json:"value,omitempty"`
+}
+
+// OperationKind annai がページに対して実行する操作の種類
+type OperationKind string
 
 // Option 質問の選択肢
 type Option struct {
@@ -120,6 +240,9 @@ type Option struct {
 	Description *string `json:"description,omitempty"`
 	Label       string  `json:"label"`
 }
+
+// Outcome finish で伝える結果
+type Outcome string
 
 // Page 画面。入力欄の値は含まない
 type Page struct {
@@ -142,11 +265,20 @@ type ProblemDetails struct {
 	Type   string  `json:"type"`
 }
 
+// Reason 目的の全体か一部を達成できなかった原因
+type Reason string
+
 // RunResponse defines model for RunResponse.
 type RunResponse struct {
 	// Action 次の1つの操作
-	Action Action             `json:"action"`
-	RunId  openapi_types.UUID `json:"run_id"`
+	Action Action `json:"action"`
+
+	// PreviousDone 前の依頼が済んだと判断したか。最後に表示した操作が request のときのみ含む
+	PreviousDone *bool              `json:"previous_done,omitempty"`
+	RunId        openapi_types.UUID `json:"run_id"`
+
+	// Step この応答のステップの番号（1 から）。次に続けるときの base_step に使う
+	Step int32 `json:"step"`
 }
 
 // StartRunRequest defines model for StartRunRequest.
@@ -156,9 +288,6 @@ type StartRunRequest struct {
 	// Page 画面。入力欄の値は含まない
 	Page Page `json:"page"`
 }
-
-// StepResult 前の操作の結果
-type StepResult string
 
 // RunsStartRunParams defines parameters for RunsStartRun.
 type RunsStartRunParams struct {

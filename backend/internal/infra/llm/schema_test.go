@@ -3,8 +3,10 @@ package llm_test
 import (
 	"encoding/json"
 	"errors"
+	"maps"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -12,10 +14,28 @@ import (
 	"github.com/RIKU-SEINO/annai/backend/internal/infra/llm"
 )
 
+// answerJSON は、LLM の返答の JSON を、fields で上書きして返す。
+// 上書きしないフィールドには、スキーマで「使わない」ことを表す値（null、空の配列、空の文字列）を入れる。
+func answerJSON(t *testing.T, fields map[string]any) string {
+	t.Helper()
+	a := map[string]any{
+		"type": "request", "operation": nil, "targets": []int{}, "label": nil, "message": "説明", "options": []any{},
+		"outcome": nil, "reason": nil, "previous_done": nil, "note": "",
+	}
+	maps.Copy(a, fields)
+	b, err := json.Marshal(a)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return string(b)
+}
+
 func TestParseAnswer(t *testing.T) {
-	t.Run("askに選択肢があるとき、選択肢を持つActionを返す", func(t *testing.T) {
+	t.Run("operateでclickのとき、要素のインデックスを持つ操作のActionを返す", func(t *testing.T) {
 		// arrange
-		text := `{"type":"ask","target":null,"value":null,"label":null,"message":"どちらの住所ですか","options":[{"label":"契約者の住所","description":""},{"label":"請求書の送付先","description":"請求書だけを別の住所に送る"}]}`
+		text := answerJSON(t, map[string]any{
+			"type": "operate", "operation": map[string]any{"kind": "click", "target": 3, "value": nil}, "label": "ここを押す",
+		})
 
 		// act
 		got, err := llm.ParseAnswer(text)
@@ -24,43 +44,123 @@ func TestParseAnswer(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		a := got.Action
-		options := a.Options()
-		if a.Type() != run.Ask || len(options) != 2 || options[1] != (run.Option{Label: "請求書の送付先", Description: "請求書だけを別の住所に送る"}) {
-			t.Fatalf("action = %+v, options = %+v", a, options)
+		op, ok := got.Action.Operation()
+		if target, hasTarget := op.Target(); !ok || got.Action.Type() != run.Operate || op.Kind() != run.Click || !hasTarget || target != 3 || got.Action.Label() != "ここを押す" {
+			t.Fatalf("action = %+v", got.Action)
 		}
 	})
 
-	t.Run("unableのとき、選択肢のないActionを返す", func(t *testing.T) {
+	t.Run("operateでinputのとき、入力する内容を持つ操作のActionを返す", func(t *testing.T) {
 		// arrange
-		text := `{"type":"unable","target":null,"value":null,"label":null,"message":"電話でだけ受け付けています","options":[],"note":""}`
+		text := answerJSON(t, map[string]any{
+			"type": "operate", "operation": map[string]any{"kind": "input", "target": 5, "value": "1000001"}, "label": "郵便番号を入れる",
+		})
 
 		// act
 		got, err := llm.ParseAnswer(text)
 
 		// assert
-		if err != nil || got.Action.Type() != run.Unable || len(got.Action.Options()) != 0 {
-			t.Fatalf("got = %+v, err = %v", got, err)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if op, _ := got.Action.Operation(); op.Kind() != run.Input || op.Value() != "1000001" {
+			t.Fatalf("operation = %+v", op)
 		}
 	})
 
-	t.Run("requestで要素のインデックスがないとき、targetのないActionを返す", func(t *testing.T) {
+	t.Run("operateでbackのとき、要素のインデックスのない操作のActionを返す", func(t *testing.T) {
 		// arrange
-		text := `{"type":"request","target":null,"value":null,"label":null,"message":"届いた確認コードを入れてください","options":[],"note":""}`
+		text := answerJSON(t, map[string]any{
+			"type": "operate", "operation": map[string]any{"kind": "back", "target": nil, "value": nil}, "label": "戻る",
+		})
 
 		// act
 		got, err := llm.ParseAnswer(text)
 
 		// assert
-		_, hasTarget := got.Action.Target()
-		if err != nil || got.Action.Type() != run.Request || hasTarget {
+		if err != nil {
+			t.Fatal(err)
+		}
+		op, _ := got.Action.Operation()
+		if _, hasTarget := op.Target(); op.Kind() != run.Back || hasTarget {
+			t.Fatalf("operation = %+v", op)
+		}
+	})
+
+	t.Run("requestに枠で囲む要素があるとき、そのインデックスを持つActionを返す", func(t *testing.T) {
+		// arrange
+		text := answerJSON(t, map[string]any{"type": "request", "targets": []int{3, 7}, "label": "ログインする", "message": "ログインしてください"})
+
+		// act
+		got, err := llm.ParseAnswer(text)
+
+		// assert
+		if err != nil || got.Action.Type() != run.Request || !slices.Equal(got.Action.Targets(), []int{3, 7}) {
 			t.Fatalf("got = %+v, err = %v", got, err)
 		}
 	})
+
+	t.Run("askに選択肢があるとき、選択肢を持つActionを返す", func(t *testing.T) {
+		// arrange
+		text := answerJSON(t, map[string]any{
+			"type": "ask", "message": "どちらの住所ですか",
+			"options": []map[string]string{{"label": "契約者の住所", "description": ""}, {"label": "請求書の送付先", "description": "請求書だけを別の住所に送る"}},
+		})
+
+		// act
+		got, err := llm.ParseAnswer(text)
+
+		// assert
+		if err != nil {
+			t.Fatal(err)
+		}
+		options := got.Action.Options()
+		if got.Action.Type() != run.Ask || len(options) != 2 || options[1] != (run.Option{Label: "請求書の送付先", Description: "請求書だけを別の住所に送る"}) {
+			t.Fatalf("action = %+v, options = %+v", got.Action, options)
+		}
+	})
+
+	t.Run("finishで達成できなかった原因があるとき、結果と原因を持つActionを返す", func(t *testing.T) {
+		// arrange
+		text := answerJSON(t, map[string]any{"type": "finish", "outcome": "unachievable", "reason": "not-offered", "message": "電話でのみ受け付けています"})
+
+		// act
+		got, err := llm.ParseAnswer(text)
+
+		// assert
+		if err != nil || got.Action.Type() != run.Finish || got.Action.Outcome() != run.Unachievable || got.Action.Reason() != run.ReasonNotOffered {
+			t.Fatalf("got = %+v, err = %v", got, err)
+		}
+	})
+
+	// arrange
+	doneTests := []struct {
+		name string
+		done any
+		want *bool
+	}{
+		{"previous_doneがtrueのとき、trueを返す", true, new(true)},
+		{"previous_doneがfalseのとき、falseを返す", false, new(false)},
+		{"previous_doneがnullのとき、nilを返す", nil, nil},
+	}
+	for _, tt := range doneTests {
+		t.Run(tt.name, func(t *testing.T) {
+			// act
+			got, err := llm.ParseAnswer(answerJSON(t, map[string]any{"previous_done": tt.done}))
+
+			// assert
+			if err != nil {
+				t.Fatal(err)
+			}
+			if (got.PreviousDone == nil) != (tt.want == nil) || (got.PreviousDone != nil && *got.PreviousDone != *tt.want) {
+				t.Fatalf("PreviousDone = %v, want %v", got.PreviousDone, tt.want)
+			}
+		})
+	}
 
 	t.Run("noteがあるとき、noteを返す", func(t *testing.T) {
 		// arrange
-		text := `{"type":"back","target":null,"value":null,"label":null,"message":"戻ります","options":[],"note":"プランAは月3000円"}`
+		text := answerJSON(t, map[string]any{"note": "プランAは月3000円"})
 
 		// act
 		got, err := llm.ParseAnswer(text)
@@ -71,31 +171,47 @@ func TestParseAnswer(t *testing.T) {
 		}
 	})
 
-	t.Run("noteが上限の文字数を超えるとき、ルールに合わない返答として扱う", func(t *testing.T) {
-		// arrange
-		note := strings.Repeat("あ", run.MaxNoteLength+1)
-		text := `{"type":"back","target":null,"value":null,"label":null,"message":"戻ります","options":[],"note":"` + note + `"}`
+	// arrange
+	breakTests := []struct {
+		name   string
+		fields map[string]any
+	}{
+		{"noteが上限の文字数を超えるとき、ルールに合わない返答として扱う", map[string]any{"note": strings.Repeat("あ", run.MaxNoteLength+1)}},
+		{"未知の種類のとき、ルールに合わない返答として扱う", map[string]any{"type": "explain"}},
+		{"operateに操作がないとき、ルールに合わない返答として扱う", map[string]any{"type": "operate", "label": "押す"}},
+		{"clickに要素のインデックスがないとき、ルールに合わない返答として扱う", map[string]any{
+			"type": "operate", "operation": map[string]any{"kind": "click", "target": nil, "value": nil}, "label": "押す",
+		}},
+		{"operate以外の種類に操作があるとき、ルールに合わない返答として扱う", map[string]any{
+			"operation": map[string]any{"kind": "back", "target": nil, "value": nil},
+		}},
+		{"request以外の種類に枠で囲む要素があるとき、ルールに合わない返答として扱う", map[string]any{
+			"type": "operate", "operation": map[string]any{"kind": "back", "target": nil, "value": nil}, "label": "戻る", "targets": []int{3},
+		}},
+		{"finishに結果がないとき、ルールに合わない返答として扱う", map[string]any{"type": "finish"}},
+		{"unachievableに原因がないとき、ルールに合わない返答として扱う", map[string]any{"type": "finish", "outcome": "unachievable"}},
+		{"achievedに原因があるとき、ルールに合わない返答として扱う", map[string]any{"type": "finish", "outcome": "achieved", "reason": "unknown"}},
+	}
+	for _, tt := range breakTests {
+		t.Run(tt.name, func(t *testing.T) {
+			// act
+			_, err := llm.ParseAnswer(answerJSON(t, tt.fields))
 
+			// assert
+			answerErr, ok := errors.AsType[*llm.AnswerError](err)
+			if !ok || answerErr.Reason != llm.AnswerBreaksRule || !errors.Is(err, run.ErrInvalidAction) {
+				t.Fatalf("err = %v", err)
+			}
+		})
+	}
+
+	t.Run("JSONとしてパースできないとき、読めない返答として扱う", func(t *testing.T) {
 		// act
-		_, err := llm.ParseAnswer(text)
+		_, err := llm.ParseAnswer("次は契約情報です")
 
 		// assert
 		answerErr, ok := errors.AsType[*llm.AnswerError](err)
-		if !ok || answerErr.Reason != llm.AnswerBreaksRule || !errors.Is(err, run.ErrInvalidAction) {
-			t.Fatalf("err = %v", err)
-		}
-	})
-
-	t.Run("未知の種類のとき、ルールに合わない返答として扱う", func(t *testing.T) {
-		// arrange
-		text := `{"type":"explain","target":null,"value":null,"label":null,"message":"説明","options":[]}`
-
-		// act
-		_, err := llm.ParseAnswer(text)
-
-		// assert
-		answerErr, ok := errors.AsType[*llm.AnswerError](err)
-		if !ok || answerErr.Reason != llm.AnswerBreaksRule || !errors.Is(err, run.ErrInvalidAction) {
+		if !ok || answerErr.Reason != llm.AnswerUnreadable || !errors.Is(err, run.ErrInvalidAction) {
 			t.Fatalf("err = %v", err)
 		}
 	})

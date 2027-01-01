@@ -160,7 +160,16 @@ func input(t *testing.T) run.NavigationInput {
 	if err != nil {
 		t.Fatal(err)
 	}
-	return run.NavigationInput{Goal: "送付先を変えたい", Page: p, History: []run.HistoryItem{{Title: "トップ", ActionType: run.Click, TargetText: "ログイン", Result: run.Done}}}
+	return run.NavigationInput{
+		Goal:           "送付先を変えたい",
+		Event:          run.HistoryEvent{Type: run.Operated, Succeeded: true},
+		PreviousAction: run.Operate,
+		Page:           p,
+		History: []run.HistoryItem{{
+			Event: run.HistoryEvent{Type: run.GoalEvent, Goal: "送付先を変えたい"},
+			Title: "トップ", ActionType: run.Operate, OperationKind: run.Click, TargetTexts: []string{"ログイン"},
+		}},
+	}
 }
 
 func testConfig(baseURL string) Config {
@@ -180,7 +189,7 @@ func newTestNavigator(t *testing.T, api *fakeAPI, timeout time.Duration) *Naviga
 	return n
 }
 
-const clickAnswer = `{"type":"click","target":3,"value":null,"label":"ここを押す","message":"契約情報から変えられます"}`
+const clickAnswer = `{"type":"operate","operation":{"kind":"click","target":3,"value":null},"targets":[],"label":"ここを押す","message":"契約情報から変えられます","options":[],"outcome":null,"reason":null,"previous_done":null,"note":""}`
 
 func TestNavigator_Decide(t *testing.T) {
 	// arrange
@@ -193,15 +202,24 @@ func TestNavigator_Decide(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			if target, _ := d.Action.Target(); d.Action.Type() != run.Click || target != 3 {
-				t.Fatalf("action = %v %d", d.Action.Type(), target)
+			op, _ := d.Action.Operation()
+			if target, _ := op.Target(); d.Action.Type() != run.Operate || op.Kind() != run.Click || target != 3 {
+				t.Fatalf("action = %v %v %d", d.Action.Type(), op.Kind(), target)
+			}
+			if d.PreviousDone != nil {
+				t.Fatalf("PreviousDone = %v", *d.PreviousDone)
 			}
 			if d.PromptVersion != llm.PromptVersion || d.Effort != "medium" || d.InputTokens != 100 || d.OutputTokens != 20 {
 				t.Fatalf("decision = %+v", d)
 			}
 		}},
-		{"返答にメモがあるとき、メモを記録する", []reply{{stopReason: "end_turn", text: `{"type":"back","target":null,"value":null,"label":null,"message":"戻ります","options":[],"note":"プランAは月3000円"}`}}, func(t *testing.T, d run.Decision, err error) {
+		{"返答にメモがあるとき、メモを記録する", []reply{{stopReason: "end_turn", text: `{"type":"operate","operation":{"kind":"back","target":null,"value":null},"targets":[],"label":"戻る","message":"戻ります","options":[],"outcome":null,"reason":null,"previous_done":null,"note":"プランAは月3000円"}`}}, func(t *testing.T, d run.Decision, err error) {
 			if err != nil || d.Note != "プランAは月3000円" {
+				t.Fatalf("decision = %+v, err = %v", d, err)
+			}
+		}},
+		{"返答に依頼が済んだかの判断があるとき、その判断を記録する", []reply{{stopReason: "end_turn", text: `{"type":"request","operation":null,"targets":[3],"label":"契約情報を開く","message":"契約情報を開いてください","options":[],"outcome":null,"reason":null,"previous_done":false,"note":""}`}}, func(t *testing.T, d run.Decision, err error) {
+			if err != nil || d.PreviousDone == nil || *d.PreviousDone {
 				t.Fatalf("decision = %+v, err = %v", d, err)
 			}
 		}},
@@ -259,7 +277,7 @@ func TestNavigator_Decide(t *testing.T) {
 				t.Fatalf("err = %v", err)
 			}
 		}},
-		{"返答がルールに合わないとき、domainのエラーをラップしたAnswerBreaksRuleを返す", []reply{{stopReason: "end_turn", text: `{"type":"click","target":null,"value":null,"label":null,"message":"x"}`}}, func(t *testing.T, _ run.Decision, err error) {
+		{"返答がルールに合わないとき、domainのエラーをラップしたAnswerBreaksRuleを返す", []reply{{stopReason: "end_turn", text: `{"type":"operate","operation":{"kind":"click","target":null,"value":null},"targets":[],"label":"押す","message":"x","options":[],"outcome":null,"reason":null,"previous_done":null,"note":""}`}}, func(t *testing.T, _ run.Decision, err error) {
 			answerErr, ok := errors.AsType[*llm.AnswerError](err)
 			if !ok || answerErr.Reason != llm.AnswerBreaksRule || !errors.Is(err, run.ErrInvalidAction) {
 				t.Fatalf("err = %v", err)
@@ -471,7 +489,7 @@ func TestNavigator_Decide_リクエスト(t *testing.T) {
 			t.Fatalf("output_config = %+v", oc)
 		}
 		text := req.Messages[0].Content[0].Text
-		for _, want := range []string{"<goal>\n送付先を変えたい\n</goal>", "<history>\n1. 「トップ」で click「ログイン」\n</history>", "<page_title>\n会員トップ\n</page_title>", "<page>\n[3]<a >契約情報 />\n</page>"} {
+		for _, want := range []string{"<goal>\n送付先を変えたい\n</goal>", "<history>\n1. 出来事：利用者が目的を依頼した「送付先を変えたい」。判断：「トップ」で operate click「ログイン」\n</history>", "<event>\n最後に表示した操作は operate。その後、annai が操作を実行した\n</event>", "<page_title>\n会員トップ\n</page_title>", "<page>\n[3]<a >契約情報 />\n</page>"} {
 			if !strings.Contains(text, want) {
 				t.Fatalf("%q がない: %s", want, text)
 			}

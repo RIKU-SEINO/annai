@@ -2,6 +2,8 @@ package run_test
 
 import (
 	"errors"
+	"reflect"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -10,31 +12,28 @@ import (
 )
 
 func TestStart(t *testing.T) {
-	// arrange
-	tests := []struct {
-		name string
-		goal string
-		want error
-	}{
-		{"目的があるとき、有効期限が1時間後のRunを生成する", "送付先を変えたい", nil},
-		{"目的が空のとき、ErrInvalidInputを返す", " ", run.ErrInvalidInput},
-		{"目的が上限の文字数のとき、Runを生成する", strings.Repeat("あ", run.MaxGoalLength), nil},
-		{"目的が上限の文字数を超えるとき、ErrInvalidInputを返す", strings.Repeat("あ", run.MaxGoalLength+1), run.ErrInvalidInput},
-	}
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			// act
-			r, err := run.Start("r1", tt.goal, now)
+	t.Run("IDがあるとき、ステップのない、有効期限が1時間後のRunを生成する", func(t *testing.T) {
+		// act
+		r, err := run.Start("r1", now)
 
-			// assert
-			if !errors.Is(err, tt.want) {
-				t.Fatalf("err = %v, want %v", err, tt.want)
-			}
-			if err == nil && (!r.ExpiresAt().Equal(now.Add(time.Hour)) || r.Version() != 0) {
-				t.Fatalf("ExpiresAt() = %v, Version() = %d", r.ExpiresAt(), r.Version())
-			}
-		})
-	}
+		// assert
+		if err != nil {
+			t.Fatal(err)
+		}
+		if r.ID() != "r1" || len(r.Steps()) != 0 || r.Version() != 0 || !r.ExpiresAt().Equal(now.Add(time.Hour)) {
+			t.Fatalf("ID() = %q, len(Steps()) = %d, Version() = %d, ExpiresAt() = %v", r.ID(), len(r.Steps()), r.Version(), r.ExpiresAt())
+		}
+	})
+
+	t.Run("IDが空白のみのとき、ErrInvalidInputを返す", func(t *testing.T) {
+		// act
+		_, err := run.Start(" ", now)
+
+		// assert
+		if !errors.Is(err, run.ErrInvalidInput) {
+			t.Fatalf("err = %v", err)
+		}
+	})
 }
 
 func TestRestore(t *testing.T) {
@@ -43,16 +42,35 @@ func TestRestore(t *testing.T) {
 		name    string
 		id      run.ID
 		version int
+		steps   func(t *testing.T) []run.Step
 		want    error
 	}{
-		{"値がルールに合うとき、Runを生成する", "r1", 3, nil},
-		{"IDが空のとき、ErrInvalidInputを返す", " ", 1, run.ErrInvalidInput},
-		{"バージョンが負のとき、ErrInvalidInputを返す", "r1", -1, run.ErrInvalidInput},
+		{"ステップがなく値がルールに合うとき、Runを生成する", "r1", 3, func(*testing.T) []run.Step { return nil }, nil},
+		{"IDが空白のみのとき、ErrInvalidInputを返す", " ", 1, func(*testing.T) []run.Step { return nil }, run.ErrInvalidInput},
+		{"バージョンが負のとき、ErrInvalidInputを返す", "r1", -1, func(*testing.T) []run.Step { return nil }, run.ErrInvalidInput},
+		{"ステップが上限の数のとき、Runを生成する", "r1", 1, func(t *testing.T) []run.Step { return backSteps(t, run.MaxSteps) }, nil},
+		{"ステップが上限の数を超えるとき、ErrInvalidInputを返す", "r1", 1, func(t *testing.T) []run.Step { return backSteps(t, run.MaxSteps+1) }, run.ErrInvalidInput},
+		{"ステップが自身より前の番号を最後に表示していたステップとして持つとき、Runを生成する", "r1", 1, func(t *testing.T) []run.Step {
+			return []run.Step{
+				mustStep(t, 0, mustGoal(t, "送付先を変えたい"), mustOperate(t, run.Back, nil, ""), false),
+				mustStep(t, 1, mustEvent(t, run.Changed), mustOperate(t, run.Back, nil, ""), true),
+				mustStep(t, 1, mustEvent(t, run.Changed), mustOperate(t, run.Back, nil, ""), false),
+			}
+		}, nil},
+		{"ステップが自身の番号を最後に表示していたステップとして持つとき、ErrInvalidInputを返す", "r1", 1, func(t *testing.T) []run.Step {
+			return []run.Step{
+				mustStep(t, 0, mustGoal(t, "送付先を変えたい"), mustOperate(t, run.Back, nil, ""), false),
+				mustStep(t, 2, mustEvent(t, run.Changed), mustOperate(t, run.Back, nil, ""), false),
+			}
+		}, run.ErrInvalidInput},
+		{"最初のステップの出来事がgoalでないとき、ErrInvalidInputを返す", "r1", 1, func(t *testing.T) []run.Step {
+			return []run.Step{mustStep(t, 0, mustEvent(t, run.Changed), mustOperate(t, run.Back, nil, ""), false)}
+		}, run.ErrInvalidInput},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			// act
-			_, err := run.Restore(tt.id, "送付先を変えたい", nil, tt.version, now)
+			_, err := run.Restore(tt.id, tt.steps(t), tt.version, now)
 
 			// assert
 			if !errors.Is(err, tt.want) {
@@ -61,24 +79,10 @@ func TestRestore(t *testing.T) {
 		})
 	}
 
-	t.Run("目的が上限の文字数を超えるとき、ErrInvalidInputを返す", func(t *testing.T) {
-		// act
-		_, err := run.Restore("r1", strings.Repeat("あ", run.MaxGoalLength+1), nil, 1, now)
-
-		// assert
-		if !errors.Is(err, run.ErrInvalidInput) {
-			t.Fatalf("err = %v", err)
-		}
-	})
-
 	t.Run("渡したステップのスライスを後から変更したとき、Runのステップは変わらない", func(t *testing.T) {
 		// arrange
-		step, err := run.RestoreStep(run.StoredStep{URL: "https://example.com/contract", Title: "契約情報", Format: "page-agent/1", Decision: mustDecision(t, run.Request, nil, ""), Result: run.Done})
-		if err != nil {
-			t.Fatal(err)
-		}
-		steps := []run.Step{step}
-		r, err := run.Restore("r1", "送付先を変えたい", steps, 1, now)
+		steps := backSteps(t, 1)
+		r, err := run.Restore("r1", steps, 1, now)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -87,10 +91,218 @@ func TestRestore(t *testing.T) {
 		steps[0] = run.Step{}
 
 		// assert
-		if r.Steps()[0].Decision().Action.Type() != run.Request {
+		if r.Steps()[0].Decision().Action.Type() != run.Operate {
 			t.Fatal("ステップが書き換わった")
 		}
 	})
+}
+
+func TestRun_NewTurn_first(t *testing.T) {
+	// arrange
+	tests := []struct {
+		name  string
+		base  int
+		event func(t *testing.T) run.Event
+		want  error
+	}{
+		{"番号が0で出来事がgoalのとき、Turnを生成する", 0, goalFunc, nil},
+		{"番号が0で出来事がgoalでないとき、ErrInvalidInputを返す", 0, changedFunc, run.ErrInvalidInput},
+		{"番号が1で出来事がgoalのとき、ErrInvalidInputを返す", 1, goalFunc, run.ErrInvalidInput},
+	}
+	for _, tt := range tests {
+		t.Run("ステップがなく"+tt.name, func(t *testing.T) {
+			// arrange
+			r := mustStart(t)
+
+			// act
+			turn, err := r.NewTurn(tt.base, tt.event(t))
+
+			// assert
+			if !errors.Is(err, tt.want) {
+				t.Fatalf("err = %v, want %v", err, tt.want)
+			}
+			if err == nil && turn.Base() != 0 {
+				t.Fatalf("Base() = %d", turn.Base())
+			}
+		})
+	}
+}
+
+func TestRun_NewTurn_base(t *testing.T) {
+	// arrange
+	tests := []struct {
+		name string
+		base int
+		want error
+	}{
+		{"最後のステップの番号のとき、Turnを生成する", 3, nil},
+		{"最後のステップを判断したときに表示されていたステップの番号のとき、Turnを生成する", 2, nil},
+		{"それより前のステップの番号のとき、ErrInvalidInputを返す", 1, run.ErrInvalidInput},
+		{"0のとき、ErrInvalidInputを返す", 0, run.ErrInvalidInput},
+		{"負のとき、ErrInvalidInputを返す", -1, run.ErrInvalidInput},
+		{"ステップの数より大きいとき、ErrInvalidInputを返す", 4, run.ErrInvalidInput},
+	}
+	for _, tt := range tests {
+		t.Run("3つのステップが順に表示され、番号が"+tt.name, func(t *testing.T) {
+			// arrange
+			r := mustStart(t)
+			mustAdd(t, r, 0, mustGoal(t, "送付先を変えたい"), mustOperate(t, run.Back, nil, ""))
+			mustAdd(t, r, 1, mustOperated(t, true), mustOperate(t, run.Back, nil, ""))
+			mustAdd(t, r, 2, mustOperated(t, true), mustOperate(t, run.Back, nil, ""))
+
+			// act
+			turn, err := r.NewTurn(tt.base, mustEvent(t, run.Changed))
+
+			// assert
+			if !errors.Is(err, tt.want) {
+				t.Fatalf("err = %v, want %v", err, tt.want)
+			}
+			if err == nil && turn.Base() != tt.base {
+				t.Fatalf("Base() = %d, want %d", turn.Base(), tt.base)
+			}
+		})
+	}
+
+	hiddenTests := []struct {
+		name string
+		base int
+		want error
+	}{
+		{"表示されなかったステップの番号のとき、ErrInvalidInputを返す", 3, run.ErrInvalidInput},
+		{"後から追加した最後のステップの番号のとき、Turnを生成する", 4, nil},
+		{"後から追加した最後のステップを判断したときに表示されていたステップの番号のとき、Turnを生成する", 2, nil},
+	}
+	for _, tt := range hiddenTests {
+		t.Run("3番目のステップが表示されず、番号が"+tt.name, func(t *testing.T) {
+			// arrange
+			r := mustStart(t)
+			mustAdd(t, r, 0, mustGoal(t, "送付先を変えたい"), mustOperate(t, run.Back, nil, ""))
+			mustAdd(t, r, 1, mustOperated(t, true), mustOperate(t, run.Back, nil, ""))
+			mustAdd(t, r, 2, mustOperated(t, true), mustOperate(t, run.Back, nil, ""))
+			mustAdd(t, r, 2, mustEvent(t, run.Changed), mustOperate(t, run.Back, nil, ""))
+
+			// act
+			_, err := r.NewTurn(tt.base, mustEvent(t, run.Changed))
+
+			// assert
+			if !errors.Is(err, tt.want) {
+				t.Fatalf("err = %v, want %v", err, tt.want)
+			}
+		})
+	}
+
+	lastHiddenTests := []struct {
+		name string
+		base int
+		want error
+	}{
+		{"表示されなかった最後のステップの番号のとき、ErrInvalidInputを返す", 3, run.ErrInvalidInput},
+		{"表示したステップのうち最後のステップの番号のとき、Turnを生成する", 2, nil},
+		{"表示したステップのうち最後のステップを判断したときに表示されていたステップの番号のとき、Turnを生成する", 1, nil},
+	}
+	for _, tt := range lastHiddenTests {
+		t.Run("保存した最後のステップが表示されず、番号が"+tt.name, func(t *testing.T) {
+			// arrange
+			steps := backSteps(t, 3)
+			stored := mustStep(t, steps[2].Base(), steps[2].Event(), steps[2].Decision(), true)
+			r := mustRestore(t, steps[0], steps[1], stored)
+
+			// act
+			_, err := r.NewTurn(tt.base, mustEvent(t, run.Changed))
+
+			// assert
+			if !errors.Is(err, tt.want) {
+				t.Fatalf("err = %v, want %v", err, tt.want)
+			}
+		})
+	}
+
+	t.Run("ステップが1つのとき、番号に0を指定するとErrInvalidInputを返す", func(t *testing.T) {
+		// arrange
+		r := mustStart(t)
+		mustAdd(t, r, 0, mustGoal(t, "送付先を変えたい"), mustOperate(t, run.Back, nil, ""))
+
+		// act
+		_, err := r.NewTurn(0, mustGoal(t, "請求書の宛名も変えたい"))
+
+		// assert
+		if !errors.Is(err, run.ErrInvalidInput) {
+			t.Fatalf("err = %v", err)
+		}
+	})
+}
+
+func TestRun_NewTurn_event(t *testing.T) {
+	// arrange
+	events := map[run.EventType]func(t *testing.T) run.Event{
+		run.Operated:  func(t *testing.T) run.Event { return mustOperated(t, true) },
+		run.Cancelled: func(t *testing.T) run.Event { return mustEvent(t, run.Cancelled) },
+		run.Changed:   changedFunc,
+		run.Completed: func(t *testing.T) run.Event { return mustEvent(t, run.Completed) },
+		run.Skipped:   func(t *testing.T) run.Event { return mustEvent(t, run.Skipped) },
+		run.Answered:  func(t *testing.T) run.Event { return mustAnswered(t, mustOptionAnswer(t, 0)) },
+		run.GoalEvent: goalFunc,
+	}
+	tests := []struct {
+		action   run.ActionType
+		decision func(t *testing.T) run.Decision
+		allowed  []run.EventType
+	}{
+		{run.Operate, func(t *testing.T) run.Decision { return mustOperate(t, run.Back, nil, "") }, []run.EventType{run.Operated, run.Cancelled, run.Changed, run.GoalEvent}},
+		{run.Request, func(t *testing.T) run.Decision { return mustRequest(t) }, []run.EventType{run.Changed, run.Completed, run.Skipped, run.GoalEvent}},
+		{run.Ask, func(t *testing.T) run.Decision { return mustAsk(t, "契約者の住所", "請求書の送付先") }, []run.EventType{run.Answered, run.Skipped, run.Changed, run.GoalEvent}},
+		{run.Finish, func(t *testing.T) run.Decision { return mustFinish(t, run.Achieved, "") }, []run.EventType{run.GoalEvent}},
+	}
+	for _, tt := range tests {
+		for _, typ := range []run.EventType{run.Operated, run.Cancelled, run.Changed, run.Completed, run.Skipped, run.Answered, run.GoalEvent} {
+			var want error
+			result := "Turnを生成する"
+			if !slices.Contains(tt.allowed, typ) {
+				want, result = run.ErrInvalidInput, "ErrInvalidInputを返す"
+			}
+			t.Run("最後に表示した操作が"+string(tt.action)+"で出来事が"+string(typ)+"のとき、"+result, func(t *testing.T) {
+				// arrange
+				r := mustStart(t)
+				mustAdd(t, r, 0, mustGoal(t, "送付先を変えたい"), tt.decision(t))
+
+				// act
+				_, err := r.NewTurn(1, events[typ](t))
+
+				// assert
+				if !errors.Is(err, want) {
+					t.Fatalf("err = %v, want %v", err, want)
+				}
+			})
+		}
+	}
+}
+
+func TestRun_NewTurn_answer(t *testing.T) {
+	// arrange
+	tests := []struct {
+		name   string
+		answer func(t *testing.T) run.Answer
+		want   error
+	}{
+		{"選択肢にある番号で回答したとき、Turnを生成する", func(t *testing.T) run.Answer { return mustOptionAnswer(t, 1) }, nil},
+		{"選択肢にない番号で回答したとき、ErrInvalidInputを返す", func(t *testing.T) run.Answer { return mustOptionAnswer(t, 2) }, run.ErrInvalidInput},
+		{"自由記述で回答したとき、Turnを生成する", func(t *testing.T) run.Answer { return mustTextAnswer(t, "両方") }, nil},
+	}
+	for _, tt := range tests {
+		t.Run("2つの選択肢のaskに"+tt.name, func(t *testing.T) {
+			// arrange
+			r := mustStart(t)
+			mustAdd(t, r, 0, mustGoal(t, "送付先を変えたい"), mustAsk(t, "契約者の住所", "請求書の送付先"))
+
+			// act
+			_, err := r.NewTurn(1, mustAnswered(t, tt.answer(t)))
+
+			// assert
+			if !errors.Is(err, tt.want) {
+				t.Fatalf("err = %v, want %v", err, tt.want)
+			}
+		})
+	}
 }
 
 func TestRun_AddStep(t *testing.T) {
@@ -101,50 +313,118 @@ func TestRun_AddStep(t *testing.T) {
 		decision func(t *testing.T) run.Decision
 		want     error
 	}{
-		{"要素のインデックスが画面にあるとき、ステップを追加する", func(t *testing.T) run.Decision { return mustDecision(t, run.Click, &onPage, "") }, nil},
-		{"要素のインデックスのない操作のとき、ステップを追加する", func(t *testing.T) run.Decision { return mustDecision(t, run.Request, nil, "") }, nil},
-		{"要素のインデックスが画面にないとき、ErrTargetNotOnPageを返す", func(t *testing.T) run.Decision { return mustDecision(t, run.Click, &notOnPage, "") }, run.ErrTargetNotOnPage},
+		{"操作する要素が画面にあるとき、ステップを追加する", func(t *testing.T) run.Decision { return mustOperate(t, run.Click, &onPage, "") }, nil},
+		{"枠で囲む要素がすべて画面にあるとき、ステップを追加する", func(t *testing.T) run.Decision { return mustRequest(t, 1, 12) }, nil},
+		{"要素のインデックスのない操作のとき、ステップを追加する", func(t *testing.T) run.Decision { return mustOperate(t, run.Back, nil, "") }, nil},
+		{"操作する要素が画面にないとき、ErrTargetNotOnPageを返す", func(t *testing.T) run.Decision { return mustOperate(t, run.Click, &notOnPage, "") }, run.ErrTargetNotOnPage},
+		{"枠で囲む要素の1つが画面にないとき、ErrTargetNotOnPageを返す", func(t *testing.T) run.Decision { return mustRequest(t, 1, notOnPage) }, run.ErrTargetNotOnPage},
 		{"操作が空のとき、ErrInvalidActionを返す", func(*testing.T) run.Decision { return run.Decision{} }, run.ErrInvalidAction},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			// arrange
 			r := mustStart(t)
+			turn := mustTurn(t, r, 0, mustGoal(t, "送付先を変えたい"))
 			later := now.Add(30 * time.Minute)
 
 			// act
-			err := r.AddStep(mustPage(t), tt.decision(t), later)
+			n, err := r.AddStep(turn, mustPage(t), tt.decision(t), later)
 
 			// assert
 			if !errors.Is(err, tt.want) {
 				t.Fatalf("err = %v, want %v", err, tt.want)
 			}
-			if err == nil && !r.ExpiresAt().Equal(later.Add(time.Hour)) {
-				t.Fatalf("有効期限が延長されていない: %v", r.ExpiresAt())
+			if err == nil && (n != 1 || len(r.Steps()) != 1 || !r.ExpiresAt().Equal(later.Add(time.Hour))) {
+				t.Fatalf("n = %d, len(Steps()) = %d, ExpiresAt() = %v", n, len(r.Steps()), r.ExpiresAt())
 			}
-			if err != nil && len(r.Steps()) != 0 {
-				t.Fatalf("拒否したのにステップが追加されている")
+			if err != nil && (len(r.Steps()) != 0 || !r.ExpiresAt().Equal(now.Add(time.Hour))) {
+				t.Fatalf("拒否したのに Run が変わった: len(Steps()) = %d, ExpiresAt() = %v", len(r.Steps()), r.ExpiresAt())
 			}
 		})
 	}
 }
 
-func TestRun_AddStep_limit(t *testing.T) {
-	// arrange
-	r := mustStart(t)
-	for range run.MaxSteps {
-		if err := r.AddStep(mustPage(t), mustDecision(t, run.Request, nil, ""), now); err != nil {
-			t.Fatal(err)
+func TestRun_AddStep_base(t *testing.T) {
+	t.Run("turnの番号が最後のステップより前のとき、その番号より後のステップを表示されなかったステップにする", func(t *testing.T) {
+		// arrange
+		r := mustStart(t)
+		mustAdd(t, r, 0, mustGoal(t, "送付先を変えたい"), mustOperate(t, run.Back, nil, ""))
+		mustAdd(t, r, 1, mustOperated(t, true), mustOperate(t, run.Back, nil, ""))
+
+		// act
+		n := mustAdd(t, r, 1, mustEvent(t, run.Changed), mustOperate(t, run.Back, nil, ""))
+
+		// assert
+		steps := r.Steps()
+		if n != 3 || steps[0].Hidden() || !steps[1].Hidden() || steps[2].Hidden() {
+			t.Fatalf("n = %d, Hidden() = %v, %v, %v", n, steps[0].Hidden(), steps[1].Hidden(), steps[2].Hidden())
 		}
+		if steps[2].Base() != 1 || steps[2].Event().Type() != run.Changed {
+			t.Fatalf("Base() = %d, Event() = %+v", steps[2].Base(), steps[2].Event())
+		}
+	})
+
+	t.Run("turnの番号が最後のステップのとき、どのステップも表示されなかったステップにしない", func(t *testing.T) {
+		// arrange
+		r := mustStart(t)
+		mustAdd(t, r, 0, mustGoal(t, "送付先を変えたい"), mustOperate(t, run.Back, nil, ""))
+
+		// act
+		mustAdd(t, r, 1, mustOperated(t, true), mustOperate(t, run.Back, nil, ""))
+
+		// assert
+		for i, s := range r.Steps() {
+			if s.Hidden() {
+				t.Fatalf("Steps()[%d].Hidden() = true", i)
+			}
+		}
+	})
+}
+
+func TestRun_AddStep_previousDone(t *testing.T) {
+	// arrange
+	tests := []struct {
+		name     string
+		decision func(t *testing.T) run.Decision
+		want     bool
+	}{
+		{"turnの番号のステップの操作がrequestのとき、依頼が済んだかを保存する", func(t *testing.T) run.Decision { return mustRequest(t) }, true},
+		{"turnの番号のステップの操作がoperateのとき、依頼が済んだかを保存しない", func(t *testing.T) run.Decision { return mustOperate(t, run.Back, nil, "") }, false},
+		{"turnの番号のステップの操作がaskのとき、依頼が済んだかを保存しない", func(t *testing.T) run.Decision { return mustAsk(t, "契約者の住所", "請求書の送付先") }, false},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			// arrange
+			r := mustStart(t)
+			mustAdd(t, r, 0, mustGoal(t, "送付先を変えたい"), tt.decision(t))
+			decision := mustOperate(t, run.Back, nil, "")
+			decision.PreviousDone = new(true)
+
+			// act
+			mustAdd(t, r, 1, mustEvent(t, run.Changed), decision)
+
+			// assert
+			got := r.Steps()[1].Decision().PreviousDone
+			if (got != nil) != tt.want || (got != nil && !*got) {
+				t.Fatalf("PreviousDone = %v, want saved = %v", got, tt.want)
+			}
+		})
 	}
 
-	// act
-	err := r.AddStep(mustPage(t), mustDecision(t, run.Request, nil, ""), now)
+	t.Run("最初のturnのとき、依頼が済んだかを保存しない", func(t *testing.T) {
+		// arrange
+		r := mustStart(t)
+		decision := mustOperate(t, run.Back, nil, "")
+		decision.PreviousDone = new(true)
 
-	// assert
-	if !errors.Is(err, run.ErrLimitExceeded) || len(r.Steps()) != run.MaxSteps {
-		t.Fatalf("err = %v, len(Steps()) = %d", err, len(r.Steps()))
-	}
+		// act
+		mustAdd(t, r, 0, mustGoal(t, "送付先を変えたい"), decision)
+
+		// assert
+		if got := r.Steps()[0].Decision().PreviousDone; got != nil {
+			t.Fatalf("PreviousDone = %v", *got)
+		}
+	})
 }
 
 func TestRun_AddStep_keepsPageSummary(t *testing.T) {
@@ -154,19 +434,29 @@ func TestRun_AddStep_keepsPageSummary(t *testing.T) {
 		one := 1
 
 		// act
-		err := r.AddStep(mustPage(t), mustDecision(t, run.Click, &one, ""), now)
+		mustAdd(t, r, 0, mustGoal(t, "送付先を変えたい"), mustOperate(t, run.Click, &one, ""))
 
 		// assert
-		if err != nil {
-			t.Fatal(err)
-		}
 		s := r.Steps()[0]
-		if s.URL() != "https://example.com/contract" || s.Title() != "契約情報" || s.Format() != "page-agent/1" || s.TargetText() != "契約情報" {
+		if s.URL() != "https://example.com/contract" || s.Title() != "契約情報" || s.Format() != "page-agent/1" || !slices.Equal(s.TargetTexts(), []string{"契約情報"}) {
 			t.Fatalf("step = %+v", s)
 		}
 	})
 
-	t.Run("要素の文言が長いとき、上限の文字数で切り詰める", func(t *testing.T) {
+	t.Run("requestで枠で囲む要素が複数あるとき、要素の文言を枠で囲む要素の順に保持する", func(t *testing.T) {
+		// arrange
+		r := mustStart(t)
+
+		// act
+		mustAdd(t, r, 0, mustGoal(t, "送付先を変えたい"), mustRequest(t, 12, 1))
+
+		// assert
+		if got := r.Steps()[0].TargetTexts(); !slices.Equal(got, []string{"変更する", "契約情報"}) {
+			t.Fatalf("TargetTexts() = %v", got)
+		}
+	})
+
+	t.Run("要素の文言が長いとき、100文字で切り詰める", func(t *testing.T) {
 		// arrange
 		page, err := run.NewPage("https://example.com/", "題", "page-agent/1", "[5]<button >"+strings.Repeat("あ", 150)+" />")
 		if err != nil {
@@ -174,16 +464,122 @@ func TestRun_AddStep_keepsPageSummary(t *testing.T) {
 		}
 		five := 5
 		r := mustStart(t)
+		turn := mustTurn(t, r, 0, mustGoal(t, "送付先を変えたい"))
 
 		// act
-		err = r.AddStep(page, mustDecision(t, run.Click, &five, ""), now)
+		_, err = r.AddStep(turn, page, mustOperate(t, run.Click, &five, ""), now)
 
 		// assert
 		if err != nil {
 			t.Fatal(err)
 		}
-		if got := r.Steps()[0].TargetText(); got != strings.Repeat("あ", 100) {
-			t.Fatalf("TargetText() = %q", got)
+		if got := r.Steps()[0].TargetTexts(); !slices.Equal(got, []string{strings.Repeat("あ", 100)}) {
+			t.Fatalf("TargetTexts() = %q", got)
+		}
+	})
+
+	t.Run("要素の文言が空のとき、要素のインデックスを保持する", func(t *testing.T) {
+		// arrange
+		page, err := run.NewPage("https://example.com/", "題", "page-agent/1", "[5]<button > />")
+		if err != nil {
+			t.Fatal(err)
+		}
+		five := 5
+		r := mustStart(t)
+		turn := mustTurn(t, r, 0, mustGoal(t, "送付先を変えたい"))
+
+		// act
+		_, err = r.AddStep(turn, page, mustOperate(t, run.Click, &five, ""), now)
+
+		// assert
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got := r.Steps()[0].TargetTexts(); !slices.Equal(got, []string{"[5]"}) {
+			t.Fatalf("TargetTexts() = %q", got)
+		}
+	})
+}
+
+func TestRun_CheckStepLimit(t *testing.T) {
+	// arrange
+	tests := []struct {
+		name   string
+		steps  int
+		goalAt []int
+		event  func(t *testing.T) run.Event
+		want   error
+	}{
+		{"Runのステップが上限の数より1つ少ないとき、nilを返す", run.MaxSteps - 1, nil, goalFunc, nil},
+		{"Runのステップが上限の数のとき、出来事がgoalでもErrLimitExceededを返す", run.MaxSteps, nil, goalFunc, run.ErrLimitExceeded},
+		{"目的のステップが上限の数より1つ少ないとき、nilを返す", run.MaxGoalSteps - 1, nil, changedFunc, nil},
+		{"目的のステップが上限の数のとき、ErrLimitExceededを返す", run.MaxGoalSteps, nil, changedFunc, run.ErrLimitExceeded},
+		{"目的のステップが上限の数で出来事がgoalのとき、nilを返す", run.MaxGoalSteps, nil, goalFunc, nil},
+		{"最後にgoalを受け取ったステップから数えて上限の数より1つ少ないとき、nilを返す", 40, []int{40 - run.MaxGoalSteps + 2}, changedFunc, nil},
+		{"最後にgoalを受け取ったステップから数えて上限の数のとき、ErrLimitExceededを返す", 40, []int{40 - run.MaxGoalSteps + 1}, changedFunc, run.ErrLimitExceeded},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			// arrange
+			r := mustRestore(t, backSteps(t, tt.steps, tt.goalAt...)...)
+			turn := mustTurn(t, r, tt.steps, tt.event(t))
+
+			// act
+			err := r.CheckStepLimit(turn)
+
+			// assert
+			if !errors.Is(err, tt.want) {
+				t.Fatalf("err = %v, want %v", err, tt.want)
+			}
+		})
+	}
+
+	t.Run("表示されなかったステップを含めて目的のステップが上限の数のとき、ErrLimitExceededを返す", func(t *testing.T) {
+		// arrange
+		steps := backSteps(t, run.MaxGoalSteps-1)
+		last := len(steps)
+		steps[last-1] = mustStep(t, steps[last-1].Base(), steps[last-1].Event(), steps[last-1].Decision(), true)
+		steps = append(steps, mustStep(t, last-1, mustEvent(t, run.Changed), mustOperate(t, run.Back, nil, ""), false))
+		r := mustRestore(t, steps...)
+		turn := mustTurn(t, r, len(steps), mustEvent(t, run.Changed))
+
+		// act
+		err := r.CheckStepLimit(turn)
+
+		// assert
+		if !errors.Is(err, run.ErrLimitExceeded) {
+			t.Fatalf("err = %v", err)
+		}
+	})
+}
+
+func TestRun_AddStep_limit(t *testing.T) {
+	t.Run("目的のステップが上限の数のとき、追加せず、どのステップも表示されなかったステップにせずにErrLimitExceededを返す", func(t *testing.T) {
+		// arrange
+		r := mustRestore(t, backSteps(t, run.MaxGoalSteps)...)
+		turn := mustTurn(t, r, run.MaxGoalSteps-1, mustEvent(t, run.Changed))
+
+		// act
+		_, err := r.AddStep(turn, mustPage(t), mustOperate(t, run.Back, nil, ""), now)
+
+		// assert
+		steps := r.Steps()
+		if !errors.Is(err, run.ErrLimitExceeded) || len(steps) != run.MaxGoalSteps || steps[len(steps)-1].Hidden() {
+			t.Fatalf("err = %v, len(Steps()) = %d, Hidden() = %v", err, len(steps), steps[len(steps)-1].Hidden())
+		}
+	})
+
+	t.Run("Runのステップが上限の数のとき、出来事がgoalでも追加せずにErrLimitExceededを返す", func(t *testing.T) {
+		// arrange
+		r := mustRestore(t, backSteps(t, run.MaxSteps)...)
+		turn := mustTurn(t, r, run.MaxSteps, mustGoal(t, "請求書の宛名も変えたい"))
+
+		// act
+		_, err := r.AddStep(turn, mustPage(t), mustOperate(t, run.Back, nil, ""), now)
+
+		// assert
+		if !errors.Is(err, run.ErrLimitExceeded) || len(r.Steps()) != run.MaxSteps {
+			t.Fatalf("err = %v, len(Steps()) = %d", err, len(r.Steps()))
 		}
 	})
 }
@@ -213,281 +609,241 @@ func TestRun_IsExpired(t *testing.T) {
 }
 
 func TestRun_NavigationInput(t *testing.T) {
+	t.Run("最初のturnのとき、目的と出来事と画面を含め、前の操作の種類と履歴を空にする", func(t *testing.T) {
+		// arrange
+		r := mustStart(t)
+		turn := mustTurn(t, r, 0, mustGoal(t, "送付先を変えたい"))
+		page := mustPage(t)
+
+		// act
+		got := r.NavigationInput(turn, page)
+
+		// assert
+		if got.Goal != "送付先を変えたい" || got.Event != (run.HistoryEvent{Type: run.GoalEvent, Goal: "送付先を変えたい"}) || got.PreviousAction != "" || got.Page.URL() != page.URL() || len(got.History) != 0 {
+			t.Fatalf("input = %+v", got)
+		}
+	})
+
+	t.Run("出来事がgoalでないとき、最後に受け取った目的を含める", func(t *testing.T) {
+		// arrange
+		r := mustStart(t)
+		mustAdd(t, r, 0, mustGoal(t, "送付先を変えたい"), mustFinish(t, run.Achieved, ""))
+		mustAdd(t, r, 1, mustGoal(t, "請求書の宛名も変えたい"), mustAsk(t, "契約者の住所", "請求書の送付先"))
+		turn := mustTurn(t, r, 2, mustEvent(t, run.Skipped))
+
+		// act
+		got := r.NavigationInput(turn, mustPage(t))
+
+		// assert
+		if got.Goal != "請求書の宛名も変えたい" || got.PreviousAction != run.Ask || got.Event != (run.HistoryEvent{Type: run.Skipped}) {
+			t.Fatalf("input = %+v", got)
+		}
+	})
+}
+
+func TestRun_NavigationInput_history(t *testing.T) {
 	// arrange
-	one, marked := 1, 12
+	one := 1
+	goal := run.HistoryEvent{Type: run.GoalEvent, Goal: "送付先を変えたい"}
 	tests := []struct {
 		name     string
 		decision func(t *testing.T) run.Decision
-		result   run.StepResult
 		want     run.HistoryItem
 	}{
-		{"結果を受信したクリックの操作のとき、要素の文言と結果を含める", func(t *testing.T) run.Decision { return mustDecision(t, run.Click, &one, "") }, run.Done, run.HistoryItem{Title: "契約情報", ActionType: run.Click, TargetText: "契約情報", Result: run.Done}},
-		{"結果を受信していないとき、結果を空にする", func(t *testing.T) run.Decision { return mustDecision(t, run.Click, &one, "") }, "", run.HistoryItem{Title: "契約情報", ActionType: run.Click, TargetText: "契約情報"}},
-		{"入力する操作のとき、入力する内容を含める", func(t *testing.T) run.Decision { return mustDecision(t, run.Input, &one, "山田") }, run.Done, run.HistoryItem{Title: "契約情報", ActionType: run.Input, TargetText: "契約情報", Value: "山田", Result: run.Done}},
-		{"要素のインデックスのない操作のとき、要素の文言を空にする", func(t *testing.T) run.Decision { return mustDecision(t, run.Back, nil, "") }, run.Done, run.HistoryItem{Title: "契約情報", ActionType: run.Back, Result: run.Done}},
-		{"`*`の付いた要素のとき、文言を含める", func(t *testing.T) run.Decision { return mustDecision(t, run.Click, &marked, "") }, run.Done, run.HistoryItem{Title: "契約情報", ActionType: run.Click, TargetText: "変更する", Result: run.Done}},
-		{"提示した操作を利用者が実行しなかったとき、結果を含める", func(t *testing.T) run.Decision { return mustDecision(t, run.Click, &one, "") }, run.Skipped, run.HistoryItem{Title: "契約情報", ActionType: run.Click, TargetText: "契約情報", Result: run.Skipped}},
-		{"requestのとき、依頼の内容を含める", func(t *testing.T) run.Decision { return mustDecision(t, run.Request, nil, "") }, run.Done, run.HistoryItem{Title: "契約情報", ActionType: run.Request, Message: "説明", Result: run.Done}},
+		{"クリックするoperateのとき、操作の種類と要素の文言を含め、説明を含めない", func(t *testing.T) run.Decision { return mustOperate(t, run.Click, &one, "") }, run.HistoryItem{Event: goal, Title: "契約情報", ActionType: run.Operate, OperationKind: run.Click, TargetTexts: []string{"契約情報"}}},
+		{"入力するoperateのとき、入力する内容を含める", func(t *testing.T) run.Decision { return mustOperate(t, run.Input, &one, "山田") }, run.HistoryItem{Event: goal, Title: "契約情報", ActionType: run.Operate, OperationKind: run.Input, TargetTexts: []string{"契約情報"}, Value: "山田"}},
+		{"戻るoperateのとき、要素の文言を空にする", func(t *testing.T) run.Decision { return mustOperate(t, run.Back, nil, "") }, run.HistoryItem{Event: goal, Title: "契約情報", ActionType: run.Operate, OperationKind: run.Back}},
+		{"requestのとき、依頼の内容と枠で囲む要素の文言を含める", func(t *testing.T) run.Decision { return mustRequest(t, 1, 12) }, run.HistoryItem{Event: goal, Title: "契約情報", ActionType: run.Request, TargetTexts: []string{"契約情報", "変更する"}, Message: "新しい住所を入れてください"}},
+		{"askのとき、質問を含める", func(t *testing.T) run.Decision { return mustAsk(t, "契約者の住所", "請求書の送付先") }, run.HistoryItem{Event: goal, Title: "契約情報", ActionType: run.Ask, Message: "どちらの住所ですか"}},
+		{"finishのとき、結果と原因を含める", func(t *testing.T) run.Decision { return mustFinish(t, run.Unachievable, run.ReasonNotFound) }, run.HistoryItem{Event: goal, Title: "契約情報", ActionType: run.Finish, Message: "説明", Outcome: run.Unachievable, Reason: run.ReasonNotFound}},
 		{"メモがあるとき、メモを含める", func(t *testing.T) run.Decision {
-			d := mustDecision(t, run.Back, nil, "")
+			d := mustOperate(t, run.Back, nil, "")
 			d.Note = "プランAは月3000円"
 			return d
-		}, run.Done, run.HistoryItem{Title: "契約情報", ActionType: run.Back, Result: run.Done, Note: "プランAは月3000円"}},
+		}, run.HistoryItem{Event: goal, Title: "契約情報", ActionType: run.Operate, OperationKind: run.Back, Note: "プランAは月3000円"}},
 	}
 	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
+		t.Run("表示した"+tt.name, func(t *testing.T) {
 			// arrange
 			r := mustStart(t)
-			if err := r.AddStep(mustPage(t), tt.decision(t), now); err != nil {
-				t.Fatal(err)
-			}
-			if tt.result != "" {
-				if err := r.RecordResult(tt.result, run.Answer{}); err != nil {
-					t.Fatal(err)
-				}
-			}
-			next := mustPage(t)
+			mustAdd(t, r, 0, mustGoal(t, "送付先を変えたい"), tt.decision(t))
+			turn := mustTurn(t, r, 1, mustGoal(t, "請求書の宛名も変えたい"))
 
 			// act
-			got := r.NavigationInput(next)
+			got := r.NavigationInput(turn, mustPage(t))
 
 			// assert
-			if got.Goal != "送付先を変えたい" || got.Page.URL() != next.URL() || len(got.History) != 1 {
-				t.Fatalf("input = %+v", got)
+			if len(got.History) != 1 || !reflect.DeepEqual(got.History[0], tt.want) {
+				t.Fatalf("History = %+v, want [%+v]", got.History, tt.want)
 			}
-			if got.History[0] != tt.want {
-				t.Fatalf("History[0] = %+v, want %+v", got.History[0], tt.want)
+			if got.Goal != "請求書の宛名も変えたい" || got.PreviousAction != tt.want.ActionType {
+				t.Fatalf("Goal = %q, PreviousAction = %q", got.Goal, got.PreviousAction)
 			}
 		})
 	}
 
-	t.Run("要素の文言が空のとき、要素のインデックスを含める", func(t *testing.T) {
+	t.Run("表示されなかったステップのとき、出来事のみを含める", func(t *testing.T) {
 		// arrange
-		page, err := run.NewPage("https://example.com/", "題", "page-agent/1", "[5]<button > />")
-		if err != nil {
-			t.Fatal(err)
-		}
-		five := 5
 		r := mustStart(t)
-		if err := r.AddStep(page, mustDecision(t, run.Click, &five, ""), now); err != nil {
-			t.Fatal(err)
-		}
+		mustAdd(t, r, 0, mustGoal(t, "送付先を変えたい"), mustOperate(t, run.Back, nil, ""))
+		mustAdd(t, r, 1, mustOperated(t, true), mustRequest(t, 1))
+		mustAdd(t, r, 1, mustEvent(t, run.Changed), mustOperate(t, run.Back, nil, ""))
+		turn := mustTurn(t, r, 3, mustEvent(t, run.Changed))
 
 		// act
-		got := r.NavigationInput(page)
+		got := r.NavigationInput(turn, mustPage(t)).History
 
 		// assert
-		if got.History[0].TargetText != "[5]" {
-			t.Fatalf("TargetText = %q", got.History[0].TargetText)
+		want := run.HistoryItem{Event: run.HistoryEvent{Type: run.Operated, Succeeded: true}, Hidden: true}
+		if len(got) != 3 || got[0].Hidden || !reflect.DeepEqual(got[1], want) || got[2].Hidden || got[2].ActionType != run.Operate {
+			t.Fatalf("History = %+v", got)
+		}
+	})
+
+	t.Run("turnの番号より後のステップのとき、追加する前でも出来事のみを含め、回答を選択肢の文言に変換する", func(t *testing.T) {
+		// arrange
+		r := mustStart(t)
+		mustAdd(t, r, 0, mustGoal(t, "送付先を変えたい"), mustAsk(t, "契約者の住所", "請求書の送付先"))
+		mustAdd(t, r, 1, mustAnswered(t, mustOptionAnswer(t, 1)), mustRequest(t, 1))
+		turn := mustTurn(t, r, 1, mustEvent(t, run.Changed))
+
+		// act
+		got := r.NavigationInput(turn, mustPage(t))
+
+		// assert
+		want := run.HistoryItem{Event: run.HistoryEvent{Type: run.Answered, Answer: "請求書の送付先"}, Hidden: true}
+		if len(got.History) != 2 || got.History[0].Hidden || !reflect.DeepEqual(got.History[1], want) {
+			t.Fatalf("History = %+v", got.History)
+		}
+		if got.PreviousAction != run.Ask || r.Steps()[1].Hidden() {
+			t.Fatalf("PreviousAction = %q, Steps()[1].Hidden() = %v", got.PreviousAction, r.Steps()[1].Hidden())
 		}
 	})
 }
 
-func TestRun_RecordResult(t *testing.T) {
-	t.Run("ステップがあるとき、最後のステップに結果を記録する", func(t *testing.T) {
-		// arrange
-		r := mustStart(t)
-		if err := r.AddStep(mustPage(t), mustDecision(t, run.Request, nil, ""), now); err != nil {
-			t.Fatal(err)
-		}
-
-		// act
-		err := r.RecordResult(run.Done, run.Answer{})
-
-		// assert
-		if err != nil || r.Steps()[0].Result() != run.Done {
-			t.Fatalf("err = %v, Result() = %q", err, r.Steps()[0].Result())
-		}
-	})
-
-	t.Run("ステップがないとき、クライアントの誤りではないErrNoStepを返す", func(t *testing.T) {
-		// arrange
-		r := mustStart(t)
-
-		// act
-		err := r.RecordResult(run.Done, run.Answer{})
-
-		// assert
-		if !errors.Is(err, run.ErrNoStep) || errors.Is(err, run.ErrInvalidInput) {
-			t.Fatalf("err = %v", err)
-		}
-	})
-
-	t.Run("未知の結果のとき、記録せずにErrInvalidInputを返す", func(t *testing.T) {
-		// arrange
-		r := mustStart(t)
-		if err := r.AddStep(mustPage(t), mustDecision(t, run.Request, nil, ""), now); err != nil {
-			t.Fatal(err)
-		}
-
-		// act
-		err := r.RecordResult(run.StepResult("unknown"), run.Answer{})
-
-		// assert
-		if !errors.Is(err, run.ErrInvalidInput) || r.Steps()[0].Result() != "" {
-			t.Fatalf("err = %v, Result() = %q", err, r.Steps()[0].Result())
-		}
-	})
-}
-
-func TestRun_RecordResult_answer(t *testing.T) {
+func TestRun_NavigationInput_event(t *testing.T) {
 	// arrange
 	tests := []struct {
 		name     string
 		decision func(t *testing.T) run.Decision
-		answer   func(t *testing.T) run.Answer
-		want     error
+		event    func(t *testing.T) run.Event
+		want     run.HistoryEvent
 	}{
-		{"askに選択肢の番号で回答したとき、記録する", func(t *testing.T) run.Decision { return mustAsk(t, "契約者の住所", "請求書の送付先") }, func(t *testing.T) run.Answer { return mustOptionAnswer(t, 1) }, nil},
-		{"askに自由記述で回答したとき、記録する", func(t *testing.T) run.Decision { return mustAsk(t, "契約者の住所", "請求書の送付先") }, func(t *testing.T) run.Answer { return mustTextAnswer(t, "両方") }, nil},
-		{"askに回答がないとき、記録する", func(t *testing.T) run.Decision { return mustAsk(t, "契約者の住所", "請求書の送付先") }, func(*testing.T) run.Answer { return run.Answer{} }, nil},
-		{"選択肢にない番号で回答したとき、ErrInvalidInputを返す", func(t *testing.T) run.Decision { return mustAsk(t, "契約者の住所", "請求書の送付先") }, func(t *testing.T) run.Answer { return mustOptionAnswer(t, 2) }, run.ErrInvalidInput},
-		{"ask以外に回答したとき、ErrInvalidInputを返す", func(t *testing.T) run.Decision { return mustDecision(t, run.Back, nil, "") }, func(t *testing.T) run.Answer { return mustTextAnswer(t, "両方") }, run.ErrInvalidInput},
+		{"operatedで成功したとき、成功したことを含める", func(t *testing.T) run.Decision { return mustOperate(t, run.Back, nil, "") }, func(t *testing.T) run.Event { return mustOperated(t, true) }, run.HistoryEvent{Type: run.Operated, Succeeded: true}},
+		{"operatedで失敗したとき、失敗したことを含める", func(t *testing.T) run.Decision { return mustOperate(t, run.Back, nil, "") }, func(t *testing.T) run.Event { return mustOperated(t, false) }, run.HistoryEvent{Type: run.Operated}},
+		{"answeredで選択肢の番号で回答したとき、選択肢の文言を含める", func(t *testing.T) run.Decision { return mustAsk(t, "契約者の住所", "請求書の送付先") }, func(t *testing.T) run.Event { return mustAnswered(t, mustOptionAnswer(t, 1)) }, run.HistoryEvent{Type: run.Answered, Answer: "請求書の送付先"}},
+		{"answeredで自由記述で回答したとき、その文を含める", func(t *testing.T) run.Decision { return mustAsk(t, "契約者の住所", "請求書の送付先") }, func(t *testing.T) run.Event { return mustAnswered(t, mustTextAnswer(t, "両方")) }, run.HistoryEvent{Type: run.Answered, Answer: "両方"}},
+		{"completedのとき、種類のみを含める", func(t *testing.T) run.Decision { return mustRequest(t) }, func(t *testing.T) run.Event { return mustEvent(t, run.Completed) }, run.HistoryEvent{Type: run.Completed}},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			// arrange
 			r := mustStart(t)
-			if err := r.AddStep(mustPage(t), tt.decision(t), now); err != nil {
-				t.Fatal(err)
-			}
-			answer := tt.answer(t)
+			mustAdd(t, r, 0, mustGoal(t, "送付先を変えたい"), tt.decision(t))
+			turn := mustTurn(t, r, 1, tt.event(t))
 
 			// act
-			err := r.RecordResult(run.Done, answer)
+			got := r.NavigationInput(turn, mustPage(t))
 
 			// assert
-			if !errors.Is(err, tt.want) {
-				t.Fatalf("err = %v, want %v", err, tt.want)
-			}
-			if err == nil && r.Steps()[0].Answer() != answer {
-				t.Fatalf("Answer() = %+v", r.Steps()[0].Answer())
-			}
-		})
-	}
-}
-
-func TestRun_IsEnded(t *testing.T) {
-	// arrange
-	tests := []struct {
-		name string
-		typ  run.ActionType
-		want bool
-	}{
-		{"最後の操作がrequestのとき、終了していないと判定する", run.Request, false},
-		{"最後の操作がbackのとき、終了していないと判定する", run.Back, false},
-		{"最後の操作がfinishのとき、終了したと判定する", run.Finish, true},
-		{"最後の操作がunableのとき、終了したと判定する", run.Unable, true},
-	}
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			// arrange
-			r := mustStart(t)
-			if err := r.AddStep(mustPage(t), mustDecision(t, tt.typ, nil, ""), now); err != nil {
-				t.Fatal(err)
-			}
-
-			// act
-			got := r.IsEnded()
-
-			// assert
-			if got != tt.want {
-				t.Fatalf("IsEnded() = %v, want %v", got, tt.want)
+			if got.Event != tt.want {
+				t.Fatalf("Event = %+v, want %+v", got.Event, tt.want)
 			}
 		})
 	}
 
-	t.Run("ステップがないとき、終了していないと判定する", func(t *testing.T) {
-		// act
-		got := mustStart(t).IsEnded()
-
-		// assert
-		if got {
-			t.Fatal("IsEnded() = true")
-		}
-	})
-}
-
-func TestRun_ended(t *testing.T) {
-	// arrange
-	ended := func(t *testing.T) *run.Run {
-		t.Helper()
+	t.Run("answeredで作ったステップのとき、履歴の出来事に選択肢の文言を含める", func(t *testing.T) {
+		// arrange
 		r := mustStart(t)
-		if err := r.AddStep(mustPage(t), mustDecision(t, run.Finish, nil, ""), now); err != nil {
-			t.Fatal(err)
-		}
-		return r
-	}
-
-	t.Run("終了したRunに結果を記録しようとしたとき、ErrRunEndedを返す", func(t *testing.T) {
-		// arrange
-		r := ended(t)
+		mustAdd(t, r, 0, mustGoal(t, "送付先を変えたい"), mustAsk(t, "契約者の住所", "請求書の送付先"))
+		mustAdd(t, r, 1, mustAnswered(t, mustOptionAnswer(t, 0)), mustRequest(t))
+		turn := mustTurn(t, r, 2, mustEvent(t, run.Completed))
 
 		// act
-		err := r.RecordResult(run.Done, run.Answer{})
+		got := r.NavigationInput(turn, mustPage(t)).History[1].Event
 
 		// assert
-		if !errors.Is(err, run.ErrRunEnded) {
-			t.Fatalf("err = %v", err)
+		if got != (run.HistoryEvent{Type: run.Answered, Answer: "契約者の住所"}) {
+			t.Fatalf("Event = %+v", got)
 		}
 	})
-
-	t.Run("終了したRunにステップを追加しようとしたとき、ErrRunEndedを返す", func(t *testing.T) {
-		// arrange
-		r := ended(t)
-
-		// act
-		err := r.AddStep(mustPage(t), mustDecision(t, run.Request, nil, ""), now)
-
-		// assert
-		if !errors.Is(err, run.ErrRunEnded) || len(r.Steps()) != 1 {
-			t.Fatalf("err = %v, steps = %d", err, len(r.Steps()))
-		}
-	})
-}
-
-func TestRun_NavigationInput_answer(t *testing.T) {
-	// arrange
-	tests := []struct {
-		name   string
-		answer func(t *testing.T) run.Answer
-		want   string
-	}{
-		{"選択肢で回答したとき、選択肢の文言を含める", func(t *testing.T) run.Answer { return mustOptionAnswer(t, 1) }, "請求書の送付先"},
-		{"自由記述で回答したとき、その文を含める", func(t *testing.T) run.Answer { return mustTextAnswer(t, "両方") }, "両方"},
-		{"回答がないとき、空にする", func(*testing.T) run.Answer { return run.Answer{} }, ""},
-	}
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			// arrange
-			r := mustStart(t)
-			if err := r.AddStep(mustPage(t), mustAsk(t, "契約者の住所", "請求書の送付先"), now); err != nil {
-				t.Fatal(err)
-			}
-			if err := r.RecordResult(run.Done, tt.answer(t)); err != nil {
-				t.Fatal(err)
-			}
-
-			// act
-			got := r.NavigationInput(mustPage(t)).History[0]
-
-			// assert
-			if got.Message != "どちらの住所ですか" || got.Answer != tt.want {
-				t.Fatalf("History[0] = %+v", got)
-			}
-		})
-	}
 }
 
 // now は、テストで使う時刻を表す。
 var now = time.Date(2026, 12, 31, 12, 0, 0, 0, time.UTC)
 
-// mustStart は、目的を保持する新しい Run を返す。
+// mustStart は、ステップのない新しい Run を返す。
 func mustStart(t *testing.T) *run.Run {
 	t.Helper()
-	r, err := run.Start("r1", "送付先を変えたい", now)
+	r, err := run.Start("r1", now)
 	if err != nil {
 		t.Fatal(err)
 	}
 	return r
+}
+
+// mustRestore は、ステップ steps を持つ Run を返す。
+func mustRestore(t *testing.T, steps ...run.Step) *run.Run {
+	t.Helper()
+	r, err := run.Restore("r1", steps, 1, now.Add(time.Hour))
+	if err != nil {
+		t.Fatal(err)
+	}
+	return r
+}
+
+// mustTurn は、r で番号 base と出来事 event を検証した Turn を返す。
+func mustTurn(t *testing.T, r *run.Run, base int, event run.Event) run.Turn {
+	t.Helper()
+	turn, err := r.NewTurn(base, event)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return turn
+}
+
+// mustAdd は、r に、番号 base と出来事 event の Turn と pageContent の画面で判断した decision を追加し、追加したステップの番号を返す。
+func mustAdd(t *testing.T, r *run.Run, base int, event run.Event, decision run.Decision) int {
+	t.Helper()
+	n, err := r.AddStep(mustTurn(t, r, base, event), mustPage(t), decision, now)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return n
+}
+
+// backSteps は、順に表示した n 個の、戻る operate のステップを返す。
+// 最初のステップと、番号が goalAt のステップは goal を、それ以外のステップは changed を受け取る。
+func backSteps(t *testing.T, n int, goalAt ...int) []run.Step {
+	t.Helper()
+	steps := make([]run.Step, 0, n)
+	for i := 1; i <= n; i++ {
+		event := mustEvent(t, run.Changed)
+		if i == 1 || slices.Contains(goalAt, i) {
+			event = mustGoal(t, "送付先を変えたい")
+		}
+		steps = append(steps, mustStep(t, i-1, event, mustOperate(t, run.Back, nil, ""), false))
+	}
+	return steps
+}
+
+func TestRun_AddStep_staleTurn(t *testing.T) {
+	// arrange
+	r := mustStart(t)
+	turn := mustTurn(t, r, 0, mustGoal(t, "送付先を変えたい"))
+	target := 12
+	if _, err := r.AddStep(turn, mustPage(t), mustOperate(t, run.Click, &target, ""), now); err != nil {
+		t.Fatal(err)
+	}
+
+	// act
+	_, err := r.AddStep(turn, mustPage(t), mustOperate(t, run.Click, &target, ""), now)
+
+	// assert
+	if !errors.Is(err, run.ErrInvalidInput) {
+		t.Fatalf("err = %v, want ErrInvalidInput", err)
+	}
+	if len(r.Steps()) != 1 {
+		t.Fatalf("len(Steps()) = %d, want 1", len(r.Steps()))
+	}
 }

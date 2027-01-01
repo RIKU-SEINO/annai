@@ -50,7 +50,7 @@ func invalidRequestProblem() problem {
 // tooLargeTitle と tooLargeDetail は、画面の内容が大きすぎるときの title と detail を表す。
 const (
 	tooLargeTitle  = "画面の内容が大きすぎます"
-	tooLargeDetail = "この画面は案内できません。表示する範囲を減らすか、別の画面でお試しください。"
+	tooLargeDetail = "このページには対応していません。表示する範囲を減らすか、別のページでお試しください。"
 )
 
 // requestTooLargeProblem は、本文が上限を超えたことを表す problem を返す。
@@ -60,7 +60,7 @@ func requestTooLargeProblem() problem {
 
 // runNotFoundProblem は、Run が見つからないときの problem を返す。
 func runNotFoundProblem() problem {
-	return newProblem(http.StatusNotFound, "run-not-found", "案内が見つかりません", "有効期限が切れたか、存在しない案内です。もう一度開始してください。")
+	return newProblem(http.StatusNotFound, "run-not-found", "やり取りが見つかりません", "有効期限が切れたか、存在しないやり取りです。最初からやり直してください。")
 }
 
 // notFoundProblem は、パスに該当するエンドポイントがないときの problem を返す。
@@ -88,11 +88,9 @@ func toProblem(err error) problem {
 	case errors.Is(err, run.ErrNotFound):
 		return runNotFoundProblem()
 	case errors.Is(err, run.ErrConflict):
-		return newProblem(http.StatusConflict, "run-conflict", "同じ案内が同時に更新されました", retryDetail)
-	case errors.Is(err, run.ErrRunEnded):
-		return newProblem(http.StatusConflict, "run-ended", "この案内は終わっています", "もう一度開始してください。")
+		return newProblem(http.StatusConflict, "run-conflict", "同じやり取りが同時に更新されました", retryDetail)
 	case errors.Is(err, run.ErrLimitExceeded):
-		return newProblem(http.StatusTooManyRequests, "limit-exceeded", "利用上限を超えました", "1つの案内で進められる手順の上限に達しました。もう一度開始してください。")
+		return newProblem(http.StatusTooManyRequests, "limit-exceeded", "利用上限を超えました", "進められるステップの数の上限に達しました。最初からやり直してください。")
 	case errors.Is(err, run.ErrTargetNotOnPage), errors.Is(err, run.ErrInvalidAction):
 		return newProblem(http.StatusBadGateway, "invalid-answer", "次の操作を決定できませんでした", retryDetail)
 	}

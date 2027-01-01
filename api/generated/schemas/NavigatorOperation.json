@@ -1,0 +1,45 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "NavigatorOperation.json",
+    "type": "object",
+    "properties": {
+        "kind": {
+            "anyOf": [
+                {
+                    "type": "string",
+                    "const": "click"
+                },
+                {
+                    "type": "string",
+                    "const": "input"
+                },
+                {
+                    "type": "string",
+                    "const": "back"
+                },
+                {
+                    "type": "string",
+                    "const": "forward"
+                }
+            ]
+        },
+        "target": {
+            "type": [
+                "integer",
+                "null"
+            ]
+        },
+        "value": {
+            "type": [
+                "string",
+                "null"
+            ]
+        }
+    },
+    "required": [
+        "kind",
+        "target",
+        "value"
+    ],
+    "additionalProperties": false
+}

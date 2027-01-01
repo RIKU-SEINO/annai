@@ -25,12 +25,12 @@ func TestFeatures(t *testing.T) {
 		t.Fatal(err)
 	}
 	suffix := strconv.FormatInt(time.Now().UnixNano(), 36)
-	runsTable, idempotencyTable := "apitest-runs-"+suffix, "apitest-idem-"+suffix
-	if err := ddb.CreateTables(ctx, client, runsTable, idempotencyTable); err != nil {
+	tables := ddb.Tables{Runs: "apitest-runs-" + suffix, Steps: "apitest-steps-" + suffix, Idempotency: "apitest-idem-" + suffix}
+	if err := ddb.CreateTables(ctx, client, tables); err != nil {
 		t.Fatal(err)
 	}
-	runRepository := ddb.NewRunRepository(client, runsTable)
-	store := ddb.NewIdempotencyStore(client, idempotencyTable)
+	runRepository := ddb.NewRunRepository(client, tables.Runs, tables.Steps)
+	store := ddb.NewIdempotencyStore(client, tables.Idempotency)
 	suite := godog.TestSuite{
 		ScenarioInitializer: func(sc *godog.ScenarioContext) {
 			newScenario(runRepository, store).register(sc)

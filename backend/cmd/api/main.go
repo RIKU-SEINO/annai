@@ -90,7 +90,7 @@ func newHandler(ctx context.Context, cfg config.Config) (http.Handler, error) {
 		return nil, err
 	}
 	clock := system.Clock{}
-	runUsecase := usecase.NewRunService(ddb.NewRunRepository(db, cfg.DynamoDB.RunsTable), navigator, clock, system.IDGenerator{})
+	runUsecase := usecase.NewRunService(ddb.NewRunRepository(db, cfg.DynamoDB.RunsTable, cfg.DynamoDB.StepsTable), navigator, clock, system.IDGenerator{})
 	return handler.NewRouter(handler.NewServer(runUsecase), ddb.NewIdempotencyStore(db, cfg.DynamoDB.IdempotencyTable), handler.RouterOptions{
 		AllowedOrigins: cfg.CORSAllowedOrigins,
 		RequestTimeout: cfg.RequestTimeout,
