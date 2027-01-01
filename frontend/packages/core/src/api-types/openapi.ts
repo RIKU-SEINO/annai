@@ -47,6 +47,8 @@ export interface components {
             type: components["schemas"]["ActionType"];
             /** @description 実行する操作。operate のときのみ含む */
             operation?: components["schemas"]["Operation"];
+            /** @description 元に戻せない操作のため、実行する前に利用者に確認するか。operate のときのみ含む */
+            confirm?: boolean;
             /** @description 枠で囲む要素のインデックス。request のときのみ、囲む要素があれば含む */
             targets?: number[];
             /** @description 操作を表す短い文言。操作の行に表示する。operate では含み、request では含むことがある */

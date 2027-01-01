@@ -114,6 +114,9 @@ model Action {
   /** 実行する操作。operate のときのみ含む */
   operation?: Operation;
 
+  /** 元に戻せない操作のため、実行する前に利用者に確認するか。operate のときのみ含む */
+  confirm?: boolean;
+
   /** 枠で囲む要素のインデックス。request のときのみ、囲む要素があれば含む */
   @maxItems(20)
   targets?: int32[];

@@ -152,6 +152,9 @@ func (e Reason) Valid() bool {
 
 // Action 次の1つの操作
 type Action struct {
+	// Confirm 元に戻せない操作のため、実行する前に利用者に確認するか。operate のときのみ含む
+	Confirm *bool `json:"confirm,omitempty"`
+
 	// Label 操作を表す短い文言。操作の行に表示する。operate では含み、request では含むことがある
 	Label *string `json:"label,omitempty"`
 

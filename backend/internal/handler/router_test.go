@@ -143,6 +143,7 @@ type actionJSON struct {
 		Target *int    `json:"target"`
 		Value  *string `json:"value"`
 	} `json:"operation"`
+	Confirm *bool   `json:"confirm"`
 	Targets []int   `json:"targets"`
 	Label   *string `json:"label"`
 	Message string  `json:"message"`
@@ -510,7 +511,34 @@ func TestRouter_actionConversion(t *testing.T) {
 		}
 	})
 
-	t.Run("requestのとき、枠で囲む要素のインデックスと文言を返し、operationを省略する", func(t *testing.T) {
+	// arrange
+	confirmTests := []struct {
+		name    string
+		confirm bool
+	}{
+		{"確認してから実行するoperateのとき、confirmにtrueを返す", true},
+		{"確認せずに実行するoperateのとき、confirmにfalseを返す", false},
+	}
+	for _, tt := range confirmTests {
+		t.Run(tt.name, func(t *testing.T) {
+			// arrange
+			target := 3
+			a := actionOf(t, run.ActionSpec{
+				Type: run.Operate, Operation: &run.OperationSpec{Kind: run.Click, Target: &target}, Confirm: tt.confirm, Label: "「申し込む」を押す", Message: "申し込みを確定します",
+			})
+			h := newRouter(t, &fakeUsecase{action: a})
+
+			// act
+			rec := post(h, path, body)
+
+			// assert
+			if got := decodeResponse(t, rec).Action.Confirm; got == nil || *got != tt.confirm {
+				t.Fatalf("body = %s", rec.Body)
+			}
+		})
+	}
+
+	t.Run("requestのとき、枠で囲む要素のインデックスと文言を返し、operationとconfirmを省略する", func(t *testing.T) {
 		// arrange
 		a := actionOf(t, run.ActionSpec{Type: run.Request, Targets: []int{3, 5}, Label: "住所を入力", Message: "新しい住所を入力してください"})
 		h := newRouter(t, &fakeUsecase{action: a})
@@ -520,7 +548,7 @@ func TestRouter_actionConversion(t *testing.T) {
 
 		// assert
 		got := decodeResponse(t, rec).Action
-		if got.Type != "request" || len(got.Targets) != 2 || got.Targets[0] != 3 || got.Targets[1] != 5 || got.Label == nil || *got.Label != "住所を入力" || got.Operation != nil {
+		if got.Type != "request" || len(got.Targets) != 2 || got.Targets[0] != 3 || got.Targets[1] != 5 || got.Label == nil || *got.Label != "住所を入力" || got.Operation != nil || got.Confirm != nil {
 			t.Fatalf("body = %s", rec.Body)
 		}
 	})

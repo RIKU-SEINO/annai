@@ -19,7 +19,7 @@ import (
 func answerJSON(t *testing.T, fields map[string]any) string {
 	t.Helper()
 	a := map[string]any{
-		"type": "request", "operation": nil, "targets": []int{}, "label": nil, "message": "説明", "options": []any{},
+		"type": "request", "operation": nil, "confirm": nil, "targets": []int{}, "label": nil, "message": "説明", "options": []any{},
 		"outcome": nil, "reason": nil, "previous_done": nil, "note": "",
 	}
 	maps.Copy(a, fields)
@@ -86,6 +86,35 @@ func TestParseAnswer(t *testing.T) {
 			t.Fatalf("operation = %+v", op)
 		}
 	})
+
+	// arrange
+	confirmTests := []struct {
+		name    string
+		confirm any
+		want    bool
+	}{
+		{"operateのconfirmがtrueのとき、確認してから実行するActionを返す", true, true},
+		{"operateのconfirmがfalseのとき、確認せずに実行するActionを返す", false, false},
+		{"operateのconfirmがnullのとき、確認せずに実行するActionを返す", nil, false},
+	}
+	for _, tt := range confirmTests {
+		t.Run(tt.name, func(t *testing.T) {
+			text := answerJSON(t, map[string]any{
+				"type": "operate", "operation": map[string]any{"kind": "click", "target": 3, "value": nil}, "confirm": tt.confirm, "label": "「申し込む」を押す",
+			})
+
+			// act
+			got, err := llm.ParseAnswer(text)
+
+			// assert
+			if err != nil {
+				t.Fatal(err)
+			}
+			if got.Action.Confirm() != tt.want {
+				t.Fatalf("Confirm() = %v, want %v", got.Action.Confirm(), tt.want)
+			}
+		})
+	}
 
 	t.Run("requestに枠で囲む要素があるとき、そのインデックスを持つActionを返す", func(t *testing.T) {
 		// arrange
@@ -188,6 +217,7 @@ func TestParseAnswer(t *testing.T) {
 		{"request以外の種類に枠で囲む要素があるとき、ルールに合わない返答として扱う", map[string]any{
 			"type": "operate", "operation": map[string]any{"kind": "back", "target": nil, "value": nil}, "label": "戻る", "targets": []int{3},
 		}},
+		{"operate以外の種類のconfirmがtrueのとき、ルールに合わない返答として扱う", map[string]any{"type": "request", "confirm": true}},
 		{"finishに結果がないとき、ルールに合わない返答として扱う", map[string]any{"type": "finish"}},
 		{"unachievableに原因がないとき、ルールに合わない返答として扱う", map[string]any{"type": "finish", "outcome": "unachievable"}},
 		{"achievedに原因があるとき、ルールに合わない返答として扱う", map[string]any{"type": "finish", "outcome": "achieved", "reason": "unknown"}},

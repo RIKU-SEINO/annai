@@ -141,6 +141,7 @@ func fromAction(a run.Action) oapi.Action {
 	out := oapi.Action{Type: oapi.ActionType(a.Type()), Message: a.Message()}
 	if op, ok := a.Operation(); ok {
 		out.Operation = new(fromOperation(op))
+		out.Confirm = new(a.Confirm())
 	}
 	if targets := a.Targets(); len(targets) > 0 {
 		out.Targets = new(toInt32s(targets))

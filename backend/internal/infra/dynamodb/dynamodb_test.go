@@ -203,6 +203,24 @@ func TestRunRepository(t *testing.T) {
 		}
 	})
 
+	t.Run("確認してから実行するoperateを保存して読み込むとき、確認の指定を保持したステップを返す", func(t *testing.T) {
+		// arrange
+		r := newRun(t, "run-confirm")
+		confirm := mustDecision(t, run.ActionSpec{
+			Type: run.Operate, Operation: &run.OperationSpec{Kind: run.Click, Target: new(3)}, Confirm: true, Label: "「申し込む」を押す", Message: "申し込みを確定します",
+		})
+		addStep(t, r, 1, mustEvent(t, run.EventSpec{Type: run.Operated, Succeeded: new(true)}), confirm, now)
+
+		// act
+		got := mustSave(t, repo, r)
+
+		// assert
+		steps := got.Steps()
+		if len(steps) != 2 || steps[0].Decision().Action.Confirm() || !steps[1].Decision().Action.Confirm() {
+			t.Fatalf("steps = %+v", steps)
+		}
+	})
+
 	t.Run("読み込んだRunにステップを追加して保存するとき、前のステップのhiddenを更新する", func(t *testing.T) {
 		// arrange
 		r := newRun(t, "run-hidden")

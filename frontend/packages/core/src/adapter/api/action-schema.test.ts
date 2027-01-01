@@ -10,6 +10,8 @@ describe("parseAction", () => {
     [{ type: "operate", operation: { kind: "input", target: 2, value: "架空" }, label: "ここ", message: "入れます" }],
     [{ type: "operate", operation: { kind: "back" }, label: "戻る", message: "戻ります" }],
     [{ type: "operate", operation: { kind: "forward" }, label: "進む", message: "進みます" }],
+    [{ type: "operate", operation: { kind: "click", target: 1 }, confirm: true, label: "ここ", message: "確定します" }],
+    [{ type: "operate", operation: { kind: "click", target: 1 }, confirm: false, label: "ここ", message: "押します" }],
     [{ type: "request", message: "選んでください" }],
     [{ type: "request", targets: [4, 5], label: "住所を入力して変更する", message: "入力してください" }],
     [{ type: "ask", message: "どちら？", options: [{ label: "A" }, { label: "B", description: "補足" }] }],
@@ -62,6 +64,10 @@ describe("parseAction", () => {
     ],
     ["operate に operation がない", { type: "operate", label: "ここ", message: "押します" }],
     ["operate に label がない", { type: "operate", operation: { kind: "back" }, message: "戻ります" }],
+    [
+      "operate の confirm が真偽値でない",
+      { type: "operate", operation: { kind: "click", target: 1 }, confirm: "yes", label: "ここ", message: "押します" },
+    ],
     [
       "request の targets が21個の",
       { type: "request", targets: Array.from({ length: 21 }, (_, i) => i), message: "入力してください" },

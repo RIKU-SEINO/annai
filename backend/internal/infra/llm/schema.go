@@ -33,6 +33,7 @@ type navigatorAnswer struct {
 	Outcome      *string `json:"outcome"`
 	Reason       *string `json:"reason"`
 	PreviousDone *bool   `json:"previous_done"`
+	Confirm      *bool   `json:"confirm"`
 	Note         string  `json:"note"`
 }
 
@@ -55,7 +56,7 @@ func ParseAnswer(text string) (ParsedAnswer, error) {
 	}
 	spec := run.ActionSpec{
 		Type: run.ActionType(a.Type), Targets: a.Targets, Label: deref(a.Label), Message: a.Message, Options: options,
-		Outcome: run.Outcome(deref(a.Outcome)), Reason: run.Reason(deref(a.Reason)),
+		Outcome: run.Outcome(deref(a.Outcome)), Reason: run.Reason(deref(a.Reason)), Confirm: a.Confirm != nil && *a.Confirm,
 	}
 	if a.Operation != nil {
 		spec.Operation = &run.OperationSpec{Kind: run.OperationKind(a.Operation.Kind), Target: a.Operation.Target, Value: deref(a.Operation.Value)}

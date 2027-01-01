@@ -118,7 +118,7 @@ func (s Step) historyItem(event HistoryEvent) HistoryItem {
 	a := s.decision.Action
 	item.Title, item.ActionType, item.TargetTexts, item.Note = s.title, a.Type(), s.TargetTexts(), s.decision.Note
 	if op, ok := a.Operation(); ok {
-		item.OperationKind, item.Value = op.Kind(), op.Value()
+		item.OperationKind, item.Value, item.Confirm = op.Kind(), op.Value(), a.Confirm()
 	}
 	if a.Type() != Operate {
 		item.Message = a.Message()
