@@ -106,7 +106,7 @@ frontend/
 | インターフェースをmodelに置き、実装をadapterに置く | 必須 | modelが外部に依存せずに済む |
 | page-agentを`import`するのは`adapter/page-agent`に限定する | 必須 | 自作の取得処理に替えるとき、影響を1か所にする |
 | 取得形式を追加するか替えるときは、`adapter/`の下に実装を置き、`createPageReader`の種類に追加し、契約のテスト（`describePageReaderContract`）を通過させる | 必須 | 入力欄の値を出力しない、annai自身のUIを出力しない、要素のインデックスから要素を取得できる、という契約を、どの取得形式でも同じテストで保証する |
-| `PageReader`の実装は、画面を取得するたびに`ElementIndex`の対応を置き換える | 必須 | ハイライトと代行の操作が、取得形式に依存せずに要素のインデックスから要素を取得できる |
+| `PageReader`の実装は、画面を取得するたびに`ElementIndex`の対応を置き換える | 必須 | 依頼の枠と、annaiの操作が、取得形式に依存せずに要素のインデックスから要素を取得できる |
 | `PageReader`の実装は、annai自身のUI（Shadow Rootの中）を取得の対象から除く | 必須 | page-agentはopenモードのShadow DOMの中も取得するため、除かないとannai自身のパネルがLLMに送信され、要素のインデックスも振られる |
 | `SendablePage`の`format`には、取得の実装とそのバージョンを設定する（例：`page-agent/1`）。取り込んだ処理を変更した場合はバージョンを上げる | 必須 | サーバーが、どの取得形式の結果かを記録できる |
 | openapi-fetchを`import`するのは`adapter/api`に限定する。生成した型（`api-types`）は、どの層からも型として使ってよい | 必須 | 通信の方法を替えても、影響を1か所にする。同じ構造の型を重複して定義しない |

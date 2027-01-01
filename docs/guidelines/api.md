@@ -86,9 +86,9 @@ handlerでの変換は[backend/errors.md](backend/errors.md)に書く。
 ```json
 {
   "type": "/problems/run-not-found",
-  "title": "案内が見つかりません",
+  "title": "やり取りが見つかりません",
   "status": 404,
-  "detail": "有効期限が切れたか、存在しない案内です。もう一度開始してください。"
+  "detail": "有効期限が切れたか、存在しないやり取りです。もう一度開始してください。"
 }
 ```
 

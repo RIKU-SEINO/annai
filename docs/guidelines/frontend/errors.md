@@ -22,10 +22,10 @@
 
 | `type`（[設計のapi.mdのエラーの表](../../design/api.md)） | `kind` | modelの扱い |
 |---|---|---|
-| `run-not-found`、`run-ended` | `not-found` | 案内が終了したことを伝え、利用者に再開始を促す |
+| `run-not-found` | `not-found` | やり取りの有効期限が切れたことを伝え、最初からやり直すよう促す |
 | `run-conflict`、`request-in-progress` | `conflict` | 同じキーで、間隔を空けて3回まで再送する。それでも失敗した場合は、処理に失敗したことを伝える |
-| `internal`、`invalid-answer` | `retryable` | 同じキーで、間隔を空けて3回まで再送する。それでも失敗した場合は、案内できなかったことを伝える |
-| `page-too-large`、`request-too-large` | `too-large` | 再送せず、この画面では案内できないことを伝える |
+| `internal`、`invalid-answer` | `retryable` | 同じキーで、間隔を空けて3回まで再送する。それでも失敗した場合は、エラーが発生したことを伝える |
+| `page-too-large`、`request-too-large` | `too-large` | 再送せず、このページには対応していないことを伝える |
 | `limit-exceeded` | `limit` | 利用上限を超えたことを伝え、利用者に再開始を促す |
 | `busy` | `busy` | `Retry-After`の秒数（ない場合は既定の秒数）待機して、同じキーで再送する |
 | `unavailable` | `unavailable` | 利用できないことを伝える |

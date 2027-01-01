@@ -122,7 +122,7 @@ func toProblem(err error) problem {
     case errors.Is(err, run.ErrInvalidInput):
         return invalidRequestProblem()
     case errors.Is(err, run.ErrNotFound):
-        return newProblem(http.StatusNotFound, "run-not-found", "案内が見つかりません", "...")
+        return newProblem(http.StatusNotFound, "run-not-found", "やり取りが見つかりません", "...")
     // ...
     default:
         return internalProblem()
