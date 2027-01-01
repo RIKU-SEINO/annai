@@ -19,7 +19,7 @@ function memoryArea(): { area: StorageArea; items: Map<string, unknown> } {
   };
 }
 
-const session: Session = { runId: "r1", step: { kind: "ended", action: { type: "finish", message: "終わりました" } } };
+const session: Session = { runId: "r1", shownStep: 1, step: { kind: "finished" } };
 
 describe("createTabSessionStore", () => {
   it("保存したとき、同じタブでは読み込めて、別のタブでは読み込めない", async () => {

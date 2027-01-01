@@ -4,6 +4,7 @@ import { toSendablePage } from "#/model/sendable-page.ts";
 
 const page = toSendablePage({ url: "https://shop.example/", title: "架空商店", format: "page-agent/1", content: "" });
 const runId = "3f1c9a2e-8b4d-4c6e-9a1f-2b3c4d5e6f70";
+const finish = { type: "finish", message: "終わりました", outcome: "achieved" } as const;
 
 // SentRequest は、フェイクの fetch が受け取ったリクエストを表す。
 type SentRequest = Readonly<{ url: string; method: string; key: string | null; body: unknown }>;
@@ -31,10 +32,57 @@ function json(body: unknown, status = 200, headers: Record<string, string> = {})
 }
 
 describe("createHttpRunApi", () => {
-  it("Run を開始したとき、キーと本文を送信し、返った操作を返す", async () => {
+  it("Run を開始したとき、キーと本文を送信し、返った run_id、step、操作を返す", async () => {
     // Arrange
-    const { fetch, sent } = fakeFetch(() =>
-      json({ run_id: runId, action: { type: "finish", message: "終わりました" } }),
+    const { fetch, sent } = fakeFetch(() => json({ run_id: runId, step: 1, action: finish }));
+    const api = createHttpRunApi({ baseUrl: "https://api.example", fetch });
+
+    // Act
+    const outcome = await api.startRun({ goal: "架空の目的", page }, "key-1");
+
+    // Assert
+    expect(outcome).toEqual({ ok: true, value: { run_id: runId, step: 1, action: finish } });
+    expect(sent).toEqual([
+      { url: "https://api.example/runs", method: "POST", key: "key-1", body: { goal: "架空の目的", page } },
+    ]);
+  });
+
+  it("Run を継続したとき、run_id をパスに含めて送信する", async () => {
+    // Arrange
+    const { fetch, sent } = fakeFetch(() => json({ run_id: runId, step: 3, action: finish }));
+    const api = createHttpRunApi({ baseUrl: "https://api.example", fetch });
+    const body = { base_step: 2, event: { type: "answered", answer: { option: 1 } }, page } as const;
+
+    // Act
+    await api.continueRun(runId, body, "key-2");
+
+    // Assert
+    expect(sent[0]?.url).toBe(`https://api.example/runs/${runId}/steps`);
+    expect(sent[0]?.body).toEqual(body);
+  });
+
+  it.each([
+    ["true", true],
+    ["false", false],
+  ])("previous_done が%sで返ったとき、その値を含めて返す", async (_name, previousDone) => {
+    // Arrange
+    const { fetch } = fakeFetch(() => json({ run_id: runId, step: 3, action: finish, previous_done: previousDone }));
+    const api = createHttpRunApi({ baseUrl: "https://api.example", fetch });
+
+    // Act
+    const outcome = await api.continueRun(runId, { base_step: 2, event: { type: "completed" }, page }, "key-2");
+
+    // Assert
+    expect(outcome).toEqual({
+      ok: true,
+      value: { run_id: runId, step: 3, action: finish, previous_done: previousDone },
+    });
+  });
+
+  it("未知の type が返ったとき、要素のインデックスのない request として返す", async () => {
+    // Arrange
+    const { fetch } = fakeFetch(() =>
+      json({ run_id: runId, step: 1, action: { type: "scroll", target: 2, message: "下へ" } }),
     );
     const api = createHttpRunApi({ baseUrl: "https://api.example", fetch });
 
@@ -44,36 +92,8 @@ describe("createHttpRunApi", () => {
     // Assert
     expect(outcome).toEqual({
       ok: true,
-      value: { run_id: runId, action: { type: "finish", message: "終わりました" } },
+      value: { run_id: runId, step: 1, action: { type: "request", message: "下へ" } },
     });
-    expect(sent).toEqual([
-      { url: "https://api.example/runs", method: "POST", key: "key-1", body: { goal: "架空の目的", page } },
-    ]);
-  });
-
-  it("Run を継続したとき、run_id をパスに含めて送信する", async () => {
-    // Arrange
-    const { fetch, sent } = fakeFetch(() => json({ run_id: runId, action: { type: "back", message: "戻って" } }));
-    const api = createHttpRunApi({ baseUrl: "https://api.example", fetch });
-
-    // Act
-    await api.continueRun(runId, { result: "done", answer: { option: 1 }, page }, "key-2");
-
-    // Assert
-    expect(sent[0]?.url).toBe(`https://api.example/runs/${runId}/steps`);
-    expect(sent[0]?.body).toEqual({ result: "done", answer: { option: 1 }, page });
-  });
-
-  it("未知の type が返ったとき、target のない request として返す", async () => {
-    // Arrange
-    const { fetch } = fakeFetch(() => json({ run_id: runId, action: { type: "scroll", target: 2, message: "下へ" } }));
-    const api = createHttpRunApi({ baseUrl: "https://api.example", fetch });
-
-    // Act
-    const outcome = await api.startRun({ goal: "架空の目的", page }, "key-1");
-
-    // Assert
-    expect(outcome).toEqual({ ok: true, value: { run_id: runId, action: { type: "request", message: "下へ" } } });
   });
 
   it("busy が Retry-After 付きで返ったとき、待機する秒数を設定した busy を返す", async () => {
@@ -118,7 +138,7 @@ describe("createHttpRunApi", () => {
 
   it("レスポンスの形式が合わないとき、throw する", async () => {
     // Arrange
-    const { fetch } = fakeFetch(() => json({ run_id: "not-a-uuid", action: { type: "finish", message: "x" } }));
+    const { fetch } = fakeFetch(() => json({ run_id: "not-a-uuid", step: 1, action: finish }));
     const api = createHttpRunApi({ baseUrl: "https://api.example", fetch });
 
     // Act

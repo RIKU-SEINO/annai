@@ -12,11 +12,12 @@ export function TimelineTail({ state, controller }: TimelineTailProps) {
   switch (state.phase) {
     case "sending":
       return <TypingIndicator />;
-    case "ended":
+    case "finished":
+    case "stopped":
       return (
         <div class="annai-panel__actions">
-          <button type="button" onClick={() => void controller.reset()}>
-            {messages.startOver}
+          <button type="button" class="annai-panel__secondary" onClick={() => void controller.reset()}>
+            {messages.restart}
           </button>
         </div>
       );
@@ -37,6 +38,7 @@ export function TimelineTail({ state, controller }: TimelineTailProps) {
         </>
       );
     case "idle":
+    case "operating":
     case "showing":
       return null;
     default: {

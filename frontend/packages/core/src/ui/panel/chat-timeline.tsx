@@ -11,31 +11,41 @@ import { UserBubble } from "#/ui/panel/user-bubble.tsx";
 // ChatTimelineProps は、ChatTimeline の props を表す。
 export type ChatTimelineProps = Readonly<{ state: RunState; controller: RunController }>;
 
-// ChatTimeline は、目的と、annai が表示した操作と、利用者の回答を、古い順に並べたタイムラインを返す。
+// ChatTimeline は、目的、annai が表示した操作、利用者の回答を、古い順に並べたタイムラインを返す。
 export function ChatTimeline({ state, controller }: ChatTimelineProps) {
   const list = useRef<HTMLDivElement>(null);
   const onScroll = useAutoScroll(list, state);
+  const accepting = state.phase === "operating" || state.phase === "showing";
   return (
     <div ref={list} class="annai-chat__log" role="log" aria-label={messages.timeline} onScroll={onScroll}>
       {state.phase === "idle" ? (
         <p class="annai-chat__welcome">{messages.welcome}</p>
       ) : (
-        <>
-          {state.goal !== undefined && <UserBubble text={state.goal} />}
-          {state.timeline.map((entry, index) =>
-            entry.kind === "answer" ? (
-              <UserBubble key={index} text={entry.text} />
-            ) : (
-              <ActionEntry
-                key={index}
-                action={entry.action}
-                status={entry.status}
-                active={state.phase === "showing" && entry.status === "current"}
-                controller={controller}
-              />
-            ),
-          )}
-        </>
+        state.timeline.map((entry, index) => {
+          switch (entry.kind) {
+            case "goal":
+            case "answer":
+              return <UserBubble key={index} text={entry.text} />;
+            case "stopped":
+              return <AnnaiMessage key={index} text={messages.stopped} />;
+            case "action":
+              return (
+                <ActionEntry
+                  key={index}
+                  action={entry.action}
+                  status={entry.status}
+                  active={accepting && entry.status === "current"}
+                  operating={state.phase === "operating"}
+                  confirm={entry.confirm === true}
+                  controller={controller}
+                />
+              );
+            default: {
+              const unhandled: never = entry;
+              return unhandled;
+            }
+          }
+        })
       )}
       <TimelineTail state={state} controller={controller} />
     </div>

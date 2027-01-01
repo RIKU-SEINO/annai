@@ -29,77 +29,111 @@ function memoryStore(initial: unknown): { store: RawSessionStore; cleared: () =>
   };
 }
 
+const operate = { type: "operate", operation: { kind: "click", target: 1 }, label: "ここ", message: "押します" };
+const ask = { type: "ask", message: "どちら？", options: [{ label: "自宅" }, { label: "会社" }] };
+const finish = { type: "finish", message: "終わりました", outcome: "achieved" };
+
+// continuing は、出来事 event を送信中の Session を返す。
+function continuing(event: unknown): unknown {
+  return {
+    runId: "r1",
+    shownStep: 2,
+    step: {
+      kind: "sending",
+      request: { endpoint: "continue", key: "k2", runId: "r1", body: { base_step: 2, event, page } },
+    },
+  };
+}
+
 describe("parseSession", () => {
   it.each([
     [
-      "操作の結果を待っているとき",
-      {
-        runId: "r1",
-        step: { kind: "showing", action: { type: "click", target: 1, label: "ここ", message: "押す" }, url: page.url },
-      },
-    ],
-    [
-      "送信中のとき",
+      "開始するリクエストを送信中のとき",
       { step: { kind: "sending", request: { endpoint: "start", key: "k1", body: { goal: "住所を変えたい", page } } } },
     ],
+    ["operate を実行する前のとき", { runId: "r1", shownStep: 1, step: { kind: "operating", action: operate } }],
     [
-      "回答を送信中のとき",
+      "画面の変化を待っているとき",
+      { runId: "r1", shownStep: 1, step: { kind: "settling", event: { type: "changed" } } },
+    ],
+    ["操作を表示しているとき", { runId: "r1", shownStep: 1, step: { kind: "showing", action: ask } }],
+    [
+      "実行せずに依頼した operate を表示しているとき",
+      { runId: "r1", shownStep: 1, step: { kind: "showing", action: operate, confirm: true } },
+    ],
+    ["Run が終了したとき", { runId: "r1", shownStep: 3, step: { kind: "finished" } }],
+    ["Run を中止したとき", { runId: "r1", shownStep: 3, step: { kind: "stopped" } }],
+    [
+      "タイムラインにすべての種類のエントリがあるとき",
       {
         runId: "r1",
-        step: {
-          kind: "sending",
-          request: {
-            endpoint: "continue",
-            key: "k2",
-            runId: "r1",
-            body: { result: "done", answer: { option: 1 }, page },
-          },
-        },
-      },
-    ],
-    [
-      "Run が終了したとき",
-      { runId: "r1", step: { kind: "ended", action: { type: "finish", message: "終わりました" } } },
-    ],
-    [
-      "タイムラインがあるとき",
-      {
-        runId: "r1",
+        shownStep: 3,
         timeline: [
-          {
-            kind: "action",
-            action: { type: "ask", message: "どちら？", options: [{ label: "自宅" }, { label: "会社" }] },
-            status: "done",
-          },
+          { kind: "goal", text: "住所を変えたい" },
+          { kind: "action", action: operate, status: "done" },
+          { kind: "action", action: operate, status: "waiting", confirm: true },
+          { kind: "action", action: ask, status: "done" },
           { kind: "answer", text: "自宅" },
+          { kind: "action", action: operate, status: "skipped" },
+          { kind: "action", action: operate, status: "failed" },
+          { kind: "action", action: finish, status: "current" },
+          { kind: "stopped" },
         ],
-        step: { kind: "settling", result: "done" },
+        step: { kind: "finished" },
       },
     ],
+    ["操作の結果の出来事を送信中のとき", continuing({ type: "operated", succeeded: false })],
+    ["取り消しの出来事を送信中のとき", continuing({ type: "cancelled" })],
+    ["画面の変化の出来事を送信中のとき", continuing({ type: "changed" })],
+    ["依頼が済んだ出来事を送信中のとき", continuing({ type: "completed" })],
+    ["スキップの出来事を送信中のとき", continuing({ type: "skipped" })],
+    ["選択肢の回答を送信中のとき", continuing({ type: "answered", answer: { option: 1 } })],
+    ["自由記述の回答を送信中のとき", continuing({ type: "answered", answer: { text: "実家" } })],
+    ["新しい目的を送信中のとき", continuing({ type: "goal", goal: "解約したい" })],
   ])("%sの形式が合うとき、Sessionを返す", (_, value) => {
     // act
     const session = parseSession(value);
 
     // assert
-    expect(session).toBeDefined();
+    expect(session).toEqual(value);
   });
 
   it.each([
     ["形式がまったく違うとき", "broken"],
     ["未知の段階のとき", { step: { kind: "waiting" } }],
-    ["結果の値が未知のとき", { runId: "r1", step: { kind: "settling", result: "maybe" } }],
+    ["以前の形式の段階のとき", { runId: "r1", step: { kind: "ended", action: finish } }],
+    ["shownStep が0のとき", { runId: "r1", shownStep: 0, step: { kind: "finished" } }],
+    ["confirm が true 以外のとき", { runId: "r1", step: { kind: "showing", action: operate, confirm: false } }],
+    ["保存した操作の形式が合わないとき", { runId: "r1", step: { kind: "operating", action: { type: "operate" } } }],
+    ["未知の出来事のとき", { runId: "r1", step: { kind: "settling", event: { type: "maybe" } } }],
+    ["operated に succeeded がないとき", { runId: "r1", step: { kind: "settling", event: { type: "operated" } } }],
+    ["answered に answer がないとき", continuing({ type: "answered" })],
+    [
+      "base_step がないとき",
+      {
+        runId: "r1",
+        step: {
+          kind: "sending",
+          request: { endpoint: "continue", key: "k2", runId: "r1", body: { event: { type: "changed" }, page } },
+        },
+      },
+    ],
     [
       "タイムラインの状態が未知のとき",
       {
-        timeline: [{ kind: "action", action: { type: "finish", message: "m" }, status: "maybe" }],
-        step: { kind: "settling", result: "done" },
+        timeline: [{ kind: "action", action: finish, status: "maybe" }],
+        step: { kind: "finished" },
       },
+    ],
+    [
+      "タイムラインのエントリの種類が未知のとき",
+      { timeline: [{ kind: "note", text: "a" }], step: { kind: "finished" } },
     ],
     [
       "タイムラインが上限より長いとき",
       {
         timeline: Array.from({ length: 61 }, () => ({ kind: "answer", text: "a" })),
-        step: { kind: "settling", result: "done" },
+        step: { kind: "finished" },
       },
     ],
     [
@@ -121,6 +155,17 @@ describe("parseSession", () => {
 
     // assert
     expect(session).toBeUndefined();
+  });
+
+  it("保存した操作に知らない type があるとき、要素のインデックスのない request に変換して返す", () => {
+    // arrange
+    const value = { runId: "r1", step: { kind: "showing", action: { type: "scroll", label: "下へ", message: "m" } } };
+
+    // act
+    const session = parseSession(value);
+
+    // assert
+    expect(session?.step).toEqual({ kind: "showing", action: { type: "request", label: "下へ", message: "m" } });
   });
 
   it("保存した画面のURLにクエリがあるとき、クエリを除いて返す", () => {

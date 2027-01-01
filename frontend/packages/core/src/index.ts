@@ -2,6 +2,8 @@ import { createElement, render } from "preact";
 import { createHttpRunApi } from "#/adapter/api/http-run-api.ts";
 import { createPageReader } from "#/adapter/create-page-reader.ts";
 import { createDomActionExecutor } from "#/adapter/dom/dom-action-executor.ts";
+import { createDomIrreversibleGuard } from "#/adapter/dom/dom-irreversible-guard.ts";
+import { createDomPageWatcher } from "#/adapter/dom/dom-page-watcher.ts";
 import { ElementIndex } from "#/adapter/element-index.ts";
 import { createValidatingLayoutStore } from "#/adapter/layout/validating-layout-store.ts";
 import { createValidatingSessionStore } from "#/adapter/session/validating-session-store.ts";
@@ -53,7 +55,9 @@ export function createAnnai(options: AnnaiOptions): Annai {
   const controller = createRunController({
     pageReader: createPageReader("page-agent", { document, elements, ownRoot }),
     runApi: createHttpRunApi({ baseUrl: options.apiBaseUrl, fetch: options.fetch }),
-    executor: createDomActionExecutor({ elements, goBack: () => window.history.back() }),
+    executor: createDomActionExecutor({ elements, window }),
+    guard: createDomIrreversibleGuard({ elements }),
+    watcher: createDomPageWatcher({ elements, window }),
     sessionStore: createValidatingSessionStore(options.sessionStore),
     newId: options.newId ?? (() => window.crypto.randomUUID()),
     wait: (ms) => sleep(window, ms),

@@ -1,5 +1,5 @@
 import type { components } from "#/api-types/openapi.ts";
-import type { Answer, StepResult } from "#/model/action.ts";
+import type { RunEvent } from "#/model/action.ts";
 import type { Outcome } from "#/model/annai-error.ts";
 import type { SendablePage } from "#/model/sendable-page.ts";
 
@@ -10,7 +10,7 @@ export type RunResponse = components["schemas"]["RunResponse"];
 export type StartRunBody = Readonly<{ goal: string; page: SendablePage }>;
 
 // ContinueRunBody は、Run を継続するリクエストの本文を表す。
-export type ContinueRunBody = Readonly<{ result: StepResult; answer?: Answer; page: SendablePage }>;
+export type ContinueRunBody = Readonly<{ base_step: number; event: RunEvent; page: SendablePage }>;
 
 // RunApi は、annai API を呼ぶインターフェースを表す。
 // key は Idempotency-Key で、再送するときは同じ値を渡す。

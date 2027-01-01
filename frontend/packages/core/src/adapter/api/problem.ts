@@ -10,7 +10,6 @@ const problemPrefix = "/problems/";
 // busy は Retry-After を読むため、この表に含めず別に扱う。
 const kindByName: ReadonlyMap<string, Exclude<AnnaiError["kind"], "busy" | "network">> = new Map([
   ["run-not-found", "not-found"],
-  ["run-ended", "not-found"],
   ["run-conflict", "conflict"],
   ["request-in-progress", "conflict"],
   ["internal", "retryable"],

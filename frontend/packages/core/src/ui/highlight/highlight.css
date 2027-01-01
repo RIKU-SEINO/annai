@@ -1,4 +1,4 @@
-/* highlight.css は、ハイライトのスタイルを表す。Shadow Root の中のみで読み込む。色は theme.css の変数で参照する。 */
+/* highlight.css は、依頼の枠と annai のカーソルのスタイルを表す。Shadow Root の中のみで読み込む。色は theme.css の変数で参照する。 */
 .annai-highlight {
   position: fixed;
   inset: 0;
@@ -12,20 +12,30 @@
   box-sizing: border-box;
   border: 3px solid var(--annai-accent-ring);
   border-radius: 6px;
-  box-shadow:
-    0 0 0 3px var(--annai-surface),
-    0 0 0 100vmax rgb(0 0 0 / 25%);
+  box-shadow: 0 0 0 3px var(--annai-surface);
 }
 
-.annai-highlight__label {
+/* annai-cursor の移動の時間は、run-controller.ts の cursorMoveMs と一致させる。 */
+.annai-cursor {
   position: fixed;
-  max-width: 15em;
-  padding: 0.25em 0.5em;
+  z-index: 2147483646;
+  display: flex;
+  align-items: flex-start;
+  gap: 2px;
+  pointer-events: none;
+  transition:
+    left 600ms ease-in-out,
+    top 600ms ease-in-out;
+  font-size: medium;
+}
+
+.annai-cursor__label {
+  margin-top: 14px;
+  padding: 0.125em 0.5em;
   border-radius: 0.375em;
   background: var(--annai-accent);
   color: var(--annai-on-accent);
   font:
-    700 0.875em / 1.4 system-ui,
+    700 0.75em / 1.4 system-ui,
     sans-serif;
-  overflow-wrap: anywhere;
 }

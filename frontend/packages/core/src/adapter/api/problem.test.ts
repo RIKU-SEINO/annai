@@ -5,7 +5,6 @@ import type { AnnaiError } from "#/model/annai-error.ts";
 describe("toAnnaiError", () => {
   it.each<[string, AnnaiError["kind"]]>([
     ["/problems/run-not-found", "not-found"],
-    ["/problems/run-ended", "not-found"],
     ["/problems/run-conflict", "conflict"],
     ["/problems/request-in-progress", "conflict"],
     ["/problems/internal", "retryable"],
