@@ -26,35 +26,36 @@ const (
 	FailureKeyMissing Failure = iota
 	// FailureKeyInvalid は、キーが UUID の形でないことを表す。
 	FailureKeyInvalid
-	// FailureBodyInvalid は、本文が読めないことを表す。
+	// FailureBodyInvalid は、本文を読み込めないことを表す。
 	FailureBodyInvalid
 	// FailureBodyTooLarge は、本文が http.MaxBytesReader の上限を超えたことを表す。
 	FailureBodyTooLarge
-	// FailureInProgress は、同じキーの処理がまだ終わっていないことを表す。
+	// FailureInProgress は、同じキーの処理がまだ完了していないことを表す。
 	FailureInProgress
 	// FailureMismatch は、同じキーで本文が違うことを表す。
 	FailureMismatch
-	// FailureInternal は、保存先の誤りで、処理を始められないことを表す。
+	// FailureInternal は、保存先のエラーで、処理を開始できないことを表す。
 	FailureInternal
 )
 
 // Options は、Middleware の設定を表す。
 type Options struct {
-	// Now は、今の時刻を返す。
+	// Now は、現在時刻を返す。
 	Now func() time.Time
-	// LockTTL は、ロックの期限を表す。
+	// LockTTL は、ロックの有効期限を表す。
 	LockTTL time.Duration
-	// ResponseTTL は、保存した返答を消すまでの時間を表す。
+	// ResponseTTL は、保存した返答を削除するまでの時間を表す。
 	ResponseTTL time.Duration
-	// WriteError は、Failure を返答として書き出す。省けない。
+	// WriteError は、Failure を返答として書き込む。
+	// 省略できない。
 	WriteError func(w http.ResponseWriter, r *http.Request, f Failure)
 }
 
-// settleTimeout は、ロックを片付けるのにかけてよい時間の上限を表す。
+// settleTimeout は、ロックの後処理（Complete か Release）のタイムアウトを表す。
 const settleTimeout = 5 * time.Second
 
-// Middleware は、POST のリクエストに Idempotency-Key ヘッダーを求め、再送には保存した返答を返すミドルウェアを生成する。
-// 本文はすべてメモリに読むため、呼び出し側が http.MaxBytesReader で上限を付けておく。
+// Middleware は、POST のリクエストに Idempotency-Key ヘッダーを必須にし、再送には保存した返答を返すミドルウェアを生成する。
+// 本文をすべてメモリに読み込むため、呼び出し側が http.MaxBytesReader で上限を設定する。
 func Middleware(store Store, opts Options) func(http.Handler) http.Handler {
 	opts = withDefaults(opts)
 	writeError := opts.WriteError
@@ -97,8 +98,8 @@ func Middleware(store Store, opts Options) func(http.Handler) http.Handler {
 	}
 }
 
-// withDefaults は、Now を補った opts を返す。
-// 組み立ての誤りに起動時に気づけるよう、足りない設定では panic する。
+// withDefaults は、Now の既定値を設定した opts を返す。
+// 構築の誤りを起動時に検出するため、必須の設定がないときは panic する。
 func withDefaults(opts Options) Options {
 	if opts.WriteError == nil {
 		panic("idempotency: WriteError is required")
@@ -138,14 +139,14 @@ func readBody(r *http.Request) ([]byte, Failure, bool) {
 	return body, 0, true
 }
 
-// replay は、保存した返答 resp を書き出す。
+// replay は、保存した返答 resp を書き込む。
 func replay(w http.ResponseWriter, resp Response) {
 	w.Header().Set("Content-Type", resp.ContentType)
 	w.WriteHeader(resp.Status)
 	_, _ = w.Write(resp.Body)
 }
 
-// process は、next にリクエストを処理させ、結果に合わせてロックを片付ける。
+// process は、next にリクエストを処理させ、結果に応じてロックの後処理をする。
 func process(w http.ResponseWriter, r *http.Request, next http.Handler, store Store, opts Options, key, token string) {
 	rec := &recorder{ResponseWriter: w, status: http.StatusOK}
 	defer func() {
@@ -171,7 +172,7 @@ func complete(ctx context.Context, store Store, key, token string, resp Response
 	logSettleError(ctx, "idempotency complete failed", err)
 }
 
-// release は、ロックを外す。
+// release は、ロックを解放する。
 func release(ctx context.Context, store Store, key, token string) {
 	settleCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), settleTimeout)
 	defer cancel()
@@ -179,7 +180,7 @@ func release(ctx context.Context, store Store, key, token string) {
 	logSettleError(ctx, "idempotency release failed", err)
 }
 
-// logSettleError は、ロックを片付けるときの誤り err をログに出す。
+// logSettleError は、ロックの後処理のエラー err をログに出力する。
 func logSettleError(ctx context.Context, msg string, err error) {
 	switch {
 	case err == nil:
@@ -191,13 +192,13 @@ func logSettleError(ctx context.Context, msg string, err error) {
 }
 
 // isUUID は、s が UUID のハイフン付きの形かを返す。
-// uuid.Parse は波かっこや urn: の付いた形も受け付けるため、長さも比べる。
+// uuid.Parse は波括弧や urn: の付いた形式も受け付けるため、長さも比較する。
 func isUUID(s string) bool {
 	u, err := uuid.Parse(s)
 	return err == nil && len(s) == len(u.String())
 }
 
-// scopedKey は、クライアントのキー key を、範囲で分けた保存先のキーに変える。
+// scopedKey は、クライアントのキー key を、スコープで分けた保存先のキーに変換する。
 func scopedKey(r *http.Request, key string) string {
 	sum := sha256.Sum256([]byte(r.Method + " " + r.URL.Path + "\n" + key))
 	return hex.EncodeToString(sum[:])
@@ -209,8 +210,8 @@ func requestHash(body []byte) string {
 	return hex.EncodeToString(sum[:])
 }
 
-// recorder は、返答のステータスと Content-Type と本文を覚える http.ResponseWriter を表す。
-// 後から変えたステータスやヘッダーは送られないため、最初に書き出したものだけを覚える。
+// recorder は、返答のステータスと Content-Type と本文を保持する http.ResponseWriter を表す。
+// 後から変更したステータスやヘッダーは送信されないため、最初に書き込んだものだけを保持する。
 type recorder struct {
 	http.ResponseWriter
 	status      int
@@ -219,7 +220,7 @@ type recorder struct {
 	wroteHeader bool
 }
 
-// WriteHeader は、最初のステータスと Content-Type を覚えてから書き出す。
+// WriteHeader は、最初のステータスと Content-Type を保持してから書き込む。
 func (r *recorder) WriteHeader(status int) {
 	if !r.wroteHeader {
 		r.status = status
@@ -229,7 +230,7 @@ func (r *recorder) WriteHeader(status int) {
 	r.ResponseWriter.WriteHeader(status)
 }
 
-// Write は、本文を覚えてから書き出す。
+// Write は、本文を保持してから書き込む。
 func (r *recorder) Write(b []byte) (int, error) {
 	if !r.wroteHeader {
 		r.WriteHeader(http.StatusOK)

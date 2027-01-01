@@ -1,4 +1,4 @@
-// Package apitest_test は、API を外から呼び、features/ のシナリオどおりに動くかを確かめる。
+// Package apitest_test は、API を HTTP で呼び出し、features/ のシナリオどおりに動作するかを検証する。
 package apitest_test
 
 import (
@@ -17,7 +17,7 @@ func TestFeatures(t *testing.T) {
 	// arrange
 	endpoint := os.Getenv("DYNAMODB_ENDPOINT")
 	if endpoint == "" {
-		t.Skip("DYNAMODB_ENDPOINT がないので飛ばす（bin/dev の中で動かす）")
+		t.Skip("DYNAMODB_ENDPOINT がないため、スキップする（bin/dev の中で実行する）")
 	}
 	ctx := context.Background()
 	client, err := ddb.NewClient(ctx, endpoint)

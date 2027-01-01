@@ -10,7 +10,7 @@ import (
 )
 
 // AnswerSchema は、LLM の返答の JSON Schema を表す。
-// schemas/ は api/ から生成してコピーしたものなので、手で直さない。
+// schemas/ は api/ から生成してコピーしたファイルのため、手で編集しない。
 //
 //go:embed schemas/NavigatorAnswer.json
 var AnswerSchema []byte
@@ -29,13 +29,13 @@ type navigatorAnswer struct {
 	Note string `json:"note"`
 }
 
-// ParsedAnswer は、読み取った LLM の返答を表す。
+// ParsedAnswer は、パースした LLM の返答を表す。
 type ParsedAnswer struct {
 	Action run.Action
 	Note   string
 }
 
-// ParseAnswer は、LLM の返答の文 text から ParsedAnswer を生成する。
+// ParseAnswer は、LLM の返答のテキスト text から ParsedAnswer を生成する。
 func ParseAnswer(text string) (ParsedAnswer, error) {
 	var a navigatorAnswer
 	if err := json.Unmarshal([]byte(text), &a); err != nil {

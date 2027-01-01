@@ -44,7 +44,7 @@ func TestParseAnswer(t *testing.T) {
 		}
 	})
 
-	t.Run("requestで番号がないとき、番号のないActionを返す", func(t *testing.T) {
+	t.Run("requestで要素のインデックスがないとき、targetのないActionを返す", func(t *testing.T) {
 		// arrange
 		text := `{"type":"request","target":null,"value":null,"label":null,"message":"届いた確認コードを入れてください","options":[],"note":""}`
 
@@ -86,7 +86,7 @@ func TestParseAnswer(t *testing.T) {
 		}
 	})
 
-	t.Run("知らない種類のとき、ルールに合わない返答として扱う", func(t *testing.T) {
+	t.Run("未知の種類のとき、ルールに合わない返答として扱う", func(t *testing.T) {
 		// arrange
 		text := `{"type":"explain","target":null,"value":null,"label":null,"message":"説明","options":[]}`
 
@@ -101,7 +101,7 @@ func TestParseAnswer(t *testing.T) {
 	})
 }
 
-// generatedSchemaDir は、api/ で TypeSpec から生成したスキーマの置き場所を表す。
+// generatedSchemaDir は、api/ で TypeSpec から生成したスキーマのディレクトリを表す。
 const generatedSchemaDir = "../../../../api/generated/schemas"
 
 // loadGeneratedSchema は、生成したスキーマ name を、copy-schemas.mjs と同じく $schema と $id を除き、$ref を中身に置き換えて返す。

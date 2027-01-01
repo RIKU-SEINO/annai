@@ -23,38 +23,38 @@ func TestNewAction(t *testing.T) {
 		spec run.ActionSpec
 		want error
 	}{
-		{"clickに番号があるとき、Actionを作れる", run.ActionSpec{Type: run.Click, Target: &target, Label: "「住所の変更」を開く", Message: "説明"}, nil},
-		{"inputに番号と内容があるとき、Actionを作れる", run.ActionSpec{Type: run.Input, Target: &target, Value: "山田", Label: "名前を入れる", Message: "説明"}, nil},
-		{"requestに番号があるとき、Actionを作れる", run.ActionSpec{Type: run.Request, Target: &target, Message: "予約番号を入れてください"}, nil},
-		{"requestに番号がないとき、Actionを作れる", run.ActionSpec{Type: run.Request, Message: "届いた確認コードを入れてください"}, nil},
+		{"clickに要素のインデックスがあるとき、Actionを生成する", run.ActionSpec{Type: run.Click, Target: &target, Label: "「住所の変更」を開く", Message: "説明"}, nil},
+		{"inputに要素のインデックスと入力する内容があるとき、Actionを生成する", run.ActionSpec{Type: run.Input, Target: &target, Value: "山田", Label: "名前を入れる", Message: "説明"}, nil},
+		{"requestに要素のインデックスがあるとき、Actionを生成する", run.ActionSpec{Type: run.Request, Target: &target, Message: "予約番号を入れてください"}, nil},
+		{"requestに要素のインデックスがないとき、Actionを生成する", run.ActionSpec{Type: run.Request, Message: "届いた確認コードを入れてください"}, nil},
 		{"requestに入力する内容があるとき、ErrInvalidActionを返す", run.ActionSpec{Type: run.Request, Target: &target, Value: "山田", Message: "説明"}, run.ErrInvalidAction},
-		{"requestに短い文言があるとき、Actionを作れる", run.ActionSpec{Type: run.Request, Target: &target, Label: "住所を入力して変更する", Message: "説明"}, nil},
+		{"requestに操作の短い文言があるとき、Actionを生成する", run.ActionSpec{Type: run.Request, Target: &target, Label: "住所を入力して変更する", Message: "説明"}, nil},
 		{"requestに選択肢があるとき、ErrInvalidActionを返す", run.ActionSpec{Type: run.Request, Message: "説明", Options: options(run.MinOptions)}, run.ErrInvalidAction},
-		{"requestの番号が負のとき、ErrInvalidActionを返す", run.ActionSpec{Type: run.Request, Target: new(-1), Message: "説明"}, run.ErrInvalidAction},
+		{"requestの要素のインデックスが負のとき、ErrInvalidActionを返す", run.ActionSpec{Type: run.Request, Target: new(-1), Message: "説明"}, run.ErrInvalidAction},
 		{"askに選択肢がないとき、ErrInvalidActionを返す", run.ActionSpec{Type: run.Ask, Message: "どちらですか"}, run.ErrInvalidAction},
 		{"askの選択肢が下限の数より少ないとき、ErrInvalidActionを返す", run.ActionSpec{Type: run.Ask, Message: "どちらですか", Options: options(run.MinOptions - 1)}, run.ErrInvalidAction},
-		{"askに下限の数の選択肢があるとき、Actionを作れる", run.ActionSpec{Type: run.Ask, Message: "どちらですか", Options: options(run.MinOptions)}, nil},
-		{"askに上限の数の選択肢があるとき、Actionを作れる", run.ActionSpec{Type: run.Ask, Message: "どちらですか", Options: options(run.MaxOptions)}, nil},
+		{"askに下限の数の選択肢があるとき、Actionを生成する", run.ActionSpec{Type: run.Ask, Message: "どちらですか", Options: options(run.MinOptions)}, nil},
+		{"askに上限の数の選択肢があるとき、Actionを生成する", run.ActionSpec{Type: run.Ask, Message: "どちらですか", Options: options(run.MaxOptions)}, nil},
 		{"askの選択肢が上限の数を超えるとき、ErrInvalidActionを返す", run.ActionSpec{Type: run.Ask, Message: "どちらですか", Options: options(run.MaxOptions + 1)}, run.ErrInvalidAction},
 		{"askの選択肢の文言が空のとき、ErrInvalidActionを返す", run.ActionSpec{Type: run.Ask, Message: "どちらですか", Options: []run.Option{{Label: "A"}, {Label: " "}}}, run.ErrInvalidAction},
 		{"askの選択肢の文言が上限の文字数を超えるとき、ErrInvalidActionを返す", run.ActionSpec{Type: run.Ask, Message: "どちらですか", Options: []run.Option{{Label: "A"}, {Label: strings.Repeat("あ", run.MaxOptionLabelLength+1)}}}, run.ErrInvalidAction},
 		{"askの選択肢の説明が上限の文字数を超えるとき、ErrInvalidActionを返す", run.ActionSpec{Type: run.Ask, Message: "どちらですか", Options: []run.Option{{Label: "A"}, {Label: "B", Description: strings.Repeat("あ", run.MaxOptionDescriptionLength+1)}}}, run.ErrInvalidAction},
 		{"finishに選択肢があるとき、ErrInvalidActionを返す", run.ActionSpec{Type: run.Finish, Message: "説明", Options: options(1)}, run.ErrInvalidAction},
-		{"askに番号があるとき、ErrInvalidActionを返す", run.ActionSpec{Type: run.Ask, Target: &target, Message: "説明", Options: options(run.MinOptions)}, run.ErrInvalidAction},
-		{"finishに番号があるとき、ErrInvalidActionを返す", run.ActionSpec{Type: run.Finish, Target: &target, Message: "説明"}, run.ErrInvalidAction},
-		{"unableに番号があるとき、ErrInvalidActionを返す", run.ActionSpec{Type: run.Unable, Target: &target, Message: "説明"}, run.ErrInvalidAction},
-		{"unableに番号がないとき、Actionを作れる", run.ActionSpec{Type: run.Unable, Message: "電話でだけ受け付けています"}, nil},
-		{"clickに番号がないとき、ErrInvalidActionを返す", run.ActionSpec{Type: run.Click, Message: "説明"}, run.ErrInvalidAction},
-		{"backに番号があるとき、ErrInvalidActionを返す", run.ActionSpec{Type: run.Back, Target: &target, Message: "説明"}, run.ErrInvalidAction},
-		{"askに押す場所の文言があるとき、ErrInvalidActionを返す", run.ActionSpec{Type: run.Ask, Label: "ここ", Message: "説明", Options: options(run.MinOptions)}, run.ErrInvalidAction},
+		{"askに要素のインデックスがあるとき、ErrInvalidActionを返す", run.ActionSpec{Type: run.Ask, Target: &target, Message: "説明", Options: options(run.MinOptions)}, run.ErrInvalidAction},
+		{"finishに要素のインデックスがあるとき、ErrInvalidActionを返す", run.ActionSpec{Type: run.Finish, Target: &target, Message: "説明"}, run.ErrInvalidAction},
+		{"unableに要素のインデックスがあるとき、ErrInvalidActionを返す", run.ActionSpec{Type: run.Unable, Target: &target, Message: "説明"}, run.ErrInvalidAction},
+		{"unableに要素のインデックスがないとき、Actionを生成する", run.ActionSpec{Type: run.Unable, Message: "電話でだけ受け付けています"}, nil},
+		{"clickに要素のインデックスがないとき、ErrInvalidActionを返す", run.ActionSpec{Type: run.Click, Message: "説明"}, run.ErrInvalidAction},
+		{"backに要素のインデックスがあるとき、ErrInvalidActionを返す", run.ActionSpec{Type: run.Back, Target: &target, Message: "説明"}, run.ErrInvalidAction},
+		{"askに操作の短い文言があるとき、ErrInvalidActionを返す", run.ActionSpec{Type: run.Ask, Label: "ここ", Message: "説明", Options: options(run.MinOptions)}, run.ErrInvalidAction},
 		{"clickに入力する内容があるとき、ErrInvalidActionを返す", run.ActionSpec{Type: run.Click, Target: &target, Value: "山田", Message: "説明"}, run.ErrInvalidAction},
 		{"説明が空白だけのとき、ErrInvalidActionを返す", run.ActionSpec{Type: run.Finish, Message: " "}, run.ErrInvalidAction},
-		{"番号が負のとき、ErrInvalidActionを返す", run.ActionSpec{Type: run.Click, Target: new(-1), Message: "説明"}, run.ErrInvalidAction},
-		{"説明が上限の文字数のとき、Actionを作れる", run.ActionSpec{Type: run.Finish, Message: strings.Repeat("あ", run.MaxMessageLength)}, nil},
+		{"要素のインデックスが負のとき、ErrInvalidActionを返す", run.ActionSpec{Type: run.Click, Target: new(-1), Message: "説明"}, run.ErrInvalidAction},
+		{"説明が上限の文字数のとき、Actionを生成する", run.ActionSpec{Type: run.Finish, Message: strings.Repeat("あ", run.MaxMessageLength)}, nil},
 		{"説明が上限の文字数を超えるとき、ErrInvalidActionを返す", run.ActionSpec{Type: run.Finish, Message: strings.Repeat("あ", run.MaxMessageLength+1)}, run.ErrInvalidAction},
 		{"文言が上限の文字数を超えるとき、ErrInvalidActionを返す", run.ActionSpec{Type: run.Click, Target: &target, Label: strings.Repeat("あ", run.MaxLabelLength+1), Message: "説明"}, run.ErrInvalidAction},
 		{"入力する内容が上限の文字数を超えるとき、ErrInvalidActionを返す", run.ActionSpec{Type: run.Input, Target: &target, Value: strings.Repeat("あ", run.MaxValueLength+1), Message: "説明"}, run.ErrInvalidAction},
-		{"知らない種類のとき、ErrInvalidActionを返す", run.ActionSpec{Type: run.ActionType("scroll"), Message: "説明"}, run.ErrInvalidAction},
+		{"未知の種類のとき、ErrInvalidActionを返す", run.ActionSpec{Type: run.ActionType("scroll"), Message: "説明"}, run.ErrInvalidAction},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -76,13 +76,13 @@ func TestActionType_Ends(t *testing.T) {
 		typ  run.ActionType
 		want bool
 	}{
-		{"clickのとき、終わらない", run.Click, false},
-		{"inputのとき、終わらない", run.Input, false},
-		{"backのとき、終わらない", run.Back, false},
-		{"requestのとき、終わらない", run.Request, false},
-		{"askのとき、終わらない", run.Ask, false},
-		{"finishのとき、終わる", run.Finish, true},
-		{"unableのとき、終わる", run.Unable, true},
+		{"clickのとき、Runを終了しない", run.Click, false},
+		{"inputのとき、Runを終了しない", run.Input, false},
+		{"backのとき、Runを終了しない", run.Back, false},
+		{"requestのとき、Runを終了しない", run.Request, false},
+		{"askのとき、Runを終了しない", run.Ask, false},
+		{"finishのとき、Runを終了する", run.Finish, true},
+		{"unableのとき、Runを終了する", run.Unable, true},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -98,7 +98,7 @@ func TestActionType_Ends(t *testing.T) {
 }
 
 func TestNewAction_Options(t *testing.T) {
-	t.Run("作った後に元の選択肢を変えたとき、Actionの選択肢は変わらない", func(t *testing.T) {
+	t.Run("生成した後に元の選択肢を変更したとき、Actionの選択肢は変わらない", func(t *testing.T) {
 		// arrange
 		options := []run.Option{{Label: "契約者の住所"}, {Label: "請求書の送付先"}}
 		a, err := run.NewAction(run.ActionSpec{Type: run.Ask, Message: "どちらですか", Options: options})
@@ -117,7 +117,7 @@ func TestNewAction_Options(t *testing.T) {
 }
 
 func TestNewAction_Target(t *testing.T) {
-	t.Run("作った後に元の変数を変えたとき、Actionの番号は変わらない", func(t *testing.T) {
+	t.Run("生成した後に元の変数を変更したとき、Actionの要素のインデックスは変わらない", func(t *testing.T) {
 		// arrange
 		target := 3
 		a, err := run.NewAction(run.ActionSpec{Type: run.Click, Target: &target, Message: "説明"})

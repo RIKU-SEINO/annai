@@ -69,42 +69,42 @@ func (e StepResult) Valid() bool {
 	}
 }
 
-// Action 次の1操作
+// Action 次の1つの操作
 type Action struct {
-	// Label 操作を表す短い文言。押す場所の横とパネルに出す。click と input では入り、request では入ることがある
+	// Label 操作を表す短い文言。ハイライトした要素の横とパネルに表示する。click と input では含み、request では含むことがある
 	Label *string `json:"label,omitempty"`
 
-	// Message パネルの中に出す説明。request では頼むこと、ask では質問
+	// Message パネルに表示する説明。request では依頼の内容を、ask では質問を書く
 	Message string `json:"message"`
 
-	// Options 質問の選択肢。ask のときだけ、2〜4つ入る
+	// Options 質問の選択肢。ask のときだけ、2〜4つ含む
 	Options *[]Option `json:"options,omitempty"`
 
-	// Target 操作する要素の番号。click と input では必ず入り、request では示せる要素があるときだけ入る
+	// Target 操作する要素のインデックス。click と input では必須で、request ではハイライトできる要素があるときだけ含む
 	Target *int32 `json:"target,omitempty"`
 
-	// Type 次の操作の種類。finish と unable で Run が終わる
+	// Type 次の操作の種類。finish と unable で Run が終了する
 	Type ActionType `json:"type"`
 
-	// Value 入力する内容。input のときだけ入る
+	// Value 入力する内容。input のときだけ含む
 	Value *string `json:"value,omitempty"`
 }
 
-// ActionType 次の操作の種類。finish と unable で Run が終わる
+// ActionType 次の操作の種類。finish と unable で Run が終了する
 type ActionType string
 
-// Answer ask への利用者の答え。option と text のどちらか1つだけを入れる
+// Answer ask への利用者の回答。option と text のどちらか1つだけを含める
 type Answer struct {
 	// Option 選んだ選択肢の番号（0 から）
 	Option *int32 `json:"option,omitempty"`
 
-	// Text 自由に書いた答え
+	// Text 自由記述の回答
 	Text *string `json:"text,omitempty"`
 }
 
 // ContinueRunRequest defines model for ContinueRunRequest.
 type ContinueRunRequest struct {
-	// Answer 前の操作が ask のときだけ入れられる
+	// Answer 前の操作が ask のときだけ含められる
 	Answer *Answer `json:"answer,omitempty"`
 
 	// Page 画面。入力欄の値は含まない
@@ -116,17 +116,17 @@ type ContinueRunRequest struct {
 
 // Option 質問の選択肢
 type Option struct {
-	// Description 選択肢の補足。ないときは入らない
+	// Description 選択肢の補足。補足がないときは含まない
 	Description *string `json:"description,omitempty"`
 	Label       string  `json:"label"`
 }
 
 // Page 画面。入力欄の値は含まない
 type Page struct {
-	// Content 読み取った画面の構造。上限を超えると 413 を返す
+	// Content 取得した画面の構造。上限を超えると 413 を返す
 	Content string `json:"content"`
 
-	// Format 読み取り方とそのバージョン（例：page-agent/1）
+	// Format 取得形式とそのバージョン（例：page-agent/1）
 	Format string `json:"format"`
 	Title  string `json:"title"`
 
@@ -144,7 +144,7 @@ type ProblemDetails struct {
 
 // RunResponse defines model for RunResponse.
 type RunResponse struct {
-	// Action 次の1操作
+	// Action 次の1つの操作
 	Action Action             `json:"action"`
 	RunId  openapi_types.UUID `json:"run_id"`
 }

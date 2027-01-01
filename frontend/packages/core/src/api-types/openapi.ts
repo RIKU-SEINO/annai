@@ -42,48 +42,48 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
-        /** @description 次の1操作 */
+        /** @description 次の1つの操作 */
         Action: {
             type: components["schemas"]["ActionType"];
             /**
              * Format: int32
-             * @description 操作する要素の番号。click と input では必ず入り、request では示せる要素があるときだけ入る
+             * @description 操作する要素のインデックス。click と input では必須で、request ではハイライトできる要素があるときだけ含む
              */
             target?: number;
-            /** @description 入力する内容。input のときだけ入る */
+            /** @description 入力する内容。input のときだけ含む */
             value?: string;
-            /** @description 操作を表す短い文言。押す場所の横とパネルに出す。click と input では入り、request では入ることがある */
+            /** @description 操作を表す短い文言。ハイライトした要素の横とパネルに表示する。click と input では含み、request では含むことがある */
             label?: string;
-            /** @description パネルの中に出す説明。request では頼むこと、ask では質問 */
+            /** @description パネルに表示する説明。request では依頼の内容を、ask では質問を書く */
             message: string;
-            /** @description 質問の選択肢。ask のときだけ、2〜4つ入る */
+            /** @description 質問の選択肢。ask のときだけ、2〜4つ含む */
             options?: components["schemas"]["Option"][];
         };
         /**
-         * @description 次の操作の種類。finish と unable で Run が終わる
+         * @description 次の操作の種類。finish と unable で Run が終了する
          * @enum {string}
          */
         ActionType: "click" | "input" | "back" | "request" | "ask" | "finish" | "unable";
-        /** @description ask への利用者の答え。option と text のどちらか1つだけを入れる */
+        /** @description ask への利用者の回答。option と text のどちらか1つだけを含める */
         Answer: {
             /**
              * Format: int32
              * @description 選んだ選択肢の番号（0 から）
              */
             option?: number;
-            /** @description 自由に書いた答え */
+            /** @description 自由記述の回答 */
             text?: string;
         };
         ContinueRunRequest: {
             result: components["schemas"]["StepResult"];
-            /** @description 前の操作が ask のときだけ入れられる */
+            /** @description 前の操作が ask のときだけ含められる */
             answer?: components["schemas"]["Answer"];
             page: components["schemas"]["Page"];
         };
         /** @description 質問の選択肢 */
         Option: {
             label: string;
-            /** @description 選択肢の補足。ないときは入らない */
+            /** @description 選択肢の補足。補足がないときは含まない */
             description?: string;
         };
         /** @description 画面。入力欄の値は含まない */
@@ -91,9 +91,9 @@ export interface components {
             /** @description オリジンとパス。クエリとフラグメントは含まない */
             url: string;
             title: string;
-            /** @description 読み取り方とそのバージョン（例：page-agent/1） */
+            /** @description 取得形式とそのバージョン（例：page-agent/1） */
             format: string;
-            /** @description 読み取った画面の構造。上限を超えると 413 を返す */
+            /** @description 取得した画面の構造。上限を超えると 413 を返す */
             content: string;
         };
         /** @description RFC 9457 の本文 */

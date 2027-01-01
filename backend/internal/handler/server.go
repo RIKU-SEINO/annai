@@ -12,9 +12,9 @@ import (
 	"github.com/RIKU-SEINO/annai/backend/internal/logctx"
 )
 
-// RunUsecase は、handler が呼ぶ処理を表す。
+// RunUsecase は、handler が呼び出すユースケースを表す。
 type RunUsecase interface {
-	// StartRun は、Run を始め、run_id と最初の操作を返す。
+	// StartRun は、Run を開始し、run_id と最初の操作を返す。
 	StartRun(ctx context.Context, goal string, page run.Page) (run.ID, run.Action, error)
 	// ContinueRun は、Run を続け、次の操作を返す。
 	ContinueRun(ctx context.Context, id run.ID, result run.StepResult, answer run.Answer, page run.Page) (run.Action, error)
@@ -108,7 +108,7 @@ func toDomainAnswer(a *oapi.Answer) (run.Answer, error) {
 func fromAction(a run.Action) oapi.Action {
 	out := oapi.Action{Type: oapi.ActionType(a.Type()), Message: a.Message()}
 	if t, ok := a.Target(); ok {
-		v := int32(t) //nolint:gosec // run.NewAction が番号を32ビットの範囲に限っている
+		v := int32(t) //nolint:gosec // run.NewAction が要素のインデックスを32ビットの範囲に制限している
 		out.Target = &v
 	}
 	if a.Value() != "" {

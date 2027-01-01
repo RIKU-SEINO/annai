@@ -8,7 +8,7 @@ import (
 )
 
 func TestRecoverPanic(t *testing.T) {
-	t.Run("書き出した後にpanicしたとき、500を書き足さない", func(t *testing.T) {
+	t.Run("書き込んだ後にpanicしたとき、500を追加で書き込まない", func(t *testing.T) {
 		// arrange
 		h := recoverPanic(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 			w.WriteHeader(http.StatusOK)
@@ -26,7 +26,7 @@ func TestRecoverPanic(t *testing.T) {
 		}
 	})
 
-	t.Run("http.ErrAbortHandlerでpanicしたとき、投げ直す", func(t *testing.T) {
+	t.Run("http.ErrAbortHandlerでpanicしたとき、再度panicする", func(t *testing.T) {
 		// arrange
 		h := recoverPanic(http.HandlerFunc(func(http.ResponseWriter, *http.Request) {
 			panic(http.ErrAbortHandler)

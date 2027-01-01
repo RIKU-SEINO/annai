@@ -25,7 +25,7 @@ type record struct {
 	expiresAt   time.Time
 }
 
-// memoryStore は、Store の約束どおりに動く、テスト用の保存先を表す。
+// memoryStore は、Store のインターフェースの契約どおりに動作する、テスト用の保存先を表す。
 type memoryStore struct {
 	mu          sync.Mutex
 	records     map[string]record
@@ -59,7 +59,7 @@ func (s *memoryStore) Begin(_ context.Context, key, hash string, lock idempotenc
 	}
 }
 
-// Complete は、本物と同じく token のロックだけを返答に置き換える。
+// Complete は、本番の実装と同じく、token のロックだけを返答に置き換える。
 func (s *memoryStore) Complete(_ context.Context, key, token string, resp idempotency.Response, expiresAt time.Time) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -75,7 +75,7 @@ func (s *memoryStore) Complete(_ context.Context, key, token string, resp idempo
 	return nil
 }
 
-// Release は、本物と同じく token のロックだけを外す。
+// Release は、本番の実装と同じく、token のロックだけを解放する。
 func (s *memoryStore) Release(_ context.Context, key, token string) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -90,7 +90,7 @@ func (s *memoryStore) Release(_ context.Context, key, token string) error {
 	return nil
 }
 
-// copyResponse は、本文を別の領域に写した resp を返す。
+// copyResponse は、本文をコピーした resp を返す。
 func copyResponse(resp idempotency.Response) idempotency.Response {
 	resp.Body = bytes.Clone(resp.Body)
 	return resp
@@ -107,7 +107,7 @@ const key1 = "7b9e2c1a-4f3d-4e8a-9c2b-1d5e6f7a8b9c"
 
 var start = time.Date(2026, 12, 31, 12, 0, 0, 0, time.UTC)
 
-// failureStatus は、テストで Failure ごとに書き出すステータスを表す。
+// failureStatus は、テストで Failure ごとに書き込むステータスを表す。
 var failureStatus = map[idempotency.Failure]int{
 	idempotency.FailureKeyMissing:   http.StatusBadRequest,
 	idempotency.FailureKeyInvalid:   http.StatusBadRequest,
@@ -187,8 +187,8 @@ func TestMiddleware_Failure(t *testing.T) {
 		body string
 		want idempotency.Failure
 	}{
-		{"キーがないとき、FailureKeyMissingを書いて処理しない", "", `{}`, idempotency.FailureKeyMissing},
-		{"キーがUUIDの形でないとき、FailureKeyInvalidを書いて処理しない", "k1", `{}`, idempotency.FailureKeyInvalid},
+		{"キーがないとき、FailureKeyMissingを書き込み、処理しない", "", `{}`, idempotency.FailureKeyMissing},
+		{"キーがUUIDの形でないとき、FailureKeyInvalidを書き込み、処理しない", "k1", `{}`, idempotency.FailureKeyInvalid},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -207,7 +207,7 @@ func TestMiddleware_Failure(t *testing.T) {
 }
 
 func TestMiddleware_bodyTooLarge(t *testing.T) {
-	t.Run("本文がMaxBytesReaderの上限を超えるとき、FailureBodyTooLargeを書き、ロックを残さず処理しない", func(t *testing.T) {
+	t.Run("本文がMaxBytesReaderの上限を超えるとき、FailureBodyTooLargeを書き込み、ロックを残さず処理しない", func(t *testing.T) {
 		// arrange
 		e := newEnv()
 		req := httptest.NewRequest(http.MethodPost, "/runs", strings.NewReader(`{"a":"bcdef"}`))
@@ -229,7 +229,7 @@ func TestMiddleware_bodyTooLarge(t *testing.T) {
 }
 
 func TestMiddleware(t *testing.T) {
-	t.Run("初めてのキーのとき、本文を読める形で処理に渡す", func(t *testing.T) {
+	t.Run("初めてのキーのとき、本文を読み込める状態で処理に渡す", func(t *testing.T) {
 		// arrange
 		e := newEnv()
 
@@ -255,7 +255,7 @@ func TestMiddleware(t *testing.T) {
 		}
 	})
 
-	t.Run("同じキーで処理が終わっているとき、保存した返答を返して処理しない", func(t *testing.T) {
+	t.Run("同じキーの処理が完了しているとき、保存した返答を返して処理しない", func(t *testing.T) {
 		// arrange
 		e := newEnv()
 		first := e.post(key1, `{"a":1}`)
@@ -272,7 +272,7 @@ func TestMiddleware(t *testing.T) {
 		}
 	})
 
-	t.Run("同じキーで本文が違うとき、FailureMismatchを書く", func(t *testing.T) {
+	t.Run("同じキーで本文が違うとき、FailureMismatchを書き込む", func(t *testing.T) {
 		// arrange
 		e := newEnv()
 		e.post(key1, `{"a":1}`)
@@ -300,7 +300,7 @@ func TestMiddleware(t *testing.T) {
 		}
 	})
 
-	t.Run("同じキーが処理中のとき、FailureInProgressを書く", func(t *testing.T) {
+	t.Run("同じキーが処理中のとき、FailureInProgressを書き込む", func(t *testing.T) {
 		// arrange
 		e := newEnv()
 		var second *httptest.ResponseRecorder
@@ -315,7 +315,7 @@ func TestMiddleware(t *testing.T) {
 		}
 	})
 
-	t.Run("ロックの期限が過ぎたとき、もう一度処理する", func(t *testing.T) {
+	t.Run("ロックの有効期限が過ぎたとき、再度処理する", func(t *testing.T) {
 		// arrange
 		e := newEnv()
 		var second *httptest.ResponseRecorder
@@ -333,7 +333,7 @@ func TestMiddleware(t *testing.T) {
 		}
 	})
 
-	t.Run("ロックの期限が過ぎた後に前のリクエストが終わったとき、後のリクエストの返答を残す", func(t *testing.T) {
+	t.Run("ロックの有効期限が過ぎた後に前のリクエストが完了したとき、後のリクエストの返答を保持する", func(t *testing.T) {
 		// arrange
 		e := newEnv()
 		e.during = func() {
@@ -351,7 +351,7 @@ func TestMiddleware(t *testing.T) {
 		}
 	})
 
-	t.Run("ロックの期限が過ぎた後に前のリクエストが失敗したとき、後のリクエストの返答を消さない", func(t *testing.T) {
+	t.Run("ロックの有効期限が過ぎた後に前のリクエストが失敗したとき、後のリクエストの返答を削除しない", func(t *testing.T) {
 		// arrange
 		e := newEnv()
 		e.during = func() {
@@ -371,7 +371,7 @@ func TestMiddleware(t *testing.T) {
 		}
 	})
 
-	t.Run("処理が失敗したとき、保存せず、送り直せばもう一度処理する", func(t *testing.T) {
+	t.Run("処理が失敗したとき、保存せず、再送されたら再度処理する", func(t *testing.T) {
 		// arrange
 		e := newEnv()
 		e.status = http.StatusBadGateway
@@ -387,7 +387,7 @@ func TestMiddleware(t *testing.T) {
 		}
 	})
 
-	t.Run("処理がpanicしたとき、ロックを外してからpanicを投げ直す", func(t *testing.T) {
+	t.Run("処理がpanicしたとき、ロックを解放してから再度panicする", func(t *testing.T) {
 		// arrange
 		e := newEnv()
 		e.panics = true
@@ -404,7 +404,7 @@ func TestMiddleware(t *testing.T) {
 		}
 	})
 
-	t.Run("保存した返答の期限が過ぎたとき、もう一度処理する", func(t *testing.T) {
+	t.Run("保存した返答の有効期限が過ぎたとき、再度処理する", func(t *testing.T) {
 		// arrange
 		e := newEnv()
 		e.post(key1, `{"a":1}`)
@@ -419,7 +419,7 @@ func TestMiddleware(t *testing.T) {
 		}
 	})
 
-	t.Run("保存先から状態を読めないとき、FailureInternalを書いて処理しない", func(t *testing.T) {
+	t.Run("保存先から状態を読み込めないとき、FailureInternalを書き込み、処理しない", func(t *testing.T) {
 		// arrange
 		e := newEnv()
 		e.store.beginErr = errors.New("down")
@@ -447,7 +447,7 @@ func TestMiddleware(t *testing.T) {
 		}
 	})
 
-	t.Run("ロックを外すのに失敗したとき、返答は変えない", func(t *testing.T) {
+	t.Run("ロックの解放に失敗したとき、返答は変えない", func(t *testing.T) {
 		// arrange
 		e := newEnv()
 		e.status = http.StatusBadGateway
@@ -462,7 +462,7 @@ func TestMiddleware(t *testing.T) {
 		}
 	})
 
-	t.Run("書き出した後にステータスとContent-Typeを変えたとき、最初に送った返答を保存する", func(t *testing.T) {
+	t.Run("書き込んだ後にステータスとContent-Typeを変更したとき、最初に送信した返答を保存する", func(t *testing.T) {
 		// arrange
 		e := newEnv()
 		e.after = func(w http.ResponseWriter) {
@@ -481,7 +481,7 @@ func TestMiddleware(t *testing.T) {
 		}
 	})
 
-	t.Run("クライアントへの書き出しに失敗したとき、返答を保存して、再送に同じ返答を返す", func(t *testing.T) {
+	t.Run("クライアントへの書き込みに失敗したとき、返答を保存して、再送に同じ返答を返す", func(t *testing.T) {
 		// arrange
 		e := newEnv()
 		req := httptest.NewRequest(http.MethodPost, "/runs", strings.NewReader(`{"a":1}`))
@@ -498,7 +498,7 @@ func TestMiddleware(t *testing.T) {
 	})
 }
 
-// brokenWriter は、本文の書き出しが必ず失敗する http.ResponseWriter を表す。
+// brokenWriter は、本文の書き込みが必ず失敗する http.ResponseWriter を表す。
 type brokenWriter struct {
 	header http.Header
 }
@@ -535,7 +535,7 @@ func TestMiddleware_Options(t *testing.T) {
 		})
 	}
 
-	t.Run("Nowがないとき、今の時刻でロックを取って処理する", func(t *testing.T) {
+	t.Run("Nowがないとき、現在時刻でロックを取得して処理する", func(t *testing.T) {
 		// arrange
 		calls := 0
 		next := http.HandlerFunc(func(http.ResponseWriter, *http.Request) { calls++ })

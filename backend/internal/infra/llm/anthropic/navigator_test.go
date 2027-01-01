@@ -67,7 +67,7 @@ type apiMessage struct {
 	Usage       apiUsage        `json:"usage"`
 }
 
-// apiRequest は、テストで確かめる、Claude API へのリクエストの項目を表す。
+// apiRequest は、テストで検証する、Claude API へのリクエストの項目を表す。
 type apiRequest struct {
 	Model    string    `json:"model"`
 	System   []apiText `json:"system"`
@@ -205,7 +205,7 @@ func TestNavigator_Decide(t *testing.T) {
 				t.Fatalf("decision = %+v, err = %v", d, err)
 			}
 		}},
-		{"フォールバックで別のモデルが答えたとき、答えたモデルを記録する", []reply{{model: "claude-opus-5-6", stopReason: "end_turn", text: clickAnswer}}, func(t *testing.T, d run.Decision, err error) {
+		{"フォールバックで別のモデルが回答したとき、回答したモデルを記録する", []reply{{model: "claude-opus-5-6", stopReason: "end_turn", text: clickAnswer}}, func(t *testing.T, d run.Decision, err error) {
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -213,7 +213,7 @@ func TestNavigator_Decide(t *testing.T) {
 				t.Fatalf("model = %q", d.Model)
 			}
 		}},
-		{"フォールバックしたとき、断ったモデルの分も含めて、内訳のトークン数を足す", []reply{{model: "claude-opus-5-6", stopReason: "end_turn", text: clickAnswer, iterations: []apiIteration{
+		{"フォールバックしたとき、拒否したモデルの分も含めて、内訳のトークン数を合算する", []reply{{model: "claude-opus-5-6", stopReason: "end_turn", text: clickAnswer, iterations: []apiIteration{
 			{Type: "message", Model: testModel, InputTokens: 300, OutputTokens: 0},
 			{Type: "fallback_message", Model: "claude-opus-5-6", InputTokens: 100, OutputTokens: 20},
 		}}}, func(t *testing.T, d run.Decision, err error) {
@@ -221,7 +221,7 @@ func TestNavigator_Decide(t *testing.T) {
 				t.Fatalf("decision = %+v, err = %v", d, err)
 			}
 		}},
-		{"スキーマに合わずに止まったとき、1回だけリトライし、トークン数を足す", []reply{{stopReason: "schema_enforcement_failed"}, {stopReason: "end_turn", text: clickAnswer}}, func(t *testing.T, d run.Decision, err error) {
+		{"スキーマに合わずに停止したとき、1回だけリトライし、トークン数を合算する", []reply{{stopReason: "schema_enforcement_failed"}, {stopReason: "end_turn", text: clickAnswer}}, func(t *testing.T, d run.Decision, err error) {
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -229,72 +229,72 @@ func TestNavigator_Decide(t *testing.T) {
 				t.Fatalf("tokens = %d %d", d.InputTokens, d.OutputTokens)
 			}
 		}},
-		{"2回続けてスキーマに合わないとき、使ったトークン数を持つAnswerErrorを返す", []reply{{stopReason: "schema_enforcement_failed"}, {stopReason: "schema_enforcement_failed"}}, func(t *testing.T, _ run.Decision, err error) {
+		{"2回続けてスキーマに合わないとき、使用したトークン数を保持するAnswerErrorを返す", []reply{{stopReason: "schema_enforcement_failed"}, {stopReason: "schema_enforcement_failed"}}, func(t *testing.T, _ run.Decision, err error) {
 			answerErr, ok := errors.AsType[*llm.AnswerError](err)
 			if !ok || answerErr.Reason != llm.AnswerSchemaMismatch || answerErr.Usage.OutputTokens != 40 || !errors.Is(err, run.ErrInvalidAction) {
 				t.Fatalf("err = %v", err)
 			}
 		}},
-		{"断られたとき、止まった理由と分類とトークン数を持つAnswerErrorを返す", []reply{{stopReason: "refusal", refusalCategory: "cyber"}}, func(t *testing.T, _ run.Decision, err error) {
+		{"拒否されたとき、停止の理由と分類とトークン数を保持するAnswerErrorを返す", []reply{{stopReason: "refusal", refusalCategory: "cyber"}}, func(t *testing.T, _ run.Decision, err error) {
 			answerErr, ok := errors.AsType[*llm.AnswerError](err)
 			if !ok || answerErr.Reason != llm.AnswerStopped || answerErr.StopReason != "refusal" || answerErr.RefusalCategory != "cyber" || answerErr.Usage.InputTokens != 100 || !errors.Is(err, run.ErrInvalidAction) {
 				t.Fatalf("err = %v", err)
 			}
 		}},
-		{"トークン数の上限で止まったとき、AnswerStoppedを返す", []reply{{stopReason: "max_tokens", text: `{"type":`}}, func(t *testing.T, _ run.Decision, err error) {
+		{"トークン数の上限で停止したとき、AnswerStoppedを返す", []reply{{stopReason: "max_tokens", text: `{"type":`}}, func(t *testing.T, _ run.Decision, err error) {
 			answerErr, ok := errors.AsType[*llm.AnswerError](err)
 			if !ok || answerErr.Reason != llm.AnswerStopped || answerErr.StopReason != "max_tokens" {
 				t.Fatalf("err = %v", err)
 			}
 		}},
-		{"文脈の上限で止まったとき、ErrTooLargeにつないだAnswerContextExceededを返す", []reply{{stopReason: "model_context_window_exceeded"}}, func(t *testing.T, _ run.Decision, err error) {
+		{"コンテキストウィンドウの上限で停止したとき、ErrTooLargeをラップしたAnswerContextExceededを返す", []reply{{stopReason: "model_context_window_exceeded"}}, func(t *testing.T, _ run.Decision, err error) {
 			answerErr, ok := errors.AsType[*llm.AnswerError](err)
 			if !ok || answerErr.Reason != llm.AnswerContextExceeded || !errors.Is(err, run.ErrTooLarge) {
 				t.Fatalf("err = %v", err)
 			}
 		}},
-		{"返答がJSONとして読めないとき、AnswerUnreadableを返す", []reply{{stopReason: "end_turn", text: "次は契約情報です"}}, func(t *testing.T, _ run.Decision, err error) {
+		{"返答をJSONとしてパースできないとき、AnswerUnreadableを返す", []reply{{stopReason: "end_turn", text: "次は契約情報です"}}, func(t *testing.T, _ run.Decision, err error) {
 			answerErr, ok := errors.AsType[*llm.AnswerError](err)
 			if !ok || answerErr.Reason != llm.AnswerUnreadable || !errors.Is(err, run.ErrInvalidAction) {
 				t.Fatalf("err = %v", err)
 			}
 		}},
-		{"返答がルールに合わないとき、domainの誤りにつないだAnswerBreaksRuleを返す", []reply{{stopReason: "end_turn", text: `{"type":"click","target":null,"value":null,"label":null,"message":"x"}`}}, func(t *testing.T, _ run.Decision, err error) {
+		{"返答がルールに合わないとき、domainのエラーをラップしたAnswerBreaksRuleを返す", []reply{{stopReason: "end_turn", text: `{"type":"click","target":null,"value":null,"label":null,"message":"x"}`}}, func(t *testing.T, _ run.Decision, err error) {
 			answerErr, ok := errors.AsType[*llm.AnswerError](err)
 			if !ok || answerErr.Reason != llm.AnswerBreaksRule || !errors.Is(err, run.ErrInvalidAction) {
 				t.Fatalf("err = %v", err)
 			}
 		}},
-		{"キーが誤っているとき、ステータスと種類とリクエストのIDを持ち、ErrNavigatorUnavailableにつないだAPIErrorを返す", []reply{{status: http.StatusUnauthorized}}, func(t *testing.T, _ run.Decision, err error) {
+		{"キーが不正なとき、ステータスと種類とリクエストのIDを保持し、ErrNavigatorUnavailableをラップしたAPIErrorを返す", []reply{{status: http.StatusUnauthorized}}, func(t *testing.T, _ run.Decision, err error) {
 			apiErr, ok := errors.AsType[*llm.APIError](err)
 			if !ok || apiErr.StatusCode != http.StatusUnauthorized || apiErr.Type != "authentication_error" || apiErr.RequestID != "req_1" || !errors.Is(err, run.ErrNavigatorUnavailable) {
 				t.Fatalf("err = %v", err)
 			}
 		}},
-		{"リクエストが大きすぎると断られたとき、ErrTooLargeにつないだAPIErrorを返す", []reply{{status: http.StatusRequestEntityTooLarge}}, func(t *testing.T, _ run.Decision, err error) {
+		{"リクエストが大きすぎて拒否されたとき、ErrTooLargeをラップしたAPIErrorを返す", []reply{{status: http.StatusRequestEntityTooLarge}}, func(t *testing.T, _ run.Decision, err error) {
 			apiErr, ok := errors.AsType[*llm.APIError](err)
 			if !ok || apiErr.StatusCode != http.StatusRequestEntityTooLarge || !errors.Is(err, run.ErrTooLarge) {
 				t.Fatalf("err = %v", err)
 			}
 		}},
-		{"入力が長すぎると断られたとき、ErrTooLargeにつないだAPIErrorを返す", []reply{{status: http.StatusBadRequest, errorType: "invalid_request_error", errorMessage: "prompt is too long: 210000 tokens > 200000 maximum"}}, func(t *testing.T, _ run.Decision, err error) {
+		{"入力が長すぎて拒否されたとき、ErrTooLargeをラップしたAPIErrorを返す", []reply{{status: http.StatusBadRequest, errorType: "invalid_request_error", errorMessage: "prompt is too long: 210000 tokens > 200000 maximum"}}, func(t *testing.T, _ run.Decision, err error) {
 			apiErr, ok := errors.AsType[*llm.APIError](err)
 			if !ok || apiErr.StatusCode != http.StatusBadRequest || !errors.Is(err, run.ErrTooLarge) {
 				t.Fatalf("err = %v", err)
 			}
 		}},
-		{"ほかの理由でリクエストが誤っているとき、ErrNavigatorUnavailableにつないだAPIErrorを返す", []reply{{status: http.StatusBadRequest, errorType: "invalid_request_error", errorMessage: "model: unknown model"}}, func(t *testing.T, _ run.Decision, err error) {
+		{"別の理由でリクエストが不正なとき、ErrNavigatorUnavailableをラップしたAPIErrorを返す", []reply{{status: http.StatusBadRequest, errorType: "invalid_request_error", errorMessage: "model: unknown model"}}, func(t *testing.T, _ run.Decision, err error) {
 			if !errors.Is(err, run.ErrNavigatorUnavailable) {
 				t.Fatalf("err = %v", err)
 			}
 		}},
-		{"サーバーの誤りのとき、既定の待つ時間を持つBusyErrorを返す", []reply{{status: http.StatusInternalServerError}}, func(t *testing.T, _ run.Decision, err error) {
+		{"サーバーエラーのとき、既定の待ち時間を保持するBusyErrorを返す", []reply{{status: http.StatusInternalServerError}}, func(t *testing.T, _ run.Decision, err error) {
 			busy, ok := errors.AsType[*run.BusyError](err)
 			if !ok || busy.RetryAfter != defaultRetryAfter {
 				t.Fatalf("err = %v", err)
 			}
 		}},
-		{"リトライの後にAPIが断ったとき、それまでのトークン数を持つAPIErrorを返す", []reply{{stopReason: "schema_enforcement_failed"}, {status: statusOverloaded}}, func(t *testing.T, _ run.Decision, err error) {
+		{"リトライの後にAPIがエラーを返したとき、それまでのトークン数を保持するAPIErrorを返す", []reply{{stopReason: "schema_enforcement_failed"}, {status: statusOverloaded}}, func(t *testing.T, _ run.Decision, err error) {
 			apiErr, ok := errors.AsType[*llm.APIError](err)
 			if !ok || apiErr.Usage.InputTokens != 100 {
 				t.Fatalf("err = %v", err)
@@ -324,9 +324,9 @@ func TestNavigator_Decide_待つ時間(t *testing.T) {
 		want    time.Duration
 	}{
 		{"Retry-Afterが秒数のとき、その秒数を返す", map[string]string{"Retry-After": "12"}, 12 * time.Second},
-		{"retry-after-msがあるとき、Retry-Afterより先に使う", map[string]string{"Retry-After-Ms": "1500", "Retry-After": "12"}, 1500 * time.Millisecond},
+		{"retry-after-msがあるとき、Retry-Afterより優先して使う", map[string]string{"Retry-After-Ms": "1500", "Retry-After": "12"}, 1500 * time.Millisecond},
 		{"Retry-Afterが長すぎるとき、上限を返す", map[string]string{"Retry-After": "3600"}, maxRetryAfter},
-		{"Retry-Afterが読めないとき、既定の時間を返す", map[string]string{"Retry-After": "soon"}, defaultRetryAfter},
+		{"Retry-Afterをパースできないとき、既定の時間を返す", map[string]string{"Retry-After": "soon"}, defaultRetryAfter},
 		{"Retry-Afterがないとき、既定の時間を返す", nil, defaultRetryAfter},
 	}
 	for _, tt := range tests {
@@ -362,7 +362,7 @@ func TestNavigator_Decide_待つ時間(t *testing.T) {
 		}
 	})
 
-	t.Run("時間内に返答がないとき、BusyErrorを返す", func(t *testing.T) {
+	t.Run("タイムアウトまでに返答がないとき、BusyErrorを返す", func(t *testing.T) {
 		// arrange
 		api := &fakeAPI{replies: []reply{{delay: time.Second, stopReason: "end_turn", text: clickAnswer}}}
 		n := newTestNavigator(t, api, 50*time.Millisecond)
@@ -378,7 +378,7 @@ func TestNavigator_Decide_待つ時間(t *testing.T) {
 }
 
 func TestNavigator_Decide_時間の上限(t *testing.T) {
-	t.Run("リトライを含めた全体が時間を超えたとき、BusyErrorを返す", func(t *testing.T) {
+	t.Run("リトライを含めた全体がタイムアウトを超えたとき、BusyErrorを返す", func(t *testing.T) {
 		// arrange
 		api := &fakeAPI{replies: []reply{{delay: 60 * time.Millisecond, stopReason: "schema_enforcement_failed"}, {delay: 60 * time.Millisecond, stopReason: "end_turn", text: clickAnswer}}}
 		n := newTestNavigator(t, api, 100*time.Millisecond)
@@ -392,7 +392,7 @@ func TestNavigator_Decide_時間の上限(t *testing.T) {
 		}
 	})
 
-	t.Run("APIにつながらないとき、既定の待つ時間を持つBusyErrorを返す", func(t *testing.T) {
+	t.Run("APIに接続できないとき、既定の待ち時間を保持するBusyErrorを返す", func(t *testing.T) {
 		// arrange
 		srv := httptest.NewServer(http.NotFoundHandler())
 		srv.Close()
@@ -419,8 +419,8 @@ func TestNavigator_Decide_ログ(t *testing.T) {
 		replies []reply
 		want    string
 	}{
-		{"スキーマに合わずにリトライしたとき、llm retriedを出す", []reply{{stopReason: "schema_enforcement_failed"}, {stopReason: "end_turn", text: clickAnswer}}, "msg=\"llm retried\""},
-		{"フォールバックしたモデルが答えたとき、llm fell backを出す", []reply{{model: "claude-opus-5-6", stopReason: "end_turn", text: clickAnswer}}, "msg=\"llm fell back\""},
+		{"スキーマに合わずにリトライしたとき、llm retriedを出力する", []reply{{stopReason: "schema_enforcement_failed"}, {stopReason: "end_turn", text: clickAnswer}}, "msg=\"llm retried\""},
+		{"フォールバックしたモデルが回答したとき、llm fell backを出力する", []reply{{model: "claude-opus-5-6", stopReason: "end_turn", text: clickAnswer}}, "msg=\"llm fell back\""},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -443,7 +443,7 @@ func TestNavigator_Decide_ログ(t *testing.T) {
 }
 
 func TestNavigator_Decide_リクエスト(t *testing.T) {
-	t.Run("プロンプト、フォールバック、effort、返答の形を付け、入力をタグで囲んで送る", func(t *testing.T) {
+	t.Run("プロンプト、フォールバック、effort、返答のスキーマを設定し、入力をタグで囲んで送信する", func(t *testing.T) {
 		// arrange
 		api := &fakeAPI{replies: []reply{{stopReason: "end_turn", text: clickAnswer}}}
 		n := newTestNavigator(t, api, time.Second)
@@ -489,7 +489,7 @@ func TestNewNavigator(t *testing.T) {
 		{"キーがないとき、api_keyのConfigErrorを返す", func(c *Config) { c.APIKey = "" }, "api_key"},
 		{"モデルがないとき、modelのConfigErrorを返す", func(c *Config) { c.Model = "" }, "model"},
 		{"時間が0のとき、timeoutのConfigErrorを返す", func(c *Config) { c.Timeout = 0 }, "timeout"},
-		{"知らないeffortのとき、effortのConfigErrorを返す", func(c *Config) { c.Effort = "ultra" }, "effort"},
+		{"未知のeffortのとき、effortのConfigErrorを返す", func(c *Config) { c.Effort = "ultra" }, "effort"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -509,15 +509,15 @@ func TestNewNavigator(t *testing.T) {
 	}
 }
 
-// supportedSchemaKeywords は、構造化出力のスキーマで使ってよい語を表す。
-// API が受け付けても確かめない minLength と maxLength は、効くと誤解しないよう入れない。
+// supportedSchemaKeywords は、構造化出力のスキーマで使用できるキーワードを表す。
+// API が受け付けても検証しない minLength と maxLength は、有効だと誤解しないよう含めない。
 var supportedSchemaKeywords = map[string]bool{
 	"type": true, "properties": true, "items": true, "required": true, "additionalProperties": true,
 	"anyOf": true, "const": true, "enum": true, "description": true, "title": true, "default": true,
 	"format": true, "pattern": true, "minItems": true,
 }
 
-// schemaProblems は、スキーマ raw の中で、構造化出力が受け付けないところを返す。
+// schemaProblems は、スキーマ raw の中で、構造化出力が受け付けない箇所を返す。
 func schemaProblems(raw json.RawMessage, path string) []string {
 	var obj map[string]json.RawMessage
 	if err := json.Unmarshal(raw, &obj); err != nil {
@@ -530,7 +530,7 @@ func schemaProblems(raw json.RawMessage, path string) []string {
 	for k, child := range obj {
 		switch {
 		case !supportedSchemaKeywords[k]:
-			problems = append(problems, path+": 受け付けない語 "+k)
+			problems = append(problems, path+": 受け付けないキーワード "+k)
 		case k == "minItems" && string(child) != "0" && string(child) != "1":
 			problems = append(problems, path+": minItems が 0 か 1 でない")
 		case k == "properties":
@@ -559,11 +559,11 @@ func TestSchemaProblems(t *testing.T) {
 		schema string
 		want   int
 	}{
-		{"使ってよい語だけのとき、問題はない", `{"type":"object","properties":{"a":{"type":"array","minItems":1,"items":{"type":"string"}}},"required":["a"],"additionalProperties":false}`, 0},
-		{"項目の名前が語と同じでも、問題にしない", `{"type":"object","properties":{"not":{"type":"string"}},"additionalProperties":false}`, 0},
+		{"使用できるキーワードだけのとき、問題を返さない", `{"type":"object","properties":{"a":{"type":"array","minItems":1,"items":{"type":"string"}}},"required":["a"],"additionalProperties":false}`, 0},
+		{"プロパティの名前がキーワードと同じでも、問題にしない", `{"type":"object","properties":{"not":{"type":"string"}},"additionalProperties":false}`, 0},
 		{"notがあるとき、問題にする", `{"not":{"type":"string"}}`, 1},
-		{"x-で始まる語があるとき、問題にする", `{"type":"string","x-order":1}`, 1},
-		{"入れ子にmultipleOfがあるとき、問題にする", `{"type":"object","properties":{"a":{"type":"integer","multipleOf":2}},"additionalProperties":false}`, 1},
+		{"x-で始まるキーワードがあるとき、問題にする", `{"type":"string","x-order":1}`, 1},
+		{"ネストしたスキーマにmultipleOfがあるとき、問題にする", `{"type":"object","properties":{"a":{"type":"integer","multipleOf":2}},"additionalProperties":false}`, 1},
 		{"minItemsが2のとき、問題にする", `{"type":"array","minItems":2}`, 1},
 		{"additionalPropertiesがないとき、問題にする", `{"type":"object","properties":{}}`, 1},
 	}

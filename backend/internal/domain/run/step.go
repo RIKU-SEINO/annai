@@ -5,13 +5,13 @@ import (
 	"unicode/utf8"
 )
 
-// maxTargetTextLength は、手順に残す、押した要素の文言の長さ（文字数）の上限を表す。
+// maxTargetTextLength は、ステップに保持する、操作した要素の文言の文字数の上限を表す。
 const maxTargetTextLength = 100
 
 // MaxNoteLength は、Decision.Note の文字数の上限を表す。
 const MaxNoteLength = 200
 
-// Step は、1つの画面と、そこで決めた操作と、その結果を表す。
+// Step は、1つの画面と、その画面で判断した操作と、その結果を表す。
 type Step struct {
 	url        string
 	title      string
@@ -27,16 +27,16 @@ type StoredStep struct {
 	URL    string
 	Title  string
 	Format string
-	// TargetText は、押した要素の文言を表す。
+	// TargetText は、操作した要素の文言を表す。
 	TargetText string
 	Decision   Decision
 	// Result は、操作の結果を表す。
 	Result StepResult
-	// Answer は、ask への答えを表す。
+	// Answer は、ask への回答を表す。
 	Answer Answer
 }
 
-// newStep は、画面 page で決めた操作 decision から、結果がまだ届いていない Step を生成する。
+// newStep は、画面 page で判断した操作 decision から、結果をまだ受信していない Step を生成する。
 func newStep(page Page, decision Decision) (Step, error) {
 	targetText := ""
 	if t, ok := decision.Action.Target(); ok {
@@ -81,34 +81,34 @@ func RestoreStep(s StoredStep) (Step, error) {
 	return Step{url: stepURL, title: s.Title, format: s.Format, targetText: s.TargetText, decision: s.Decision, result: s.Result, answer: s.Answer}, nil
 }
 
-// URL は、手順の画面の URL を返す。
+// URL は、ステップの画面の URL を返す。
 func (s Step) URL() string { return s.url }
 
-// Title は、手順の画面の題を返す。
+// Title は、ステップの画面のタイトルを返す。
 func (s Step) Title() string { return s.title }
 
-// Format は、手順の画面の読み取り方を返す。
+// Format は、ステップの画面の取得形式を返す。
 func (s Step) Format() string { return s.format }
 
-// TargetText は、押した要素の文言を返す。
+// TargetText は、操作した要素の文言を返す。
 func (s Step) TargetText() string { return s.targetText }
 
-// Decision は、手順で決めた操作と記録を返す。
+// Decision は、ステップで判断した操作と記録を返す。
 func (s Step) Decision() Decision { return s.decision }
 
 // Result は、操作の結果を返す。
 func (s Step) Result() StepResult { return s.result }
 
-// Answer は、ask への答えを返す。
+// Answer は、ask への回答を返す。
 func (s Step) Answer() Answer { return s.answer }
 
-// withResult は、結果を r、答えを answer にした Step を返す。
+// withResult は、結果を r、回答を answer にした Step を返す。
 func (s Step) withResult(r StepResult, answer Answer) Step {
 	s.result, s.answer = r, answer
 	return s
 }
 
-// historyItem は、手順を HistoryItem にしたものを返す。
+// historyItem は、ステップを HistoryItem に変換して返す。
 func (s Step) historyItem() HistoryItem {
 	a := s.decision.Action
 	item := HistoryItem{Title: s.title, ActionType: a.Type(), TargetText: s.targetText, Value: a.Value(), Result: s.result, Note: s.decision.Note}
@@ -122,7 +122,7 @@ func (s Step) historyItem() HistoryItem {
 	return item
 }
 
-// truncate は、s を先頭から limit 文字までにしたものを返す。
+// truncate は、s を先頭から limit 文字までに切り詰めて返す。
 func truncate(s string, limit int) string {
 	r := []rune(s)
 	if len(r) <= limit {
@@ -131,15 +131,15 @@ func truncate(s string, limit int) string {
 	return string(r[:limit])
 }
 
-// StepResult は、前の操作をした後どうなったかを表す。
+// StepResult は、前の操作を実行した結果を表す。
 type StepResult string
 
 const (
-	// Done は、操作を終えたことを表す。
+	// Done は、操作を完了したことを表す。
 	Done StepResult = "done"
-	// Skipped は、示した操作がされなかったことを表す。
+	// Skipped は、提示した操作を利用者が実行しなかったことを表す。
 	Skipped StepResult = "skipped"
-	// Failed は、代行した操作が効かなかったことを表す。
+	// Failed は、代行した操作が失敗したことを表す。
 	Failed StepResult = "failed"
 )
 

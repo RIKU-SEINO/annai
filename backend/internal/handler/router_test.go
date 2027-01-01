@@ -18,12 +18,12 @@ import (
 
 type fakeUsecase struct {
 	action run.Action
-	// result と answer は、ContinueRun が受け取った結果と答えを表す。
+	// result と answer は、ContinueRun が受け取った結果と回答を表す。
 	result run.StepResult
 	answer run.Answer
 	err    error
 	panics bool
-	// waits が true なら、context が終わるまで待ってから、その誤りを返す。
+	// waits が true なら、context が終了するまで待ってから、そのエラーを返す。
 	waits bool
 }
 
@@ -43,7 +43,7 @@ func (f *fakeUsecase) ContinueRun(_ context.Context, _ run.ID, result run.StepRe
 	return f.action, f.err
 }
 
-// passStore は、どのリクエストも初めてとして扱い、呼ばれた回数と保存した返答を覚える idempotency.Store を表す。
+// passStore は、どのリクエストも初めてとして扱い、呼ばれた回数と保存した返答を保持する idempotency.Store を表す。
 type passStore struct {
 	mu        sync.Mutex
 	outcome   idempotency.Outcome
@@ -109,7 +109,7 @@ func problemType(t *testing.T, rec *httptest.ResponseRecorder) string {
 }
 
 func TestRouter_requestTimeout(t *testing.T) {
-	t.Run("全体の上限を超えたとき、503のbusyと既定のRetry-Afterを返す", func(t *testing.T) {
+	t.Run("リクエスト全体のタイムアウトを超えたとき、503のbusyと既定のRetry-Afterを返す", func(t *testing.T) {
 		// arrange
 		h := handler.NewRouter(handler.NewServer(&fakeUsecase{waits: true}), &passStore{}, handler.RouterOptions{
 			Idempotency:    idempotency.Options{Now: time.Now, LockTTL: time.Minute, ResponseTTL: time.Hour},
@@ -146,7 +146,7 @@ func clickAction(t *testing.T) run.Action {
 }
 
 func TestRouter_StartRun(t *testing.T) {
-	t.Run("操作が決まったとき、200でrun_idと操作を返し、ない項目は省く", func(t *testing.T) {
+	t.Run("操作を判断したとき、200でrun_idと操作を返し、値のないフィールドを省略する", func(t *testing.T) {
 		// arrange
 		h := newRouter(t, &fakeUsecase{action: clickAction(t)})
 
@@ -175,7 +175,7 @@ func TestRouter_StartRun(t *testing.T) {
 			t.Fatalf("メモが返答に含まれている: %s", rec.Body)
 		}
 		if got.Action.Value != nil {
-			t.Fatalf("ない項目が省かれていない: %s", rec.Body)
+			t.Fatalf("値のないフィールドが省略されていない: %s", rec.Body)
 		}
 	})
 
@@ -187,14 +187,14 @@ func TestRouter_StartRun(t *testing.T) {
 		wantStatus int
 		wantType   string
 	}{
-		{"対応していない読み取り方のとき、400を返す", strings.Replace(validBody, "page-agent/1", "page-agent/9", 1), nil, 400, "/problems/invalid-request"},
+		{"対応していない取得形式のとき、400を返す", strings.Replace(validBody, "page-agent/1", "page-agent/9", 1), nil, 400, "/problems/invalid-request"},
 		{"本文がJSONでないとき、400を返す", "{", nil, 400, "/problems/invalid-request"},
 		{"画面の内容が大きすぎるとき、413を返す", validBody, run.ErrTooLarge, 413, "/problems/page-too-large"},
 		{"本文が上限を超えるとき、413を返す", strings.Replace(validBody, "契約情報", strings.Repeat("あ", 1<<20), 1), nil, 413, "/problems/request-too-large"},
-		{"番号が画面にないとき、502を返す", validBody, run.ErrTargetNotOnPage, 502, "/problems/invalid-answer"},
+		{"要素のインデックスが画面にないとき、502を返す", validBody, run.ErrTargetNotOnPage, 502, "/problems/invalid-answer"},
 		{"LLMの操作がルールに合わないとき、502を返す", validBody, run.ErrInvalidAction, 502, "/problems/invalid-answer"},
 		{"同じRunが同時に更新されたとき、409を返す", validBody, run.ErrConflict, 409, "/problems/run-conflict"},
-		{"手順の上限を超えたとき、429を返す", validBody, run.ErrLimitExceeded, 429, "/problems/limit-exceeded"},
+		{"ステップの上限を超えたとき、429を返す", validBody, run.ErrLimitExceeded, 429, "/problems/limit-exceeded"},
 		{"LLMが使えないとき、503を返す", validBody, run.ErrNavigatorUnavailable, 503, "/problems/unavailable"},
 		{"想定していないエラーのとき、500を返し内部の詳細を返さない", validBody, errors.New("boom"), 500, "/problems/internal"},
 	}
@@ -264,10 +264,10 @@ func TestRouter_ContinueRun(t *testing.T) {
 		retryAfter time.Duration
 		want       string
 	}{
-		{"LLMが混んでいるとき、503とRetry-Afterを返す", 10 * time.Second, "10"},
-		{"待つ時間に端数があるとき、秒に切り上げる", 1200 * time.Millisecond, "2"},
-		{"待つ時間が1秒より短いとき、1秒にする", time.Millisecond, "1"},
-		{"待つ時間がわからないとき、既定の秒数にする", 0, "5"},
+		{"LLMが過負荷のとき、503とRetry-Afterを返す", 10 * time.Second, "10"},
+		{"待ち時間に端数があるとき、秒に切り上げる", 1200 * time.Millisecond, "2"},
+		{"待ち時間が1秒より短いとき、1秒にする", time.Millisecond, "1"},
+		{"待ち時間が不明なとき、既定の秒数にする", 0, "5"},
 	}
 	for _, tt := range retryTests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -284,7 +284,7 @@ func TestRouter_ContinueRun(t *testing.T) {
 		})
 	}
 
-	t.Run("終わったRunを続けようとしたとき、409のrun-endedを返す", func(t *testing.T) {
+	t.Run("終了したRunを続けようとしたとき、409のrun-endedを返す", func(t *testing.T) {
 		// arrange
 		h := newRouter(t, &fakeUsecase{err: run.ErrRunEnded})
 
@@ -302,12 +302,12 @@ func TestRouter_ContinueRun(t *testing.T) {
 		answer string
 		want   func(t *testing.T, a run.Answer)
 	}{
-		{"選択肢の番号で答えたとき、その番号を渡す", `{"option":1}`, func(t *testing.T, a run.Answer) {
+		{"選択肢の番号で回答したとき、その番号を渡す", `{"option":1}`, func(t *testing.T, a run.Answer) {
 			if i, ok := a.Option(); !ok || i != 1 {
 				t.Fatalf("answer = %+v", a)
 			}
 		}},
-		{"自由に書いて答えたとき、その文を渡す", `{"text":"両方"}`, func(t *testing.T, a run.Answer) {
+		{"自由記述で回答したとき、その文を渡す", `{"text":"両方"}`, func(t *testing.T, a run.Answer) {
 			if a.Text() != "両方" {
 				t.Fatalf("answer = %+v", a)
 			}
@@ -334,10 +334,10 @@ func TestRouter_ContinueRun(t *testing.T) {
 		name   string
 		answer string
 	}{
-		{"選択肢の番号と文の両方があるとき、400を返す", `{"option":0,"text":"両方"}`},
+		{"選択肢の番号と自由記述の文の両方があるとき、400を返す", `{"option":0,"text":"両方"}`},
 		{"どちらもないとき、400を返す", `{}`},
 		{"選択肢の番号が負のとき、400を返す", `{"option":-1}`},
-		{"文が空白だけのとき、400を返す", `{"text":" "}`},
+		{"自由記述の文が空白だけのとき、400を返す", `{"text":" "}`},
 	}
 	for _, tt := range badAnswerTests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -386,7 +386,7 @@ func TestRouter_ContinueRun(t *testing.T) {
 		}
 	})
 
-	t.Run("知らない結果のとき、400を返す", func(t *testing.T) {
+	t.Run("未知の結果のとき、400を返す", func(t *testing.T) {
 		// arrange
 		h := newRouter(t, &fakeUsecase{action: clickAction(t)})
 
@@ -432,7 +432,7 @@ func TestRouter_CORS(t *testing.T) {
 		})
 	}
 
-	t.Run("許可したオリジンの事前の確認のとき、204と許可するメソッドとヘッダーと期限を返す", func(t *testing.T) {
+	t.Run("許可したオリジンのプリフライトのとき、204と許可するメソッドとヘッダーとキャッシュの時間を返す", func(t *testing.T) {
 		// arrange
 		h := newRouter(t, &fakeUsecase{})
 		req := httptest.NewRequest(http.MethodOptions, "/runs", nil)
@@ -552,7 +552,7 @@ func TestRouter_IdempotencyFailure(t *testing.T) {
 	}{
 		{"同じキーの処理中のとき、409を返す", &passStore{outcome: idempotency.Outcome{State: idempotency.InProgress}}, http.StatusConflict, "/problems/request-in-progress"},
 		{"同じキーで本文が違うとき、422を返す", &passStore{outcome: idempotency.Outcome{State: idempotency.Mismatch}}, http.StatusUnprocessableEntity, "/problems/idempotency-key-reused"},
-		{"保存先が使えないとき、500を返す", &passStore{beginErr: errors.New("down")}, http.StatusInternalServerError, "/problems/internal"},
+		{"保存先が利用できないとき、500を返す", &passStore{beginErr: errors.New("down")}, http.StatusInternalServerError, "/problems/internal"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -569,7 +569,7 @@ func TestRouter_IdempotencyFailure(t *testing.T) {
 		})
 	}
 
-	t.Run("本文を読めないとき、400を返す", func(t *testing.T) {
+	t.Run("本文を読み込めないとき、400を返す", func(t *testing.T) {
 		// arrange
 		h := newRouter(t, &fakeUsecase{action: clickAction(t)})
 		req := httptest.NewRequest(http.MethodPost, "/runs", errReader{})
@@ -586,7 +586,7 @@ func TestRouter_IdempotencyFailure(t *testing.T) {
 	})
 }
 
-// errReader は、読むと必ず失敗する本文を表す。
+// errReader は、読み込むと必ず失敗する本文を表す。
 type errReader struct{}
 
 func (errReader) Read([]byte) (int, error) { return 0, errors.New("connection reset") }
@@ -601,7 +601,7 @@ func TestRouter_Routing(t *testing.T) {
 		wantType  string
 		wantAllow string
 	}{
-		{"知らないパスのとき、保存先を使わずに404を返す", http.MethodPost, "/nope", http.StatusNotFound, "/problems/not-found", ""},
+		{"未知のパスのとき、保存先を使わずに404を返す", http.MethodPost, "/nope", http.StatusNotFound, "/problems/not-found", ""},
 		{"APIのパスにメソッドが合わないとき、405とAllowを返す", http.MethodGet, "/runs", http.StatusMethodNotAllowed, "/problems/method-not-allowed", "POST"},
 		{"APIでないパスにPOSTしたとき、保存先を使わずに405を返す", http.MethodPost, "/healthz", http.StatusMethodNotAllowed, "/problems/method-not-allowed", "GET"},
 	}
@@ -644,7 +644,7 @@ func TestRouter_Routing(t *testing.T) {
 }
 
 func TestRouter_ResponseWriteFailure(t *testing.T) {
-	t.Run("返答の書き出しに失敗したとき、何も書き足さず、元の返答を保存する", func(t *testing.T) {
+	t.Run("返答の書き込みに失敗したとき、追加で書き込まず、元の返答を保存する", func(t *testing.T) {
 		// arrange
 		store := &passStore{}
 		h := newRouterWithStore(t, &fakeUsecase{action: clickAction(t)}, store)
@@ -666,7 +666,7 @@ func TestRouter_ResponseWriteFailure(t *testing.T) {
 	})
 }
 
-// brokenWriter は、本文の書き出しが必ず失敗し、書き出そうとした回数を覚える http.ResponseWriter を表す。
+// brokenWriter は、本文の書き込みが必ず失敗し、書き込もうとした回数を保持する http.ResponseWriter を表す。
 type brokenWriter struct {
 	header   http.Header
 	statuses []int

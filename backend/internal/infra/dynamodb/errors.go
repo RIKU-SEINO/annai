@@ -33,7 +33,7 @@ func (e *OpError) Error() string {
 	return fmt.Sprintf("dynamodb: operation failed (op=%s table=%s code=%s): %s", e.Op, e.Table, e.Code, e.cause)
 }
 
-// LogValue は、ログに出すフィールドを返す。
+// LogValue は、ログに出力するフィールドを返す。
 func (e *OpError) LogValue() slog.Value {
 	return slog.GroupValue(slog.String("msg", e.Error()), slog.String("op", e.Op), slog.String("table", e.Table), slog.String("code", e.Code))
 }
@@ -44,7 +44,7 @@ func isConditionFailed(err error) bool {
 	return ok
 }
 
-// CorruptItemError は、保存した項目が読めないか、domain のルールに合わないことを表す。
+// CorruptItemError は、保存した項目を読み込めないか、domain のルールに合わないことを表す。
 type CorruptItemError struct {
 	Table string
 	// Key は、項目の主キーの値（run_id など）を表す。
@@ -57,7 +57,7 @@ func (e *CorruptItemError) Error() string {
 	return fmt.Sprintf("dynamodb: corrupt item (table=%s key=%s): %s", e.Table, e.Key, e.cause)
 }
 
-// LogValue は、ログに出すフィールドを返す。
+// LogValue は、ログに出力するフィールドを返す。
 func (e *CorruptItemError) LogValue() slog.Value {
 	return slog.GroupValue(slog.String("msg", e.Error()), slog.String("table", e.Table), slog.String("key", e.Key))
 }

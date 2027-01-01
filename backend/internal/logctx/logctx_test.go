@@ -27,7 +27,7 @@ func logOnce(ctx context.Context, t *testing.T) logLine {
 }
 
 func TestHandler(t *testing.T) {
-	t.Run("リクエストのIDの内側でrun_idを載せたとき、外側のcontextのログにも両方を付ける", func(t *testing.T) {
+	t.Run("リクエストのIDを格納したcontextの内側でrun_idを格納したとき、外側のcontextのログにも両方を付与する", func(t *testing.T) {
 		// arrange
 		outer := WithRequestID(context.Background(), "req-1")
 		_ = WithRunID(outer, "run-1")
@@ -41,7 +41,7 @@ func TestHandler(t *testing.T) {
 		}
 	})
 
-	t.Run("リクエストのIDがないcontextでrun_idを載せたとき、run_idだけを付ける", func(t *testing.T) {
+	t.Run("リクエストのIDがないcontextでrun_idを格納したとき、run_idだけを付与する", func(t *testing.T) {
 		// arrange
 		ctx := WithRunID(context.Background(), "run-1")
 
@@ -54,7 +54,7 @@ func TestHandler(t *testing.T) {
 		}
 	})
 
-	t.Run("何も載せていないとき、どちらも付けない", func(t *testing.T) {
+	t.Run("何も格納していないとき、どちらも付与しない", func(t *testing.T) {
 		// act
 		got := logOnce(context.Background(), t)
 

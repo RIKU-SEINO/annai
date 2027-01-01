@@ -1,4 +1,4 @@
-// Command localdb は、DynamoDB Local にテーブルを作る。
+// Command localdb は、DynamoDB Local にテーブルを作成する。
 package main
 
 import (
@@ -10,7 +10,7 @@ import (
 	ddb "github.com/RIKU-SEINO/annai/backend/internal/infra/dynamodb"
 )
 
-// main は、テーブルを作り、結果をログに出す。
+// main は、テーブルを作成し、結果をログに出力する。
 func main() {
 	if err := run(context.Background()); err != nil {
 		slog.Error("table creation failed", "error", err)
@@ -19,11 +19,11 @@ func main() {
 	slog.Info("tables created")
 }
 
-// run は、API サーバーと同じ設定を読み、DynamoDB Local にテーブルを作る。
+// run は、API サーバーと同じ設定を読み込み、DynamoDB Local にテーブルを作成する。
 func run(ctx context.Context) error {
 	cfg := config.LoadDynamoDB()
 	if cfg.Endpoint == "" {
-		// 誤って AWS にテーブルを作らないよう、手元の宛先がなければ止める。
+		// 誤って AWS にテーブルを作成しないよう、ローカルのエンドポイントが設定されていなければ停止する。
 		return &config.Error{Key: "DYNAMODB_ENDPOINT", Reason: "required to avoid creating tables on AWS"}
 	}
 	client, err := ddb.NewClient(ctx, cfg.Endpoint)

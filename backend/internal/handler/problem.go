@@ -15,16 +15,16 @@ import (
 	"github.com/RIKU-SEINO/annai/backend/internal/idempotency"
 )
 
-// retryDetail は、待ってから送り直してほしいときの detail を表す。
+// retryDetail は、時間をおいて再送してほしいときの detail を表す。
 const retryDetail = "しばらく待ってから、もう一度お試しください。"
 
-// defaultRetryAfter は、待つ時間がわからない busy に付ける Retry-After の時間を表す。
+// defaultRetryAfter は、待ち時間が不明な busy に付ける Retry-After の時間を表す。
 const defaultRetryAfter = 5 * time.Second
 
 // problem は、RFC 9457 のエラーの返答を表す。
 type problem struct {
 	body oapi.ProblemDetails
-	// retryAfter は、Retry-After ヘッダーに入れる時間を表す。
+	// retryAfter は、Retry-After ヘッダーに設定する時間を表す。
 	retryAfter time.Duration
 }
 
@@ -63,17 +63,17 @@ func runNotFoundProblem() problem {
 	return newProblem(http.StatusNotFound, "run-not-found", "案内が見つかりません", "有効期限が切れたか、存在しない案内です。もう一度開始してください。")
 }
 
-// notFoundProblem は、パスに当たるエンドポイントがないときの problem を返す。
+// notFoundProblem は、パスに該当するエンドポイントがないときの problem を返す。
 func notFoundProblem() problem {
 	return newProblem(http.StatusNotFound, "not-found", "ページが見つかりません", "")
 }
 
-// methodNotAllowedProblem は、パスに当たるエンドポイントがそのメソッドを受け付けないときの problem を返す。
+// methodNotAllowedProblem は、パスに該当するエンドポイントがそのメソッドを受け付けないときの problem を返す。
 func methodNotAllowedProblem() problem {
 	return newProblem(http.StatusMethodNotAllowed, "method-not-allowed", "この操作はできません", "")
 }
 
-// internalProblem は、サーバーの誤りを表す problem を返す。
+// internalProblem は、サーバーのエラーを表す problem を返す。
 func internalProblem() problem {
 	return newProblem(http.StatusInternalServerError, "internal", "サーバーでエラーが発生しました", retryDetail)
 }
@@ -115,7 +115,7 @@ func busyProblem(retryAfter time.Duration) problem {
 	return p
 }
 
-// failureProblem は、再送の扱いで処理に渡さなかった理由 f に対応する problem を返す。
+// failureProblem は、Idempotency-Key のミドルウェアが処理に渡さなかった理由 f に対応する problem を返す。
 func failureProblem(f idempotency.Failure) problem {
 	switch f {
 	case idempotency.FailureKeyMissing:
@@ -135,20 +135,20 @@ func failureProblem(f idempotency.Failure) problem {
 	}
 }
 
-// writeFailure は、再送の扱いで処理に渡さなかった理由 f を、problem として書き出す。
+// writeFailure は、Idempotency-Key のミドルウェアが処理に渡さなかった理由 f を、problem として書き込む。
 func writeFailure(w http.ResponseWriter, r *http.Request, f idempotency.Failure) {
 	p := failureProblem(f)
 	logFailure(r.Context(), p, nil)
 	_ = writeProblem(w, p)
 }
 
-// detailedError は、ログに出す値を持つエラーを表す。
+// detailedError は、ログに出力する値を保持するエラーを表す。
 type detailedError interface {
 	error
 	slog.LogValuer
 }
 
-// errorResponse は、err に対応する problem を返し、失敗をログに出す。
+// errorResponse は、err に対応する problem を返し、失敗をログに出力する。
 func errorResponse(ctx context.Context, err error) problem {
 	p := toProblem(err)
 	if errors.Is(ctx.Err(), context.DeadlineExceeded) {
@@ -158,11 +158,11 @@ func errorResponse(ctx context.Context, err error) problem {
 	return p
 }
 
-// logFailure は、p を返す失敗を、利用者の誤りは Info、サーバーの誤りは Error でログに出す。
-// err はログの水準と詳細を決めるためだけに使い、文は attrs で渡したときだけ出す。
+// logFailure は、p を返す失敗を、クライアントのエラーは Info、サーバーのエラーは Error のレベルでログに出力する。
+// err はログのレベルと詳細を決めるためだけに使い、エラーの文は attrs で渡したときだけ出力する。
 func logFailure(ctx context.Context, p problem, err error, attrs ...slog.Attr) {
 	level := slog.LevelInfo
-	// 利用者が待たずに切ったリクエストは、サーバーの誤りではないので Error にしない。
+	// クライアントが切断したリクエストは、サーバーのエラーではないため、Error にしない。
 	if p.body.Status >= http.StatusInternalServerError && !errors.Is(err, context.Canceled) {
 		level = slog.LevelError
 	}
@@ -173,17 +173,17 @@ func logFailure(ctx context.Context, p problem, err error, attrs ...slog.Attr) {
 	slog.LogAttrs(ctx, level, "request failed", attrs...)
 }
 
-// VisitRunsStartRunResponse は、p を POST /runs の返答として書き出す。
+// VisitRunsStartRunResponse は、p を POST /runs の返答として書き込む。
 func (p problem) VisitRunsStartRunResponse(w http.ResponseWriter) error {
 	return writeProblem(w, p)
 }
 
-// VisitRunsContinueRunResponse は、p を POST /runs/{run_id}/steps の返答として書き出す。
+// VisitRunsContinueRunResponse は、p を POST /runs/{run_id}/steps の返答として書き込む。
 func (p problem) VisitRunsContinueRunResponse(w http.ResponseWriter) error {
 	return writeProblem(w, p)
 }
 
-// writeProblem は、p を application/problem+json で書き出す。
+// writeProblem は、p を application/problem+json で書き込む。
 func writeProblem(w http.ResponseWriter, p problem) error {
 	w.Header().Set("Content-Type", "application/problem+json")
 	if p.retryAfter > 0 {
@@ -193,7 +193,7 @@ func writeProblem(w http.ResponseWriter, p problem) error {
 	return json.NewEncoder(w).Encode(p.body)
 }
 
-// retryAfterSeconds は、d を Retry-After の秒数に変えて返す。
+// retryAfterSeconds は、d を Retry-After の秒数に変換して返す。
 func retryAfterSeconds(d time.Duration) int {
 	return max(1, int(math.Ceil(d.Seconds())))
 }

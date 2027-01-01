@@ -61,11 +61,11 @@
             "items": {
                 "$ref": "NavigatorOption.json"
             },
-            "description": "ask のときだけ選択肢を入れる。ほかは空の配列にする"
+            "description": "ask のときだけ選択肢を含める。ほかの種類では空の配列にする"
         },
         "note": {
             "type": "string",
-            "description": "この画面で分かった、目的に要ること。なければ空の文字列にする"
+            "description": "この画面から得た、目的の達成に必要な情報。なければ空の文字列にする"
         }
     },
     "required": [

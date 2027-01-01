@@ -1,4 +1,4 @@
-// Command api は、設定を読み、依存を注入して annai API のサーバーを起動する。
+// Command api は、設定を読み込み、依存を注入して annai API のサーバーを起動する。
 package main
 
 import (
@@ -29,13 +29,13 @@ const (
 	readHeaderTimeout = 10 * time.Second
 	// idleTimeout は、次のリクエストを待つ接続を閉じるまでの時間を表す。
 	idleTimeout = 2 * time.Minute
-	// writeTimeoutMargin は、返答を書き終えるまでの上限を、リクエスト全体の上限より延ばす分を表す。
+	// writeTimeoutMargin は、返答の書き込みのタイムアウトを、リクエスト全体のタイムアウトより延長する時間を表す。
 	writeTimeoutMargin = 10 * time.Second
-	// responseTTL は、再送に返す返答を保存しておく時間を表す。
+	// responseTTL は、再送に返す返答を保存する有効期限を表す。
 	responseTTL = time.Hour
 )
 
-// main は、ログの出力先を決めてサーバーを起動する。
+// main は、ログの出力先を設定してサーバーを起動する。
 func main() {
 	slog.SetDefault(slog.New(logctx.NewHandler(slog.NewJSONHandler(os.Stdout, nil))))
 	if err := serve(); err != nil {
@@ -44,7 +44,7 @@ func main() {
 	}
 }
 
-// serve は、依存を組み立ててサーバーを起動し、止める合図を受けたら終える。
+// serve は、依存を構築してサーバーを起動し、停止のシグナルを受けたら終了する。
 func serve() error {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
@@ -70,7 +70,7 @@ func serve() error {
 	return serveUntilDone(ctx, srv, ln, cfg.RequestTimeout)
 }
 
-// logStart は、サーバーが受け付けを始めたことを、使う設定とともにログに出す。
+// logStart は、サーバーがリクエストの受け付けを開始したことを、使用する設定とともにログに出力する。
 func logStart(cfg config.Config) {
 	attrs := []slog.Attr{slog.String("addr", cfg.Addr), slog.String("llm_provider", string(cfg.LLMProvider))}
 	if cfg.LLMProvider != config.Stub {
@@ -79,7 +79,7 @@ func logStart(cfg config.Config) {
 	slog.LogAttrs(context.Background(), slog.LevelInfo, "server started", attrs...)
 }
 
-// newHandler は、設定から部品を組み立て、API の http.Handler を生成する。
+// newHandler は、設定からコンポーネントを構築し、API の http.Handler を生成する。
 func newHandler(ctx context.Context, cfg config.Config) (http.Handler, error) {
 	navigator, err := newNavigator(cfg)
 	if err != nil {
@@ -106,7 +106,7 @@ func newNavigator(cfg config.Config) (run.Navigator, error) {
 	return anthropic.NewNavigator(anthropic.Config{APIKey: cfg.LLMAPIKey.Value(), Model: cfg.LLMModel, Effort: cfg.LLMEffort, Timeout: cfg.LLMTimeout})
 }
 
-// serveUntilDone は、srv で ln のリクエストを受け、ctx が終わったら処理中のリクエストを shutdownTimeout まで待って止める。
+// serveUntilDone は、srv で ln のリクエストを処理し、ctx が終了したら、処理中のリクエストを shutdownTimeout まで待ってから停止する。
 func serveUntilDone(ctx context.Context, srv *http.Server, ln net.Listener, shutdownTimeout time.Duration) error {
 	errCh := make(chan error, 1)
 	go func() { errCh <- srv.Serve(ln) }()

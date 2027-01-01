@@ -11,13 +11,13 @@ import (
 	"github.com/aws/aws-sdk-go-v2/service/dynamodb/types"
 )
 
-// ttlAttribute は、DynamoDB が期限で消すための属性の名前を表す。
+// ttlAttribute は、DynamoDB が TTL で項目を削除するための属性の名前を表す。
 const ttlAttribute = "expires_at"
 
-// tableWaitTimeout は、作ったテーブルが使えるようになるまで待つ時間の上限を表す。
+// tableWaitTimeout は、作成したテーブルが利用可能になるまで待つ時間の上限を表す。
 const tableWaitTimeout = 30 * time.Second
 
-// CreateTables は、手元とテストで使うテーブルを作る。
+// CreateTables は、ローカルの開発環境とテストで使うテーブルを作成する。
 func CreateTables(ctx context.Context, client *dynamodb.Client, runsTable, idempotencyTable string) error {
 	if err := createTable(ctx, client, runsTable, "id"); err != nil {
 		return err
@@ -25,7 +25,7 @@ func CreateTables(ctx context.Context, client *dynamodb.Client, runsTable, idemp
 	return createTable(ctx, client, idempotencyTable, "key")
 }
 
-// createTable は、key を主キーにしたテーブル name を作り、期限で消す設定を付ける。
+// createTable は、key を主キーにしたテーブル name を作成し、TTL を有効にする。
 func createTable(ctx context.Context, client *dynamodb.Client, name, key string) error {
 	_, err := client.CreateTable(ctx, &dynamodb.CreateTableInput{
 		TableName:            aws.String(name),
@@ -43,7 +43,7 @@ func createTable(ctx context.Context, client *dynamodb.Client, name, key string)
 	return enableTTL(ctx, client, name)
 }
 
-// enableTTL は、テーブル name で期限で消す設定が有効でなければ、有効にする。
+// enableTTL は、テーブル name で TTL が有効でなければ、有効にする。
 func enableTTL(ctx context.Context, client *dynamodb.Client, name string) error {
 	out, err := client.DescribeTimeToLive(ctx, &dynamodb.DescribeTimeToLiveInput{TableName: aws.String(name)})
 	if err != nil {
@@ -62,7 +62,7 @@ func enableTTL(ctx context.Context, client *dynamodb.Client, name string) error 
 	return nil
 }
 
-// ttlSeconds は、期限 t を切り上げた TTL の秒数を返す。
+// ttlSeconds は、有効期限 t を切り上げた TTL の秒数を返す。
 func ttlSeconds(t time.Time) int64 {
 	s := t.Unix()
 	if t.Nanosecond() > 0 {

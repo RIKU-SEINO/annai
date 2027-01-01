@@ -11,14 +11,14 @@ import (
 type ActionType string
 
 const (
-	// Click は、要素を押す操作を表す。
+	// Click は、要素をクリックする操作を表す。
 	Click ActionType = "click"
 	// Input は、要素の値を value にする操作を表す。
 	Input ActionType = "input"
 	// Back は、前の画面に戻る操作を表す。
 	Back ActionType = "back"
-	// Request は、利用者に操作を頼む操作を表す。
-	// 代行のときも、annai は操作しない。
+	// Request は、利用者に操作を依頼する操作を表す。
+	// 代行の実行モードでも、annai は操作しない。
 	Request ActionType = "request"
 	// Ask は、利用者に質問する操作を表す。
 	Ask ActionType = "ask"
@@ -28,12 +28,12 @@ const (
 	Unable ActionType = "unable"
 )
 
-// Ends は、t の操作で Run が終わるかを返す。
+// Ends は、t の操作で Run が終了するかを返す。
 func (t ActionType) Ends() bool {
 	return t == Finish || t == Unable
 }
 
-// maxTarget は、API の番号に使える32ビットの整数の上限を表す。
+// maxTarget は、API の要素のインデックスに使える32ビットの整数の上限を表す。
 const maxTarget = math.MaxInt32
 
 const (
@@ -69,7 +69,7 @@ type ActionSpec struct {
 	Options []Option
 }
 
-// Action は、次の1操作を表す。
+// Action は、次の1つの操作を表す。
 type Action struct {
 	typ       ActionType
 	target    int
@@ -163,7 +163,7 @@ func checkOptions(typ ActionType, options []Option) error {
 // Type は、操作の種類を返す。
 func (a Action) Type() ActionType { return a.typ }
 
-// Target は、操作する要素の番号を返す。
+// Target は、操作する要素のインデックスを返す。
 func (a Action) Target() (target int, ok bool) {
 	return a.target, a.hasTarget
 }
@@ -174,8 +174,8 @@ func (a Action) Value() string { return a.value }
 // Label は、操作の短い文言を返す。
 func (a Action) Label() string { return a.label }
 
-// Message は、パネルに出す説明を返す。
+// Message は、パネルに表示する説明を返す。
 func (a Action) Message() string { return a.message }
 
-// Options は、質問の選択肢の写しを返す。
+// Options は、質問の選択肢のコピーを返す。
 func (a Action) Options() []Option { return append([]Option(nil), a.options...) }

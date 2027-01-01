@@ -11,7 +11,7 @@ var (
 	ErrInvalidInput = errors.New("run: invalid input")
 	// ErrInvalidAction は、LLM が返した操作がルールに合わないことを表す。
 	ErrInvalidAction = errors.New("run: invalid action")
-	// ErrTargetNotOnPage は、操作の番号が、最後に送られた画面にないことを表す。
+	// ErrTargetNotOnPage は、操作の要素のインデックスが、最後に送信された画面にないことを表す。
 	ErrTargetNotOnPage = errors.New("run: target not on page")
 	// ErrNotFound は、Run が見つからないことを表す。
 	ErrNotFound = errors.New("run: not found")
@@ -21,15 +21,15 @@ var (
 	ErrLimitExceeded = errors.New("run: limit exceeded")
 	// ErrTooLarge は、画面の内容が大きすぎて案内できないことを表す。
 	ErrTooLarge = errors.New("run: too large")
-	// ErrRunEnded は、終わった Run を続けようとしたことを表す。
+	// ErrRunEnded は、終了した Run を続けようとしたことを表す。
 	ErrRunEnded = errors.New("run: ended")
-	// ErrNoStep は、結果を記録する手順がないことを表す。
+	// ErrNoStep は、結果を記録するステップがないことを表す。
 	ErrNoStep = errors.New("run: no step")
 	// ErrNavigatorUnavailable は、認証や残高の問題で LLM が使えないことを表す。
 	ErrNavigatorUnavailable = errors.New("run: navigator unavailable")
 )
 
-// BusyError は、LLM が混んでいることを表す。
+// BusyError は、LLM が過負荷で応答できないことを表す。
 type BusyError struct {
 	RetryAfter time.Duration
 }

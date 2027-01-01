@@ -22,7 +22,7 @@ type fakeIDs struct{}
 
 func (fakeIDs) NewID() run.ID { return "run-1" }
 
-// fakeNavigator は、決まった Decision を返し、受け取った入力を覚える run.Navigator を表す。
+// fakeNavigator は、決まった Decision を返し、受け取った入力を保持する run.Navigator を表す。
 type fakeNavigator struct {
 	decision run.Decision
 	err      error
@@ -34,7 +34,7 @@ func (f *fakeNavigator) Decide(_ context.Context, input run.NavigationInput) (ru
 	return f.decision, f.err
 }
 
-// fakeRepository は、本物と同じくバージョンで衝突を見分け、保存と取り出しで写しを渡す run.Repository を表す。
+// fakeRepository は、本番の実装と同じくバージョンで競合を検出し、保存と取得でコピーを渡す run.Repository を表す。
 type fakeRepository struct {
 	runs    map[run.ID]*run.Run
 	saveErr error
@@ -68,7 +68,7 @@ func (f *fakeRepository) Save(_ context.Context, r *run.Run) error {
 	return nil
 }
 
-// copyRun は、r の写しをバージョン version で返す。
+// copyRun は、r のコピーをバージョン version で返す。
 func copyRun(r *run.Run, version int) (*run.Run, error) {
 	return run.Restore(r.ID(), r.Goal(), r.Steps(), version, r.ExpiresAt())
 }
@@ -110,10 +110,10 @@ func TestRunService_StartRun(t *testing.T) {
 		wantErr   error
 		wantCalls int
 	}{
-		{"操作が決まったとき、Runを保存して操作を返す", "送付先を変えたい", 3, nil, nil, 1},
+		{"操作を判断したとき、Runを保存して操作を返す", "送付先を変えたい", 3, nil, nil, 1},
 		{"目的が空のとき、LLMを呼ばずにErrInvalidInputを返す", " ", 3, nil, run.ErrInvalidInput, 0},
-		{"番号が画面にないとき、保存せずにErrTargetNotOnPageを返す", "送付先を変えたい", 99, nil, run.ErrTargetNotOnPage, 1},
-		{"保存で衝突したとき、ErrConflictを返す", "送付先を変えたい", 3, run.ErrConflict, run.ErrConflict, 1},
+		{"要素のインデックスが画面にないとき、保存せずにErrTargetNotOnPageを返す", "送付先を変えたい", 99, nil, run.ErrTargetNotOnPage, 1},
+		{"保存で競合したとき、ErrConflictを返す", "送付先を変えたい", 3, run.ErrConflict, run.ErrConflict, 1},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -145,7 +145,7 @@ func TestRunService_StartRun(t *testing.T) {
 		})
 	}
 
-	t.Run("LLMが混んでいるとき、保存せずにBusyErrorを返す", func(t *testing.T) {
+	t.Run("LLMが過負荷のとき、保存せずにBusyErrorを返す", func(t *testing.T) {
 		// arrange
 		nav := &fakeNavigator{err: &run.BusyError{RetryAfter: time.Second}}
 		repo := newFakeRepository()
@@ -175,7 +175,7 @@ func TestRunService_ContinueRun(t *testing.T) {
 		return repo, nav, clock, s
 	}
 
-	t.Run("Runがあるとき、前の手順に結果を記録し、履歴を渡して次の操作を返す", func(t *testing.T) {
+	t.Run("Runがあるとき、前のステップに結果を記録し、履歴を渡して次の操作を返す", func(t *testing.T) {
 		// arrange
 		repo, nav, _, s := setup(t)
 
@@ -191,11 +191,11 @@ func TestRunService_ContinueRun(t *testing.T) {
 		}
 		steps := repo.runs["run-1"].Steps()
 		if len(steps) != 2 || steps[0].Result() != run.Done {
-			t.Fatalf("手順の数 = %d, 最初の結果 = %q", len(steps), steps[0].Result())
+			t.Fatalf("ステップの数 = %d, 最初の結果 = %q", len(steps), steps[0].Result())
 		}
 	})
 
-	t.Run("手順が上限に達しているとき、LLMを呼ばずにErrLimitExceededを返す", func(t *testing.T) {
+	t.Run("ステップの数が上限に達しているとき、LLMを呼ばずにErrLimitExceededを返す", func(t *testing.T) {
 		// arrange
 		repo, nav, _, s := setup(t)
 		for range run.MaxSteps - 1 {
@@ -234,7 +234,7 @@ func TestRunService_ContinueRun(t *testing.T) {
 		}
 	})
 
-	t.Run("askに答えたとき、答えを履歴に入れてLLMに渡す", func(t *testing.T) {
+	t.Run("askに回答したとき、回答を履歴に含めてLLMに渡す", func(t *testing.T) {
 		// arrange
 		_, nav, _, s := setup(t)
 		nav.decision = decisionOf(t, run.ActionSpec{Type: run.Ask, Message: "どちらの住所ですか", Options: []run.Option{{Label: "契約者の住所"}, {Label: "請求書の送付先"}}})
@@ -259,7 +259,7 @@ func TestRunService_ContinueRun(t *testing.T) {
 		}
 	})
 
-	t.Run("ask以外に答えたとき、LLMを呼ばず、保存せずにErrInvalidInputを返す", func(t *testing.T) {
+	t.Run("ask以外に回答したとき、LLMを呼ばず、保存せずにErrInvalidInputを返す", func(t *testing.T) {
 		// arrange
 		repo, nav, _, s := setup(t)
 		answer, err := run.NewTextAnswer("両方")
@@ -277,7 +277,7 @@ func TestRunService_ContinueRun(t *testing.T) {
 		}
 	})
 
-	t.Run("続けたとき、期限を続けた時刻から延ばして保存する", func(t *testing.T) {
+	t.Run("Runを続けたとき、有効期限を続けた時刻から延長して保存する", func(t *testing.T) {
 		// arrange
 		repo, _, clock, s := setup(t)
 		clock.now = now.Add(30 * time.Minute)
@@ -291,7 +291,7 @@ func TestRunService_ContinueRun(t *testing.T) {
 		}
 	})
 
-	t.Run("保存で衝突したとき、ErrConflictを返す", func(t *testing.T) {
+	t.Run("保存で競合したとき、ErrConflictを返す", func(t *testing.T) {
 		// arrange
 		repo, _, _, s := setup(t)
 		repo.saveErr = run.ErrConflict
@@ -335,7 +335,7 @@ func TestRunService_ContinueRun(t *testing.T) {
 		}
 	})
 
-	t.Run("期限が過ぎたとき、LLMを呼ばずにErrNotFoundを返す", func(t *testing.T) {
+	t.Run("有効期限が過ぎたとき、LLMを呼ばずにErrNotFoundを返す", func(t *testing.T) {
 		// arrange
 		_, nav, clock, s := setup(t)
 		clock.now = now.Add(time.Hour)
