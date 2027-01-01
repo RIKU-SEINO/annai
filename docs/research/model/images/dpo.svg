@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860 330" width="860" height="330" font-family="Hiragino Sans, Hiragino Kaku Gothic ProN, sans-serif" font-size="15" fill="#28253D">
+<rect width="860" height="330" fill="#FFFFFF"/>
+<text x="40" y="40" fill="#999" font-size="13">target の数字のtokenの確率</text>
+<line x1="60" y1="230" x2="300" y2="230" stroke="#28253D" stroke-width="1.5"/>
+<line x1="380" y1="230" x2="620" y2="230" stroke="#28253D" stroke-width="1.5"/>
+<!-- 参照モデル：12=0.10, 15=0.50, その他=0.40（1.0 = 200px） -->
+<rect x="80" y="210" width="60" height="20" fill="#F0FDFA" stroke="#2DD4BF" stroke-width="1.5"/>
+<rect x="150" y="130" width="60" height="100" fill="#FFF7ED" stroke="#FB923C" stroke-width="1.5"/>
+<rect x="220" y="150" width="60" height="80" fill="#FFFFFF" stroke="#999" stroke-width="1.5"/>
+<g font-size="14" text-anchor="middle">
+<text x="110" y="202">0.10</text>
+<text x="180" y="122">0.50</text>
+<text x="250" y="142">0.40</text>
+</g>
+<!-- 学習後：12=0.74, 15=0.18, その他=0.08 -->
+<rect x="400" y="82" width="60" height="148" fill="#F0FDFA" stroke="#2DD4BF" stroke-width="1.5"/>
+<rect x="470" y="194" width="60" height="36" fill="#FFF7ED" stroke="#FB923C" stroke-width="1.5"/>
+<rect x="540" y="214" width="60" height="16" fill="#FFFFFF" stroke="#999" stroke-width="1.5"/>
+<g font-size="14" text-anchor="middle">
+<text x="430" y="74">0.74</text>
+<text x="500" y="186">0.18</text>
+<text x="570" y="206">0.08</text>
+</g>
+<!-- 軸のラベル -->
+<g text-anchor="middle">
+<text x="110" y="252">12</text>
+<text x="180" y="252">15</text>
+<text x="250" y="252" font-size="14">その他</text>
+<text x="430" y="252">12</text>
+<text x="500" y="252">15</text>
+<text x="570" y="252" font-size="14">その他</text>
+<g font-size="12" fill="#666">
+<text x="110" y="270">正解</text>
+<text x="180" y="270">間違い</text>
+<text x="430" y="270">正解</text>
+<text x="500" y="270">間違い</text>
+</g>
+<text x="180" y="306">参照モデル</text>
+<text x="500" y="306">学習後</text>
+</g>
+<!-- 参照モデルとの比 -->
+<g font-size="14">
+<text x="650" y="120">参照モデルとの比</text>
+<text x="650" y="150" fill="#0F9F8C">12：約7.4倍（対数比 +2）</text>
+<text x="650" y="176" fill="#C2410C">15：約0.37倍（対数比 −1）</text>
+</g>
+</svg>

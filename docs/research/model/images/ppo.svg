@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 260" width="900" height="260" font-family="Hiragino Sans, Hiragino Kaku Gothic ProN, sans-serif" font-size="15" fill="#28253D">
+<rect width="900" height="260" fill="#FFFFFF"/>
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#28253D"/></marker></defs>
+<!-- 行の名前 -->
+<text x="20" y="45" fill="#999" font-size="13">価値の見込み V</text>
+<text x="20" y="91">画面</text>
+<text x="20" y="155" font-size="13">PPOの</text><text x="20" y="173" font-size="13">advantage</text>
+<text x="20" y="215" font-size="13">GRPOの</text><text x="20" y="233" font-size="13">advantage</text>
+<!-- V -->
+<g text-anchor="middle" fill="#999" font-size="14">
+<text x="150" y="45">0.5</text><text x="286" y="45">0.2</text><text x="422" y="45">0.5</text>
+<text x="558" y="45">0.7</text><text x="694" y="45">0.9</text>
+</g>
+<!-- 画面 -->
+<g fill="#FFFFFF" stroke="#28253D" stroke-width="1.5">
+<rect x="100" y="66" width="100" height="40"/><rect x="236" y="66" width="100" height="40"/>
+<rect x="372" y="66" width="100" height="40"/><rect x="508" y="66" width="100" height="40"/>
+<rect x="644" y="66" width="100" height="40"/><rect x="780" y="66" width="100" height="40"/>
+</g>
+<g text-anchor="middle" font-size="14">
+<text x="150" y="91">会員トップ</text><text x="286" y="91">お知らせ</text><text x="422" y="91">会員トップ</text>
+<text x="558" y="91">契約情報</text><text x="694" y="91">送付先の変更</text><text x="830" y="91">完了</text>
+</g>
+<g stroke="#28253D" stroke-width="1.5" marker-end="url(#a)">
+<line x1="200" y1="86" x2="232" y2="86"/><line x1="336" y1="86" x2="368" y2="86"/>
+<line x1="472" y1="86" x2="504" y2="86"/><line x1="608" y1="86" x2="640" y2="86"/>
+<line x1="744" y1="86" x2="776" y2="86"/>
+</g>
+<!-- PPO：1手ごとの advantage -->
+<rect x="168" y="140" width="100" height="36" fill="#FFF7ED" stroke="#FB923C" stroke-width="1.5"/>
+<g fill="#F0FDFA" stroke="#2DD4BF" stroke-width="1.5">
+<rect x="304" y="140" width="100" height="36"/><rect x="440" y="140" width="100" height="36"/>
+<rect x="576" y="140" width="100" height="36"/><rect x="712" y="140" width="100" height="36"/>
+</g>
+<g text-anchor="middle">
+<text x="218" y="163">−0.3</text><text x="354" y="163">+0.3</text><text x="490" y="163">+0.2</text>
+<text x="626" y="163">+0.2</text><text x="762" y="163">+0.1</text>
+</g>
+<!-- GRPO：試行に1つ -->
+<rect x="168" y="200" width="644" height="36" fill="#F0FDFA" stroke="#2DD4BF" stroke-width="1.5"/>
+<text x="490" y="223" text-anchor="middle">すべての手に同じ値（最後の報酬から決まる）</text>
+</svg>

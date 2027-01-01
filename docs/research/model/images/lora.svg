@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 310" width="640" height="310" font-family="Hiragino Sans, Hiragino Kaku Gothic ProN, sans-serif" font-size="15" fill="#28253D">
+<rect width="640" height="310" fill="#FFFFFF"/>
+<!-- W -->
+<rect x="60" y="50" width="180" height="180" fill="#FFFFFF" stroke="#999" stroke-width="1.5"/>
+<text x="150" y="146" text-anchor="middle" font-size="16">W</text>
+<text x="150" y="40" text-anchor="middle" fill="#999" font-size="14">d</text>
+<text x="46" y="145" text-anchor="middle" fill="#999" font-size="14">d</text>
+<text x="290" y="146" text-anchor="middle" font-size="16">+</text>
+<!-- B -->
+<rect x="340" y="50" width="30" height="180" fill="#F0FDFA" stroke="#2DD4BF" stroke-width="1.5"/>
+<text x="355" y="146" text-anchor="middle" font-size="16">B</text>
+<text x="355" y="40" text-anchor="middle" fill="#999" font-size="14">r</text>
+<text x="326" y="145" text-anchor="middle" fill="#999" font-size="14">d</text>
+<!-- A -->
+<rect x="390" y="50" width="180" height="30" fill="#F0FDFA" stroke="#2DD4BF" stroke-width="1.5"/>
+<text x="480" y="70" text-anchor="middle" font-size="16">A</text>
+<text x="480" y="40" text-anchor="middle" fill="#999" font-size="14">d</text>
+<text x="584" y="70" text-anchor="middle" fill="#999" font-size="14">r</text>
+<!-- 注記 -->
+<text x="150" y="266" text-anchor="middle">固定する</text>
+<text x="150" y="290" text-anchor="middle" fill="#999" font-size="14">d² 個</text>
+<text x="455" y="266" text-anchor="middle">学習する</text>
+<text x="455" y="290" text-anchor="middle" fill="#999" font-size="14">2dr 個</text>
+</svg>
