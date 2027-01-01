@@ -183,7 +183,7 @@ export function createRunController(deps: RunControllerDeps): RunController {
       return;
     }
     if (action.type === "operate" && action.operation !== undefined) {
-      if (deps.guard.mayBeIrreversible(action.operation)) {
+      if (action.confirm === true || deps.guard.mayBeIrreversible(action.operation)) {
         await confirmOperate(action, token);
         return;
       }

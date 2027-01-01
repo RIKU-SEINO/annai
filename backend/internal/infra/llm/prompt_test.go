@@ -55,6 +55,12 @@ func TestUserMessage_履歴(t *testing.T) {
 			"表示されなかった画面",
 		},
 		{
+			"確認してから実行するoperateのとき、操作の種類の後に確認してから実行したと書く",
+			[]run.HistoryItem{{Event: goal, Title: "確認", ActionType: run.Operate, OperationKind: run.Click, Confirm: true, TargetTexts: []string{"申し込む"}}},
+			"判断：「確認」で operate click（確認してから実行）「申し込む」",
+			"",
+		},
+		{
 			"requestで依頼したとき、枠で囲んだ要素の文言と依頼の内容を書く",
 			[]run.HistoryItem{{Event: goal, Title: "ログイン", ActionType: run.Request, TargetTexts: []string{"ID", "パスワード"}, Message: "ログインしてください"}},
 			"判断：「ログイン」で request「ID」「パスワード」「ログインしてください」",

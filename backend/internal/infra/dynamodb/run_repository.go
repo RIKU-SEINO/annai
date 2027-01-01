@@ -92,6 +92,7 @@ type answerItem struct {
 type actionItem struct {
 	Type      string         `dynamodbav:"type"`
 	Operation *operationItem `dynamodbav:"operation"`
+	Confirm   bool           `dynamodbav:"confirm"`
 	Targets   []int          `dynamodbav:"targets"`
 	Label     string         `dynamodbav:"label"`
 	Message   string         `dynamodbav:"message"`
@@ -259,7 +260,7 @@ func fromAction(a run.Action) actionItem {
 	}
 	item := actionItem{
 		Type: string(a.Type()), Targets: a.Targets(), Label: a.Label(), Message: a.Message(), Options: options,
-		Outcome: string(a.Outcome()), Reason: string(a.Reason()),
+		Outcome: string(a.Outcome()), Reason: string(a.Reason()), Confirm: a.Confirm(),
 	}
 	if op, ok := a.Operation(); ok {
 		item.Operation = &operationItem{Kind: string(op.Kind()), Value: op.Value()}
@@ -314,7 +315,7 @@ func toAction(a actionItem) (run.Action, error) {
 	}
 	spec := run.ActionSpec{
 		Type: run.ActionType(a.Type), Targets: a.Targets, Label: a.Label, Message: a.Message, Options: options,
-		Outcome: run.Outcome(a.Outcome), Reason: run.Reason(a.Reason),
+		Outcome: run.Outcome(a.Outcome), Reason: run.Reason(a.Reason), Confirm: a.Confirm,
 	}
 	if a.Operation != nil {
 		spec.Operation = &run.OperationSpec{Kind: run.OperationKind(a.Operation.Kind), Target: a.Operation.Target, Value: a.Operation.Value}

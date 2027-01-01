@@ -20,7 +20,13 @@ const OperationSchema = v.variant("kind", [
 
 // KnownActionSchema は、対応している種類の操作を、種類ごとに定義した項目で検証する。
 const KnownActionSchema = v.variant("type", [
-  v.object({ type: v.literal("operate"), operation: OperationSchema, label: v.string(), message: v.string() }),
+  v.object({
+    type: v.literal("operate"),
+    operation: OperationSchema,
+    confirm: v.optional(v.boolean()),
+    label: v.string(),
+    message: v.string(),
+  }),
   v.object({
     type: v.literal("request"),
     targets: v.optional(v.pipe(v.array(TargetSchema), v.maxLength(20))),

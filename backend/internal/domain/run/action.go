@@ -156,6 +156,8 @@ type ActionSpec struct {
 	Type ActionType
 	// Operation は、operate のときのみ指定する。
 	Operation *OperationSpec
+	// Confirm は、operate のときのみ指定する。
+	Confirm bool
 	// Targets は、request で枠で囲む要素のインデックスを表す。
 	Targets []int
 	Label   string
@@ -171,6 +173,7 @@ type ActionSpec struct {
 type Action struct {
 	typ       ActionType
 	operation Operation
+	confirm   bool
 	targets   []int
 	label     string
 	message   string
@@ -184,7 +187,9 @@ func NewAction(spec ActionSpec) (Action, error) {
 	if err := checkShape(spec); err != nil {
 		return Action{}, err
 	}
-	a := Action{typ: spec.Type, label: spec.Label, message: spec.Message, outcome: spec.Outcome, reason: spec.Reason}
+	a := Action{
+		typ: spec.Type, confirm: spec.Confirm, label: spec.Label, message: spec.Message, outcome: spec.Outcome, reason: spec.Reason,
+	}
 	if spec.Operation != nil {
 		op, err := NewOperation(*spec.Operation)
 		if err != nil {
@@ -219,6 +224,9 @@ func checkShape(spec ActionSpec) error {
 	typ := spec.Type
 	if (typ == Operate) != (spec.Operation != nil) {
 		return fmt.Errorf("%s and operation do not match: %w", typ, ErrInvalidAction)
+	}
+	if typ != Operate && spec.Confirm {
+		return fmt.Errorf("%s with confirm: %w", typ, ErrInvalidAction)
 	}
 	if typ != Request && len(spec.Targets) > 0 {
 		return fmt.Errorf("%s with targets: %w", typ, ErrInvalidAction)
@@ -323,6 +331,9 @@ func (a Action) Type() ActionType { return a.typ }
 
 // Operation は、operate で実行する操作を返す。
 func (a Action) Operation() (op Operation, ok bool) { return a.operation, a.typ == Operate }
+
+// Confirm は、operate を実行する前に利用者に確認するかを返す。
+func (a Action) Confirm() bool { return a.confirm }
 
 // Targets は、request で枠で囲む要素のインデックスのコピーを返す。
 func (a Action) Targets() []int { return append([]int(nil), a.targets...) }

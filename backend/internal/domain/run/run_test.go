@@ -653,6 +653,15 @@ func TestRun_NavigationInput_history(t *testing.T) {
 		{"クリックするoperateのとき、操作の種類と要素の文言を含め、説明を含めない", func(t *testing.T) run.Decision { return mustOperate(t, run.Click, &one, "") }, run.HistoryItem{Event: goal, Title: "契約情報", ActionType: run.Operate, OperationKind: run.Click, TargetTexts: []string{"契約情報"}}},
 		{"入力するoperateのとき、入力する内容を含める", func(t *testing.T) run.Decision { return mustOperate(t, run.Input, &one, "山田") }, run.HistoryItem{Event: goal, Title: "契約情報", ActionType: run.Operate, OperationKind: run.Input, TargetTexts: []string{"契約情報"}, Value: "山田"}},
 		{"戻るoperateのとき、要素の文言を空にする", func(t *testing.T) run.Decision { return mustOperate(t, run.Back, nil, "") }, run.HistoryItem{Event: goal, Title: "契約情報", ActionType: run.Operate, OperationKind: run.Back}},
+		{"確認してから実行するoperateのとき、確認したことを含める", func(t *testing.T) run.Decision {
+			a, err := run.NewAction(run.ActionSpec{
+				Type: run.Operate, Operation: &run.OperationSpec{Kind: run.Click, Target: &one}, Confirm: true, Label: "「変更する」を押す", Message: "説明",
+			})
+			if err != nil {
+				t.Fatal(err)
+			}
+			return run.Decision{Action: a}
+		}, run.HistoryItem{Event: goal, Title: "契約情報", ActionType: run.Operate, OperationKind: run.Click, Confirm: true, TargetTexts: []string{"契約情報"}}},
 		{"requestのとき、依頼の内容と枠で囲む要素の文言を含める", func(t *testing.T) run.Decision { return mustRequest(t, 1, 12) }, run.HistoryItem{Event: goal, Title: "契約情報", ActionType: run.Request, TargetTexts: []string{"契約情報", "変更する"}, Message: "新しい住所を入れてください"}},
 		{"askのとき、質問を含める", func(t *testing.T) run.Decision { return mustAsk(t, "契約者の住所", "請求書の送付先") }, run.HistoryItem{Event: goal, Title: "契約情報", ActionType: run.Ask, Message: "どちらの住所ですか"}},
 		{"finishのとき、結果と原因を含める", func(t *testing.T) run.Decision { return mustFinish(t, run.Unachievable, run.ReasonNotFound) }, run.HistoryItem{Event: goal, Title: "契約情報", ActionType: run.Finish, Message: "説明", Outcome: run.Unachievable, Reason: run.ReasonNotFound}},

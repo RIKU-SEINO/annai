@@ -45,6 +45,8 @@ type HistoryItem struct {
 	Title         string
 	ActionType    ActionType
 	OperationKind OperationKind
+	// Confirm は、operate を実行する前に利用者に確認したかを表す。
+	Confirm bool
 	// TargetTexts は、操作した要素か、枠で囲んだ要素の文言を表す。
 	TargetTexts []string
 	Value       string

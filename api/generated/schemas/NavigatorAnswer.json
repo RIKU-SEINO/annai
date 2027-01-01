@@ -34,6 +34,13 @@
             ],
             "description": "operate のときのみ操作を含める。ほかの種類では null にする"
         },
+        "confirm": {
+            "type": [
+                "boolean",
+                "null"
+            ],
+            "description": "operate のときのみ、元に戻せない操作のため実行する前に利用者に確認するかを含める。ほかの種類では null にする"
+        },
         "targets": {
             "type": "array",
             "items": {
@@ -128,6 +135,7 @@
     "required": [
         "type",
         "operation",
+        "confirm",
         "targets",
         "label",
         "message",

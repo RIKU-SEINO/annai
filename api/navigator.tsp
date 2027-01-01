@@ -16,6 +16,9 @@ model NavigatorAnswer {
   /** operate のときのみ操作を含める。ほかの種類では null にする */
   operation: NavigatorOperation | null;
 
+  /** operate のときのみ、元に戻せない操作のため実行する前に利用者に確認するかを含める。ほかの種類では null にする */
+  confirm: boolean | null;
+
   /** request のときのみ、枠で囲む要素のインデックスを含める。ほかの種類と、囲む要素がないときは空の配列にする */
   targets: integer[];
 

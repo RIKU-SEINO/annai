@@ -315,6 +315,29 @@ describe("createRunController", () => {
       expect(watcher.watches.map((watch) => watch.targets)).toEqual([[3]]);
     });
 
+    it("confirm が true の操作が返ったとき、元に戻せないおそれがないと判定されても、実行せずに確認として表示し、カーソルを要素まで移動させる", async () => {
+      // Arrange
+      const confirmAction: Action = { ...clickAction, confirm: true };
+      const { controller, executor, log } = setUp({ outcomes: [ok(confirmAction, 1)], irreversible: () => false });
+
+      // Act
+      await controller.sendGoal(goal);
+
+      // Assert
+      expect(controller.getState()).toEqual({
+        phase: "showing",
+        action: confirmAction,
+        confirm: true,
+        timeline: [
+          { kind: "goal", text: goal },
+          { kind: "action", action: confirmAction, status: "current", confirm: true },
+        ],
+        cursor: { target: 3, seq: 1 },
+      });
+      expect(executor.executed).toEqual([]);
+      expect(log).toEqual(["reveal:3", `wait:${cursorMoveMs}`]);
+    });
+
     it("確認として表示した操作を approve したとき、実行して succeeded を true で送信し、操作を done にする", async () => {
       // Arrange
       const { controller, api, executor, watcher } = setUp({

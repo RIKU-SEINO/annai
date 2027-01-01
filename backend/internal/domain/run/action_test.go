@@ -129,6 +129,7 @@ func TestNewAction(t *testing.T) {
 		{"operateに枠で囲む要素があるとき、ErrInvalidActionを返す", run.ActionSpec{Type: run.Operate, Operation: click, Targets: []int{1}, Label: "ここ", Message: "説明"}, run.ErrInvalidAction},
 		{"operateに選択肢があるとき、ErrInvalidActionを返す", run.ActionSpec{Type: run.Operate, Operation: click, Label: "ここ", Message: "説明", Options: options(run.MinOptions)}, run.ErrInvalidAction},
 		{"operateに結果があるとき、ErrInvalidActionを返す", run.ActionSpec{Type: run.Operate, Operation: click, Label: "ここ", Message: "説明", Outcome: run.Achieved}, run.ErrInvalidAction},
+		{"operateに確認の指定があるとき、Actionを生成する", run.ActionSpec{Type: run.Operate, Operation: click, Confirm: true, Label: "「申し込む」を押す", Message: "説明"}, nil},
 		{"requestに枠で囲む要素がないとき、Actionを生成する", run.ActionSpec{Type: run.Request, Message: "届いた確認コードを入れてください"}, nil},
 		{"requestに上限の数の枠で囲む要素があるとき、Actionを生成する", run.ActionSpec{Type: run.Request, Targets: targets(run.MaxTargets), Message: "説明"}, nil},
 		{"requestの枠で囲む要素が上限の数を超えるとき、ErrInvalidActionを返す", run.ActionSpec{Type: run.Request, Targets: targets(run.MaxTargets + 1), Message: "説明"}, run.ErrInvalidAction},
@@ -138,6 +139,7 @@ func TestNewAction(t *testing.T) {
 		{"requestに操作があるとき、ErrInvalidActionを返す", run.ActionSpec{Type: run.Request, Operation: click, Message: "説明"}, run.ErrInvalidAction},
 		{"requestに選択肢があるとき、ErrInvalidActionを返す", run.ActionSpec{Type: run.Request, Message: "説明", Options: options(run.MinOptions)}, run.ErrInvalidAction},
 		{"requestに結果があるとき、ErrInvalidActionを返す", run.ActionSpec{Type: run.Request, Message: "説明", Outcome: run.Achieved}, run.ErrInvalidAction},
+		{"requestに確認の指定があるとき、ErrInvalidActionを返す", run.ActionSpec{Type: run.Request, Confirm: true, Message: "説明"}, run.ErrInvalidAction},
 		{"askに下限の数の選択肢があるとき、Actionを生成する", run.ActionSpec{Type: run.Ask, Message: "どちらですか", Options: options(run.MinOptions)}, nil},
 		{"askに上限の数の選択肢があるとき、Actionを生成する", run.ActionSpec{Type: run.Ask, Message: "どちらですか", Options: options(run.MaxOptions)}, nil},
 		{"askに選択肢がないとき、ErrInvalidActionを返す", run.ActionSpec{Type: run.Ask, Message: "どちらですか"}, run.ErrInvalidAction},
@@ -152,6 +154,7 @@ func TestNewAction(t *testing.T) {
 		{"askに枠で囲む要素があるとき、ErrInvalidActionを返す", run.ActionSpec{Type: run.Ask, Targets: []int{1}, Message: "どちらですか", Options: options(run.MinOptions)}, run.ErrInvalidAction},
 		{"askに操作があるとき、ErrInvalidActionを返す", run.ActionSpec{Type: run.Ask, Operation: click, Message: "どちらですか", Options: options(run.MinOptions)}, run.ErrInvalidAction},
 		{"askに達成できなかった原因があるとき、ErrInvalidActionを返す", run.ActionSpec{Type: run.Ask, Message: "どちらですか", Options: options(run.MinOptions), Reason: run.ReasonUnknown}, run.ErrInvalidAction},
+		{"askに確認の指定があるとき、ErrInvalidActionを返す", run.ActionSpec{Type: run.Ask, Confirm: true, Message: "どちらですか", Options: options(run.MinOptions)}, run.ErrInvalidAction},
 		{"finishの結果がachievedで原因がないとき、Actionを生成する", run.ActionSpec{Type: run.Finish, Message: "変更しました", Outcome: run.Achieved}, nil},
 		{"finishの結果がachievedで原因があるとき、ErrInvalidActionを返す", run.ActionSpec{Type: run.Finish, Message: "説明", Outcome: run.Achieved, Reason: run.ReasonNotFound}, run.ErrInvalidAction},
 		{"finishの結果がpartially-achievedで原因があるとき、Actionを生成する", run.ActionSpec{Type: run.Finish, Message: "説明", Outcome: run.PartiallyAchieved, Reason: run.ReasonUnknown}, nil},
@@ -165,6 +168,7 @@ func TestNewAction(t *testing.T) {
 		{"finishに選択肢があるとき、ErrInvalidActionを返す", run.ActionSpec{Type: run.Finish, Message: "説明", Outcome: run.Achieved, Options: options(run.MinOptions)}, run.ErrInvalidAction},
 		{"finishに枠で囲む要素があるとき、ErrInvalidActionを返す", run.ActionSpec{Type: run.Finish, Targets: []int{1}, Message: "説明", Outcome: run.Achieved}, run.ErrInvalidAction},
 		{"finishに操作があるとき、ErrInvalidActionを返す", run.ActionSpec{Type: run.Finish, Operation: click, Message: "説明", Outcome: run.Achieved}, run.ErrInvalidAction},
+		{"finishに確認の指定があるとき、ErrInvalidActionを返す", run.ActionSpec{Type: run.Finish, Confirm: true, Message: "説明", Outcome: run.Achieved}, run.ErrInvalidAction},
 		{"説明が空白のみのとき、ErrInvalidActionを返す", run.ActionSpec{Type: run.Request, Message: " "}, run.ErrInvalidAction},
 		{"説明が上限の文字数のとき、Actionを生成する", run.ActionSpec{Type: run.Request, Message: strings.Repeat("あ", run.MaxMessageLength)}, nil},
 		{"説明が上限の文字数を超えるとき、ErrInvalidActionを返す", run.ActionSpec{Type: run.Request, Message: strings.Repeat("あ", run.MaxMessageLength+1)}, run.ErrInvalidAction},
@@ -239,6 +243,36 @@ func TestAction_Operation(t *testing.T) {
 			t.Fatal("Operation() ok = true")
 		}
 	})
+}
+
+func TestAction_Confirm(t *testing.T) {
+	// arrange
+	target := 3
+	tests := []struct {
+		name    string
+		confirm bool
+	}{
+		{"確認を指定したoperateのとき、trueを返す", true},
+		{"確認を指定していないoperateのとき、falseを返す", false},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			a, err := run.NewAction(run.ActionSpec{
+				Type: run.Operate, Operation: &run.OperationSpec{Kind: run.Click, Target: &target}, Confirm: tt.confirm, Label: "「申し込む」を押す", Message: "説明",
+			})
+			if err != nil {
+				t.Fatal(err)
+			}
+
+			// act
+			got := a.Confirm()
+
+			// assert
+			if got != tt.confirm {
+				t.Fatalf("Confirm() = %v, want %v", got, tt.confirm)
+			}
+		})
+	}
 }
 
 func TestNewAction_copies(t *testing.T) {

@@ -12,7 +12,7 @@ import (
 
 // PromptVersion は、プロンプトのバージョンを表す。
 // プロンプトの文か返答のスキーマを変えた場合は番号を上げ、prompts/navigator/CHANGELOG.md に1行を追加する。
-const PromptVersion = "navigator/8"
+const PromptVersion = "navigator/9"
 
 // navigatorPrompt は、page-agent/1 の画面に使うプロンプトを表す。
 //
@@ -110,6 +110,9 @@ func actionText(h run.HistoryItem) string {
 	b.WriteString(string(h.ActionType))
 	if h.OperationKind != "" {
 		b.WriteString(" " + string(h.OperationKind))
+	}
+	if h.Confirm {
+		b.WriteString("（確認してから実行）")
 	}
 	for _, t := range h.TargetTexts {
 		b.WriteString("「" + oneLine(t) + "」")
