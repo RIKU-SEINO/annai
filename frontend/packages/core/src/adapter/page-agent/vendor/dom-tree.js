@@ -25,6 +25,8 @@
  * @edit annai drop password inputs
  * @edit annai drop the value of inputs other than buttons, and of textareas
  * @edit annai drop text inside textareas and editable regions
+ * The other annai change:
+ * @edit annai read only same-origin iframes
  */
 
 export default (
@@ -1695,16 +1697,16 @@ export default (
 
 			// Handle iframes
 			if (tagName === 'iframe') {
-				try {
-					const iframeDoc = node.contentDocument || node.contentWindow?.document
-					if (iframeDoc) {
-						for (const child of iframeDoc.childNodes) {
-							const domElement = buildDomTree(child, node, false)
-							if (domElement) nodeData.children.push(domElement)
-						}
+				/**
+				 * @edit annai read only same-origin iframes, whose contentDocument is not null
+				 * contentWindow.document of a cross-origin iframe throws an error whose message has the page URL.
+				 */
+				const iframeDoc = node.contentDocument
+				if (iframeDoc) {
+					for (const child of iframeDoc.childNodes) {
+						const domElement = buildDomTree(child, node, false)
+						if (domElement) nodeData.children.push(domElement)
 					}
-				} catch (e) {
-					console.warn('Unable to access iframe:', e)
 				}
 			}
 			// Handle rich text editors and contenteditable elements
