@@ -41,7 +41,7 @@ flowchart LR
 
 | 層 | 役割 | 依存してよいもの |
 |---|---|---|
-| domain | 目的を果たすまでの進み具合（Run）と、そのルール。外部連携のインターフェース | 標準ライブラリだけ |
+| domain | 目的を達成するまでの進み具合（Run）と、そのルール。外部連携のインターフェース | 標準ライブラリだけ |
 | usecase | Runを開始する、続ける、などの処理の順番 | domain、`logctx` |
 | handler | HTTPのエンドポイント。生成した型とdomainの型を変換し、usecaseを呼ぶ | usecase、domain（型だけ）、仕組みのパッケージ、生成したコード |
 | infra | DynamoDB、LLMなど、外部連携の実装 | domain、仕組みのパッケージ、外部のSDK |

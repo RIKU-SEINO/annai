@@ -1,6 +1,6 @@
 # annai
 
-初めて使うWebサイトでも目的を果たせるように、画面の上で手伝うサービス。
+初めて使うWebサイトでも目的を達成できるように、画面の上で手伝うサービス。
 目的は`docs/project/`、設計は`docs/design/`、コードの書き方は`docs/guidelines/`（案内は`docs/README.md`）。
 
 ## 決まり

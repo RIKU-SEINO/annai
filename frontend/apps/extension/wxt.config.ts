@@ -5,7 +5,7 @@ import { apiBaseUrl, hostPermission } from "#/config.ts";
 export default defineConfig({
   manifest: () => ({
     name: "annai",
-    description: "初めて使うWebサイトでも目的を果たせるように、画面の上で手伝う",
+    description: "初めて使うWebサイトでも目的を達成できるように、画面の上で手伝う",
     permissions: ["activeTab", "scripting", "storage"],
     host_permissions: [hostPermission(apiBaseUrl(import.meta.env.WXT_API_BASE_URL))],
     optional_host_permissions: ["https://*/*", "http://*/*"],

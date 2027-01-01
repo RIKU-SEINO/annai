@@ -22,9 +22,9 @@ const (
 	Request ActionType = "request"
 	// Ask は、利用者に質問する操作を表す。
 	Ask ActionType = "ask"
-	// Finish は、目的を果たしたことを伝える操作を表す。
+	// Finish は、目的を達成したことを伝える操作を表す。
 	Finish ActionType = "finish"
-	// Unable は、このサイトでは目的を果たせないことを伝える操作を表す。
+	// Unable は、このサイトでは目的を達成できないことを伝える操作を表す。
 	Unable ActionType = "unable"
 )
 

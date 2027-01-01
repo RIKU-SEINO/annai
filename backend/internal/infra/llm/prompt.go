@@ -12,7 +12,7 @@ import (
 
 // PromptVersion は、プロンプトのバージョンを表す。
 // プロンプトの文か返答の形を変えたら上げ、prompts/navigator/CHANGELOG.md に1行を足す。
-const PromptVersion = "navigator/6"
+const PromptVersion = "navigator/7"
 
 // navigatorPrompt は、page-agent/1 の画面に使うプロンプトを表す。
 //

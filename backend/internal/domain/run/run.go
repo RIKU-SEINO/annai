@@ -1,4 +1,4 @@
-// Package run は、利用者が目的を果たすまでの進み具合（Run）と、そのルールを持つ。
+// Package run は、利用者が目的を達成するまでの進み具合（Run）と、そのルールを持つ。
 package run
 
 import (
@@ -26,7 +26,7 @@ type IDGenerator interface {
 	NewID() ID
 }
 
-// Run は、利用者が1つの目的を果たすまでの一連のやり取り（集約）を表す。
+// Run は、利用者が1つの目的を達成するまでの一連のやり取り（集約）を表す。
 type Run struct {
 	id        ID
 	goal      string

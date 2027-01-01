@@ -17,7 +17,7 @@ config:
   layout: elk
   themeCSS: '.actor { fill: #FFFFFF !important; stroke: #28253D !important; stroke-width: 2px !important; } .messageLine1 { stroke: #999999 !important; }'
 ---
-%% 目的: Runを始めて、目的を果たすまで「結果と新しい画面を送る → 次の操作が返る」を繰り返すことを示す
+%% 目的: Runを始めて、目的を達成するまで「結果と新しい画面を送る → 次の操作が返る」を繰り返すことを示す
 %% 読み手: annaiの開発者
 sequenceDiagram
   box rgb(240,253,250) ブラウザ
@@ -28,7 +28,7 @@ sequenceDiagram
   end
   C->>A: POST /runs（目的と画面）
   A->>C: run_id と次の操作
-  loop 目的を果たすまで
+  loop 目的を達成するまで
     Note over C: 案内か代行をする
     C->>A: POST /runs/{run_id}/steps（結果と新しい画面）
     A->>C: 次の操作
@@ -200,8 +200,8 @@ flowchart LR
 | `back` | 前の画面に戻る。進んだ先が行き止まりだったときに使う | 続く | 代行ではブラウザで戻り、案内では戻るように伝える |
 | `request` | 利用者に操作を頼む（下の一覧） | 続く | 場所と`message`と「続ける」ボタン（下の説明） |
 | `ask` | 利用者に質問する。依頼があいまいなときや、候補のどれか確信が持てないときに使う | 続く | `message`と選択肢のボタンと自由に書く欄（下の説明） |
-| `finish` | 目的を果たした | 終わる | `message`を出して閉じる |
-| `unable` | このサイトでは目的を果たせない | 終わる | `message`を出して閉じる |
+| `finish` | 目的を達成した | 終わる | `message`を出して閉じる |
+| `unable` | このサイトでは目的を達成できない | 終わる | `message`を出して閉じる |
 
 - `request`：`target`があれば場所を示す。代行でも操作しない。「続ける」が押されたら、`result: done`で新しい画面を送る
 - `ask`：答えを`answer`に入れ、`result: done`で新しい画面を送る
