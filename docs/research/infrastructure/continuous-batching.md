@@ -1,0 +1,93 @@
+# Continuous batching
+
+## 概要
+
+1tokenごとにbatchを組み直し、終わったリクエストの空きに、待っているリクエストを入れる。vLLMでは標準で使われ、同時に処理するリクエスト数の上限などを設定で変えられる。
+
+## 目的
+
+GPUは借りている時間で費用がかかるので、1枚で多くのリクエストを処理できるほど、1回の予測の費用は下がる。ただ、同時に処理する数を増やすと、1件ごとの待ち時間は伸びる。そこで、annaiの入力と出力の長さで、同時に処理する数と待ち時間の関係を調べ、待ち時間を保ったまま費用を下げる。
+
+## 手順
+
+1. annaiが送る長さの入力と出力を用意する
+2. 同時リクエスト数を1から増やし、スループットとTTFTとTPOTを測る
+3. KV cacheを量子化し、同時に処理できる数と正解率の変化を見る
+
+## 仕組み
+
+### 1件だけでは、GPUの計算能力が余る
+
+まず、1tokenを出すのにかかる時間を考える。decodeでは、1tokenごとに全部の重みをGPUのメモリから読む。重みが使うメモリを $M_w$、メモリ帯域を $BW$ とすると、1件だけを処理しているときのTPOTは、ほぼ重みを読む時間になる。
+
+$$\mathrm{TPOT} \approx \frac{M_w}{BW}$$
+
+重みが30億個ならbf16で $M_w = 6$GBになり、$BW$ が毎秒1TBなら、読むだけで約6msかかる。一方、1tokenの計算は約60億回で、GPUの計算能力からすればごく短い時間で終わる。つまり、1件だけを処理している間、1stepの時間は重みを読む時間で決まり、計算能力の大半は余っている。
+
+### まとめて計算し、終わったリクエストをすぐ入れ替える
+
+そこで、複数のリクエストを1つのbatchにまとめ、一度読んだ重みで、全員の次のtokenを同時に計算する。重みを読む量は変わらないので、batchが大きくなるまで1stepの時間はほとんど伸びず、スループットは件数の分だけ上がる。
+
+ただし、batchをまとめて始めてまとめて終える方法（static batching）では、出力の長さがそろわないと無駄が出る。短い出力のリクエストも、一番長い出力が終わるまでbatchに残り、新しいリクエストはbatchが終わるまで待つからだ。Continuous batchingは、1stepごとにbatchを組み直し、終わったリクエストの代わりに、待っているリクエストをすぐに入れる。そのため、batchの件数が減ったまま残らない。次の図は、batchに入れられるのが3件のときの2つの方法を比べる。上のstatic batchingでは、AとCが終わった後もbatchの件数が戻らず、DとEはbatchが終わるまで待つ。一方、下のcontinuous batchingでは、Aが終わった次のstepでDを、Cが終わった次のstepでEを入れる。DとEは、入った最初のstepでprefillをし、ほかのリクエストのdecodeと一緒に計算される。
+
+<p align="center"><img src="images/continuous-batching.svg" alt="batchに入れられるのが3件のとき、static batchingでは終わったリクエストの分が空いたまま残り、continuous batchingでは次のstepで待っているリクエストを入れる"></p>
+
+### 同時に処理できる数は、KV cacheで決まる
+
+では、同時に処理する数はどこまで増やせるか。各リクエストは、それまでのtokenのkeyとvalue（KV cache）を、終わるまでGPUのメモリに持ち続ける。1tokenあたりの大きさは、次のようになる。
+
+$$S_{\text{token}} = 2 \times n_{\text{layer}} \times n_{\text{kv\_head}} \times d_{\text{head}} \times b$$
+
+先頭の2はkeyとvalueの2つを、$b$ は1個のbyte数を表す。たとえば $n_{\text{layer}} = 36$、$n_{\text{kv\_head}} = 2$、$d_{\text{head}} = 128$ で、bf16なら、1tokenで約37KBになる。annaiの入力は1万token前後なので、1件で約0.37GBを使う。したがって、推論サーバーが使えるGPUのメモリを $M_{\text{GPU}}$、1件のtoken数を $L$ とすると、同時に持てる件数の上限は次のようになる。
+
+$$B_{\max} \approx \frac{M_{\text{GPU}} - M_w}{S_{\text{token}} \times L}$$
+
+分子は重みを載せた残りのメモリで、実際には計算の途中の値を置く分も引く。残りが約14GBなら、$B_{\max}$ は約37件になる。式から、上限を上げるには、重みを小さくするか、1tokenのKV cacheを小さくするか、入力を短くすればよいと読める。
+
+vLLMはKV cacheを小さなblockに分けて置くので、リクエストの長さが違っても、メモリの隙間はほとんど出ない。また、KV cacheを8bitに量子化すれば、1件の大きさが半分になり、同時に持てる数は約2倍になる。
+
+### 件数を増やすと、1件の待ち時間が伸びる
+
+ここで、実際に同時に処理している数が何で決まるかを見る。1秒に届くリクエストの数を $\lambda$、1件が届いてから答えを返すまでの時間を $T$ とすると、同時に処理している数 $B$ の平均は次のようになる（Little's law）。
+
+$$B = \lambda T$$
+
+つまり、届く数が同じでも、1件の時間が伸びれば、同時に処理する数は増える。$B$ が $B_{\max}$ に届くと、新しいリクエストはKV cacheの空きを待つので、TTFTが伸びる。
+
+一方、件数を増やすと、1stepで読むKV cacheも増える。decodeでは、各リクエストが自分のKV cacheをすべて読むので、1stepの時間は次のようになる。
+
+$$T_{\text{step}}(B) \approx \frac{M_w + B \times S_{\text{token}} \times L}{BW}$$
+
+annaiの入力は長いので、第2項がすぐに大きくなる。上の例では、$B = 16$ で読むKV cacheが約5.9GBになり、重みの6GBとほぼ並ぶ。つまり、TPOTは1件のときの約2倍になる。さらに、新しいリクエストのprefillが同じstepに入ると、そのstepはprefillの分だけ長くなる。したがって、スループットが上がり続けても、1件ごとのTPOTとTTFTは伸びていく。さらに、$T$ が伸びると、$B = \lambda T$ によって $B$ も増え、それがまた $T$ を伸ばす。そのため、届く数がある点を超えると、待ち時間は急に伸びる。
+
+## 考察すること
+
+- 同時リクエスト数を増やしたとき、TPOTが伸び始める点は何で決まるのか
+- 入力が長く出力が短いとき、スループットを抑えているのは、1回の予測のどの処理なのか
+- KV cacheが足りなくなったとき、待たせるリクエストの選び方によって、TTFTとTPOTはどう変わるのか
+- KV cacheを量子化すると、同時に処理できる数と正解率は、それぞれ何によって変わるのか
+
+## 参考
+
+- Orca: A Distributed Serving System for Transformer-Based Generative Models（Yu et al., 2022）
+  - https://www.usenix.org/conference/osdi22/presentation/yu
+  - 1stepごとにbatchを組み直すscheduling（iteration-level scheduling）の考え方と、それが要る理由
+- Efficient Memory Management for Large Language Model Serving with PagedAttention（Kwon et al., 2023）
+  - https://arxiv.org/abs/2309.06180
+  - KV cacheをblockに分けて置く方法と、それが同時に処理できる数に与える影響
+- Optimization and Tuning（vLLM）
+  - https://docs.vllm.ai/en/stable/configuration/optimization/
+  - 同時に処理する数や1stepで処理するtoken数を決める設定と、メモリが足りないときの振る舞い
+- ゼロから作るDeep Learning ❻ ―LLM編（斎藤康毅, 2026）
+  - オライリー・ジャパン。5.5節「KVキャッシュ」
+  - PrefillとDecodeの違いと、KVキャッシュの実装
+- Kubernetesで動かす生成AI ―大規模言語モデルの本番運用（Huß and Zonca, 2026）
+  - オライリー・ジャパン。4.1節「モデルとランタイムのチューニング」、5.2節「モデルサーバーのメトリクス」
+  - vLLMの設定と、TTFTやTPOTの測り方
+- AIエンジニアリング ―基盤モデルを用いたAIアプリケーション開発の基礎と実践（Huyen, 2025）
+  - オライリー・ジャパン。9章「推論の最適化」
+  - batchの組み方を含む、サービスの側での推論の最適化
+
+## 結果
+
+まだ試していない。

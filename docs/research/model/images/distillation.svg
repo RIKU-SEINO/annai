@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860 310" width="860" height="310" font-family="Hiragino Sans, Hiragino Kaku Gothic ProN, sans-serif" font-size="15" fill="#28253D">
+<rect width="860" height="310" fill="#FFFFFF"/>
+<text x="40" y="36" fill="#999" font-size="14">確率</text>
+<!-- 1.0 = 180px、基線 y = 240 -->
+<g stroke="#28253D" stroke-width="1.5">
+<line x1="60" y1="240" x2="240" y2="240"/><line x1="340" y1="240" x2="520" y2="240"/><line x1="620" y1="240" x2="800" y2="240"/>
+</g>
+<!-- 正解ラベル：1, 0, 0 -->
+<rect x="61" y="60" width="50" height="180" fill="#FFFFFF" stroke="#999" stroke-width="1.5"/>
+<!-- 教師 τ=1：0.83, 0.15, 0.02 -->
+<g fill="#F0FDFA" stroke="#2DD4BF" stroke-width="1.5">
+<rect x="341" y="90" width="50" height="150"/><rect x="405" y="213" width="50" height="27"/><rect x="469" y="236" width="50" height="4"/>
+<!-- 教師 τ=3：0.55, 0.31, 0.14 -->
+<rect x="621" y="141" width="50" height="99"/><rect x="685" y="184" width="50" height="56"/><rect x="749" y="215" width="50" height="25"/>
+</g>
+<g text-anchor="middle" font-size="14">
+<text x="86" y="52">1</text><text x="150" y="232">0</text><text x="214" y="232">0</text>
+<text x="366" y="82">0.83</text><text x="430" y="205">0.15</text><text x="494" y="228">0.02</text>
+<text x="646" y="133">0.55</text><text x="710" y="176">0.31</text><text x="774" y="207">0.14</text>
+</g>
+<g text-anchor="middle">
+<text x="86" y="262">12</text><text x="150" y="262">15</text><text x="214" y="262">7</text>
+<text x="366" y="262">12</text><text x="430" y="262">15</text><text x="494" y="262">7</text>
+<text x="646" y="262">12</text><text x="710" y="262">15</text><text x="774" y="262">7</text>
+<text x="150" y="294">正解ラベル</text>
+<text x="430" y="294">教師 τ = 1</text>
+<text x="710" y="294">教師 τ = 3</text>
+</g>
+</svg>

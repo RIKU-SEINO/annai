@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 370" width="800" height="370" font-family="Hiragino Sans, Hiragino Kaku Gothic ProN, sans-serif" font-size="15" fill="#28253D">
+<rect width="800" height="370" fill="#FFFFFF"/>
+<text x="178" y="47" text-anchor="end">送付先を変更</text>
+<rect x="190" y="30" width="262" height="24" fill="#F0FDFA" stroke="#2DD4BF" stroke-width="1.5"/>
+<text x="460" y="47">0.82</text>
+<text x="178" y="83" text-anchor="end">住所を編集</text>
+<rect x="190" y="66" width="237" height="24" fill="#F0FDFA" stroke="#2DD4BF" stroke-width="1.5"/>
+<text x="435" y="83">0.74</text>
+<text x="178" y="119" text-anchor="end">注文履歴</text>
+<rect x="190" y="102" width="195" height="24" fill="#F0FDFA" stroke="#2DD4BF" stroke-width="1.5"/>
+<text x="393" y="119">0.61</text>
+<text x="178" y="155" text-anchor="end">ヘルプ</text>
+<rect x="190" y="138" width="128" height="24" fill="#FFF7ED" stroke="#FB923C" stroke-width="1.5"/>
+<text x="326" y="155">0.40</text>
+<text x="178" y="191" text-anchor="end">検索</text>
+<rect x="190" y="174" width="112" height="24" fill="#FFF7ED" stroke="#FB923C" stroke-width="1.5"/>
+<text x="310" y="191">0.35</text>
+<text x="178" y="227" text-anchor="end">会員登録</text>
+<rect x="190" y="210" width="90" height="24" fill="#FFF7ED" stroke="#FB923C" stroke-width="1.5"/>
+<text x="288" y="227">0.28</text>
+<text x="178" y="263" text-anchor="end">利用規約</text>
+<rect x="190" y="246" width="67" height="24" fill="#FFF7ED" stroke="#FB923C" stroke-width="1.5"/>
+<text x="265" y="263">0.21</text>
+<text x="178" y="299" text-anchor="end">文字のないリンク</text>
+<rect x="190" y="282" width="16" height="24" fill="#FFF7ED" stroke="#FB923C" stroke-width="1.5"/>
+<text x="214" y="299">0.05</text>
+<line x1="30" y1="132" x2="550" y2="132" stroke="#28253D" stroke-width="1.5" stroke-dasharray="6 4"/>
+<path d="M570 30 h8 V126 h-8" fill="none" stroke="#2DD4BF" stroke-width="1.5"/>
+<text x="588" y="83.0">上位 k 件：LLMに渡す</text>
+<path d="M570 138 h8 V306 h-8" fill="none" stroke="#FB923C" stroke-width="1.5"/>
+<text x="588" y="227.0">残り：LLMに渡さない</text>
+<line x1="190" y1="326" x2="510" y2="326" stroke="#999" stroke-width="1"/>
+<line x1="190" y1="326" x2="190" y2="331" stroke="#999"/>
+<text x="190" y="348" text-anchor="middle" fill="#999" font-size="14">0</text>
+<line x1="350.0" y1="326" x2="350.0" y2="331" stroke="#999"/>
+<text x="350.0" y="348" text-anchor="middle" fill="#999" font-size="14">0.5</text>
+<line x1="510.0" y1="326" x2="510.0" y2="331" stroke="#999"/>
+<text x="510.0" y="348" text-anchor="middle" fill="#999" font-size="14">1</text>
+<text x="534" y="348" fill="#999" font-size="14">関連度 s<tspan font-size="11" dy="3">i</tspan></text>
+</svg>
