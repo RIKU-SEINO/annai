@@ -7,6 +7,6 @@ export type ExecutionResult = "done" | "failed";
 export interface ActionExecutor {
   // execute は、action を代行し、その結果を返す。
   execute(action: Action): Promise<ExecutionResult>;
-  // watch は、利用者が action の対象の要素を操作したら onActivated を呼ぶように監視し、監視を解除する関数を返す。
+  // watch は、利用者が action の対象の要素を操作すると onActivated を呼ぶように監視し、監視を解除する関数を返す。
   watch(action: Action, onActivated: () => void): () => void;
 }

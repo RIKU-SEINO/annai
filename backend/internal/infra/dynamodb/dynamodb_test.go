@@ -518,7 +518,7 @@ func TestIdempotencyStore(t *testing.T) {
 		}
 	})
 
-	t.Run("項目が削除されているとき、Completeは返答だけの項目を作成せずにErrLockLostを返す", func(t *testing.T) {
+	t.Run("項目が削除されているとき、Completeは返答のみの項目を作成せずにErrLockLostを返す", func(t *testing.T) {
 		// act
 		err := store.Complete(ctx, "k-complete-missing", lock.Token, resp, now.Add(time.Hour))
 

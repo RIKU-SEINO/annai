@@ -4,8 +4,8 @@
   <!-- 列の見出し -->
   <g font-size="13" fill="#666">
     <text x="200" y="28">先頭からのtoken（長さは比例しない）</text>
-    <text x="730" y="28">待っている数</text>
-    <text x="850" y="28">送り先</text>
+    <text x="730" y="28">待機中の数</text>
+    <text x="850" y="28">転送先</text>
   </g>
 
   <!-- 位置をそろえる補助線 -->
@@ -15,7 +15,7 @@
   </g>
 
   <!-- リクエスト -->
-  <text x="40" y="66">届いたリクエスト</text>
+  <text x="40" y="66">到着したリクエスト</text>
   <g>
     <rect x="200" y="46" width="180" height="32" fill="#FFFFFF" stroke="#28253D" stroke-width="1.3"/>
     <text x="290" y="67" text-anchor="middle">system prompt</text>
@@ -28,7 +28,7 @@
 
   <!-- サーバー1 -->
   <text x="40" y="146">推論サーバー1</text>
-  <text x="40" y="164" font-size="12" fill="#666">持っているKV cache</text>
+  <text x="40" y="164" font-size="12" fill="#666">保持するKV cache</text>
   <rect x="200" y="132" width="180" height="32" fill="#F0FDFA" stroke="#2DD4BF" stroke-width="1.5"/>
   <text x="290" y="153" text-anchor="middle">system prompt</text>
   <rect x="380" y="132" width="100" height="32" fill="#F0FDFA" stroke="#2DD4BF" stroke-width="1.5"/>
@@ -41,11 +41,11 @@
     <rect x="756" y="136" width="20" height="24"/>
     <rect x="782" y="136" width="20" height="24"/>
   </g>
-  <text x="850" y="153" font-size="15" fill="#0F9F8C">送る</text>
+  <text x="850" y="153" font-size="15" fill="#0F9F8C">選ぶ</text>
 
   <!-- サーバー2 -->
   <text x="40" y="246">推論サーバー2</text>
-  <text x="40" y="264" font-size="12" fill="#666">持っているKV cache</text>
+  <text x="40" y="264" font-size="12" fill="#666">保持するKV cache</text>
   <rect x="200" y="232" width="180" height="32" fill="#F0FDFA" stroke="#2DD4BF" stroke-width="1.5"/>
   <text x="290" y="253" text-anchor="middle">system prompt</text>
   <rect x="380" y="232" width="100" height="32" fill="#FFF7ED" stroke="#FB923C" stroke-width="1.5"/>
@@ -54,5 +54,5 @@
   <path d="M200 272 v6 h180 v-6" fill="none" stroke="#2DD4BF"/>
   <text x="290" y="294" text-anchor="middle" font-size="13" fill="#0F9F8C">一致 1,500 token</text>
   <rect x="730" y="236" width="20" height="24" fill="#FFFFFF" stroke="#28253D" stroke-width="1.2"/>
-  <text x="850" y="253" font-size="15" fill="#999">送らない</text>
+  <text x="850" y="253" font-size="15" fill="#999">選ばない</text>
 </svg>

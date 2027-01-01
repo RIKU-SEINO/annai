@@ -114,7 +114,7 @@ func (r *statusRecorder) Unwrap() http.ResponseWriter {
 // corsMaxAge は、ブラウザがプリフライトの結果をキャッシュしてよい時間を表す。
 const corsMaxAge = 10 * time.Minute
 
-// cors は、allowed に含まれるオリジンにだけ CORS のヘッダーを付けるミドルウェアを返す。
+// cors は、allowed に含まれるオリジンのみに CORS のヘッダーを付けるミドルウェアを返す。
 func cors(allowed []string) func(http.Handler) http.Handler {
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {

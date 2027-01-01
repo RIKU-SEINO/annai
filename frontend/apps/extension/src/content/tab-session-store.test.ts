@@ -36,7 +36,7 @@ describe("createTabSessionStore", () => {
     expect(await tab2.load()).toBeUndefined();
   });
 
-  it("削除したとき、そのタブの値だけを削除する", async () => {
+  it("削除したとき、そのタブの値のみを削除する", async () => {
     // arrange
     const { area, items } = memoryArea();
     const tab1 = createTabSessionStore(area, 1);

@@ -32,7 +32,7 @@ type Response struct {
 }
 
 // Outcome は、Begin の結果を表す。
-// State が Replay のときだけ、Response が入る。
+// State が Replay のときのみ、Response が入る。
 type Outcome struct {
 	State    State
 	Response Response

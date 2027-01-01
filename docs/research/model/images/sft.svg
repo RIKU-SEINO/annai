@@ -21,9 +21,9 @@
 <rect x="782" y="76" width="76" height="36" fill="#F0FDFA" stroke="#2DD4BF" stroke-width="1.5"/>
 <text x="820" y="99" text-anchor="middle">}</text>
 <!-- 損失の例 -->
-<text x="736" y="36" text-anchor="middle" font-size="14">12 を出す確率が 0.3 なら</text>
+<text x="736" y="36" text-anchor="middle" font-size="14">12 を出力する確率が 0.3 の場合</text>
 <text x="736" y="58" text-anchor="middle" font-size="14">損失は −log 0.3 ≈ 1.2</text>
-<text x="148" y="50" text-anchor="middle" font-size="12" fill="#999">入力の部分は</text><text x="148" y="66" text-anchor="middle" font-size="12" fill="#999">損失に入れない</text>
+<text x="148" y="50" text-anchor="middle" font-size="12" fill="#999">入力の部分は</text><text x="148" y="66" text-anchor="middle" font-size="12" fill="#999">損失に含めない</text>
 <!-- LLM -->
 <rect x="110" y="150" width="748" height="36" fill="#FFFFFF" stroke="#28253D" stroke-width="1.5"/>
 <text x="484" y="173" text-anchor="middle">LLM</text>
@@ -68,5 +68,5 @@
 <path d="M110 270 v6 H270 v-6" fill="none" stroke="#999" stroke-width="1"/>
 
 <path d="M278 270 v6 H858 v-6" fill="none" stroke="#999" stroke-width="1"/>
-<text x="568" y="298" text-anchor="middle" font-size="14" fill="#999">モデルの出力ではなく正解を入れる</text>
+<text x="568" y="298" text-anchor="middle" font-size="14" fill="#999">モデルの出力ではなく正解を入力する</text>
 </svg>

@@ -221,7 +221,7 @@ func TestNavigator_Decide(t *testing.T) {
 				t.Fatalf("decision = %+v, err = %v", d, err)
 			}
 		}},
-		{"スキーマに合わずに停止したとき、1回だけリトライし、トークン数を合算する", []reply{{stopReason: "schema_enforcement_failed"}, {stopReason: "end_turn", text: clickAnswer}}, func(t *testing.T, d run.Decision, err error) {
+		{"スキーマに合わずに停止したとき、1回のみリトライし、トークン数を合算する", []reply{{stopReason: "schema_enforcement_failed"}, {stopReason: "end_turn", text: clickAnswer}}, func(t *testing.T, d run.Decision, err error) {
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -559,8 +559,8 @@ func TestSchemaProblems(t *testing.T) {
 		schema string
 		want   int
 	}{
-		{"使用できるキーワードだけのとき、問題を返さない", `{"type":"object","properties":{"a":{"type":"array","minItems":1,"items":{"type":"string"}}},"required":["a"],"additionalProperties":false}`, 0},
-		{"プロパティの名前がキーワードと同じでも、問題にしない", `{"type":"object","properties":{"not":{"type":"string"}},"additionalProperties":false}`, 0},
+		{"使用できるキーワードのみのとき、問題を返さない", `{"type":"object","properties":{"a":{"type":"array","minItems":1,"items":{"type":"string"}}},"required":["a"],"additionalProperties":false}`, 0},
+		{"プロパティの名前がキーワードと同じであっても、問題にしない", `{"type":"object","properties":{"not":{"type":"string"}},"additionalProperties":false}`, 0},
 		{"notがあるとき、問題にする", `{"not":{"type":"string"}}`, 1},
 		{"x-で始まるキーワードがあるとき、問題にする", `{"type":"string","x-order":1}`, 1},
 		{"ネストしたスキーマにmultipleOfがあるとき、問題にする", `{"type":"object","properties":{"a":{"type":"integer","multipleOf":2}},"additionalProperties":false}`, 1},

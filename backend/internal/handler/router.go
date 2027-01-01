@@ -120,7 +120,7 @@ func trackWrites(next http.Handler) http.Handler {
 }
 
 // paramProblem は、パラメーターの誤り err に対応する problem と、ログに出力する値を返す。
-// err の文はパスの値を含むことがあるため、ログにはパラメーターの名前だけを出力する。
+// err の文はパスの値を含むことがあるため、ログにはパラメーターの名前のみを出力する。
 func paramProblem(err error) (problem, slog.Attr) {
 	if paramErr, ok := errors.AsType[*oapi.InvalidParamFormatError](err); ok {
 		attr := slog.String("param", paramErr.ParamName)

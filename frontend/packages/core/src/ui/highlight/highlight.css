@@ -1,4 +1,4 @@
-/* highlight.css は、ハイライトのスタイルを表す。Shadow Root の中だけで読み込む。色は theme.css の変数で参照する。 */
+/* highlight.css は、ハイライトのスタイルを表す。Shadow Root の中のみで読み込む。色は theme.css の変数で参照する。 */
 .annai-highlight {
   position: fixed;
   inset: 0;

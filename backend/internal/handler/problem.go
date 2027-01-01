@@ -15,7 +15,7 @@ import (
 	"github.com/RIKU-SEINO/annai/backend/internal/idempotency"
 )
 
-// retryDetail は、時間をおいて再送してほしいときの detail を表す。
+// retryDetail は、時間をおいた再送を求めるときの detail を表す。
 const retryDetail = "しばらく待ってから、もう一度お試しください。"
 
 // defaultRetryAfter は、待ち時間が不明な busy に付ける Retry-After の時間を表す。
@@ -105,7 +105,7 @@ func toProblem(err error) problem {
 	return internalProblem()
 }
 
-// busyProblem は、retryAfter だけ待ってほしいときの problem を返す。
+// busyProblem は、retryAfter の間、再送を待つよう求めるときの problem を返す。
 func busyProblem(retryAfter time.Duration) problem {
 	p := newProblem(http.StatusServiceUnavailable, "busy", "混み合っています", retryDetail)
 	p.retryAfter = retryAfter
@@ -159,7 +159,7 @@ func errorResponse(ctx context.Context, err error) problem {
 }
 
 // logFailure は、p を返す失敗を、クライアントのエラーは Info、サーバーのエラーは Error のレベルでログに出力する。
-// err はログのレベルと詳細を決めるためだけに使い、エラーの文は attrs で渡したときだけ出力する。
+// err はログのレベルと詳細を決めるためにのみ使い、エラーの文は attrs で渡したときのみ出力する。
 func logFailure(ctx context.Context, p problem, err error, attrs ...slog.Attr) {
 	level := slog.LevelInfo
 	// クライアントが切断したリクエストは、サーバーのエラーではないため、Error にしない。

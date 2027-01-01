@@ -23,7 +23,7 @@ const (
 )
 
 // ownedLockCondition は、項目がまだ処理中で、ロックが :token のものであることを表す条件式を表す。
-// 項目が削除されていても条件に合わないため、Complete で返答だけの項目を作成しない。
+// 項目が削除されていても条件に合わないため、Complete で返答のみの項目を作成しない。
 const ownedLockCondition = "#s = :processing AND #t = :token"
 
 // IdempotencyStore は、idempotency.Store を DynamoDB で実装する。

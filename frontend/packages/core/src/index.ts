@@ -34,7 +34,7 @@ export type AnnaiOptions = Readonly<{
 // Annai は、起動した annai のインスタンスを表す。
 export type Annai = Readonly<{
   // toggle は、パネルが開いていれば折りたたみ、折りたたんでいれば開く。
-  // 折りたたんでも、Run は継続する。
+  // 折りたたんだ場合も、Run は継続する。
   toggle: () => void;
   // unmount は、annai の UI をアンマウントする。
   unmount: () => void;
@@ -67,7 +67,7 @@ export function createAnnai(options: AnnaiOptions): Annai {
   return { toggle: () => layout.toggle(), unmount: () => render(null, container) };
 }
 
-// sleep は、window のタイマーで ms だけ待機する Promise を返す。
+// sleep は、window のタイマーで ms の間待機する Promise を返す。
 function sleep(window: Window, ms: number): Promise<void> {
   return new Promise((resolve) => window.setTimeout(resolve, ms));
 }

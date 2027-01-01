@@ -43,7 +43,7 @@ export function createDomActionExecutor(options: DomActionExecutorOptions): Acti
 }
 
 // click は、利用者がクリックしたときと同じ順番で、element にイベントを dispatch する。
-// click だけを dispatch すると、pointerdown や mousedown で動くサイトのコンポーネントが反応しない。
+// click のみを dispatch すると、pointerdown や mousedown で動くサイトのコンポーネントが反応しない。
 function click(element: HTMLElement): void {
   element.scrollIntoView({ block: "center" });
   const init = { bubbles: true, cancelable: true, composed: true };

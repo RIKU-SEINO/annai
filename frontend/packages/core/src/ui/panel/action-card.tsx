@@ -4,7 +4,7 @@ import type { CardStatus } from "#/model/timeline.ts";
 import { cardTitles, statusLabels, statusSymbols } from "#/ui/messages.ts";
 import { ActionButtons } from "#/ui/panel/action-buttons.tsx";
 
-// ActionCardProps は、ActionCard の props を表す。active なら、操作のボタンを表示する。
+// ActionCardProps は、ActionCard の props を表す。active の場合は、操作のボタンを表示する。
 export type ActionCardProps = Readonly<{
   action: Action;
   status: CardStatus;

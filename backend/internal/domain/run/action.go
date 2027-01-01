@@ -18,7 +18,7 @@ const (
 	// Back は、前の画面に戻る操作を表す。
 	Back ActionType = "back"
 	// Request は、利用者に操作を依頼する操作を表す。
-	// 代行の実行モードでも、annai は操作しない。
+	// 代行の実行モードであっても、annai は操作しない。
 	Request ActionType = "request"
 	// Ask は、利用者に質問する操作を表す。
 	Ask ActionType = "ask"

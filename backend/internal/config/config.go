@@ -1,4 +1,4 @@
-// Package config は、環境変数から設定を起動時に1回だけ読み込む。
+// Package config は、環境変数から設定を起動時に1回のみ読み込む。
 package config
 
 import (
@@ -69,7 +69,7 @@ func load(getenv func(string) string) (Config, error) {
 	return cfg, nil
 }
 
-// LoadDynamoDB は、環境変数から DynamoDB の設定だけを生成する。
+// LoadDynamoDB は、環境変数から DynamoDB の設定のみを生成する。
 func LoadDynamoDB() DynamoDB {
 	return loadDynamoDB(&reader{getenv: os.Getenv})
 }

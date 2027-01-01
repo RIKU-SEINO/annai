@@ -1,6 +1,6 @@
 # 開発環境
 
-ホストにインストールするものを増やさないため、開発に使うツールはすべてコンテナにインストールする。ホストに必要なものは、DockerとChromeだけにする。
+ホストにインストールするものを増やさないため、開発に使うツールはすべてコンテナにインストールする。ホストに必要なものは、DockerとChromeのみにする。
 
 ## 原則
 
@@ -41,8 +41,8 @@ make clean              # 停止して、キャッシュのボリュームも削
 | 対象 | アクセス先 |
 |---|---|
 | annai API | ホストの`http://localhost:8080`（`workspace`の8080番） |
-| 拡張機能の開発用サーバー（WXT）、動作確認用のページ | ホストの`localhost:3000`（`workspace`の3000番）。どちらか一方だけを起動する |
-| DynamoDB Local | `workspace`の中から`$DYNAMODB_ENDPOINT`でアクセスする。データはメモリにだけ置き、停止すると消える |
+| 拡張機能の開発用サーバー（WXT）、動作確認用のページ | ホストの`localhost:3000`（`workspace`の3000番）。どちらか一方のみを起動する |
+| DynamoDB Local | `workspace`の中から`$DYNAMODB_ENDPOINT`でアクセスする。データはメモリにのみ置き、停止すると消える |
 
 ## ホストのChromeで動作を確認する
 
@@ -52,9 +52,9 @@ LLMのキーなしで、拡張機能とannai APIを接続して動作を確認�
 2. 動作確認用のページを配信する：`bin/dev sh -c 'cd frontend/apps/extension && pnpm dev-pages'`
 3. 拡張機能をビルドする：`bin/dev sh -c 'cd frontend/apps/extension && pnpm build'`。APIのURLを変更するときは`WXT_API_BASE_URL`を渡す
 4. Chromeの`chrome://extensions`でデベロッパーモードを有効にし、「パッケージ化されていない拡張機能を読み込む」で`frontend/apps/extension/.output/chrome-mv3`を選択する
-5. `http://localhost:3000/`を開き、ツールバーのannaiのボタンをクリックする。オリジンの権限を求められたら許可する
+5. `http://localhost:3000/`を開き、ツールバーのannaiのボタンをクリックする。オリジンの権限を求められた場合は許可する
 
-APIへのリクエストはバックグラウンドスクリプトから送信するため、`CORS_ALLOWED_ORIGINS`に拡張機能のオリジンを追加しなくてよい。再ビルドしたら、`chrome://extensions`で再読み込みする。
+APIへのリクエストはバックグラウンドスクリプトから送信するため、`CORS_ALLOWED_ORIGINS`に拡張機能のオリジンを追加しなくてよい。再ビルドした後は、`chrome://extensions`で再読み込みする。
 
 ## 場面ごとのルール
 
@@ -63,5 +63,5 @@ APIへのリクエストはバックグラウンドスクリプトから送信�
 | コマンドは`bin/dev`を通して実行する。ホストに`go`や`pnpm`をインストールして実行しない | 必須 | ホストとコンテナで、バージョンが食い違わないようにする |
 | ツールを追加するときや、バージョンを上げるときは、`.devcontainer/Dockerfile`を変更する | 必須 | バージョンを1か所で決める |
 | 外部からダウンロードするバイナリは、公開されているチェックサムで検証してからインストールする | 必須 | ダウンロードの途中で改ざんされたものをインストールしない |
-| LLMとLangfuseのキーは`backend/.env`に書く。`backend/.env.example`には名前だけを書く | 必須 | キーをコミットしない（[backend/config.md](backend/config.md)） |
-| ポートは`127.0.0.1`にだけ公開する | 必須 | 同じネットワークのほかの機器から、ホストのAPIを呼び出せないようにする |
+| LLMとLangfuseのキーは`backend/.env`に書く。`backend/.env.example`には名前のみを書く | 必須 | キーをコミットしない（[backend/config.md](backend/config.md)） |
+| ポートは`127.0.0.1`にのみ公開する | 必須 | 同じネットワークのほかの機器から、ホストのAPIを呼び出せないようにする |

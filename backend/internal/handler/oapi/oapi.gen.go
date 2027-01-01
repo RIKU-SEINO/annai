@@ -77,23 +77,23 @@ type Action struct {
 	// Message パネルに表示する説明。request では依頼の内容を、ask では質問を書く
 	Message string `json:"message"`
 
-	// Options 質問の選択肢。ask のときだけ、2〜4つ含む
+	// Options 質問の選択肢。ask のときのみ、2〜4つ含む
 	Options *[]Option `json:"options,omitempty"`
 
-	// Target 操作する要素のインデックス。click と input では必須で、request ではハイライトできる要素があるときだけ含む
+	// Target 操作する要素のインデックス。click と input では必須で、request ではハイライトできる要素があるときのみ含む
 	Target *int32 `json:"target,omitempty"`
 
 	// Type 次の操作の種類。finish と unable で Run が終了する
 	Type ActionType `json:"type"`
 
-	// Value 入力する内容。input のときだけ含む
+	// Value 入力する内容。input のときのみ含む
 	Value *string `json:"value,omitempty"`
 }
 
 // ActionType 次の操作の種類。finish と unable で Run が終了する
 type ActionType string
 
-// Answer ask への利用者の回答。option と text のどちらか1つだけを含める
+// Answer ask への利用者の回答。option と text のどちらか1つのみを含める
 type Answer struct {
 	// Option 選んだ選択肢の番号（0 から）
 	Option *int32 `json:"option,omitempty"`
@@ -104,7 +104,7 @@ type Answer struct {
 
 // ContinueRunRequest defines model for ContinueRunRequest.
 type ContinueRunRequest struct {
-	// Answer 前の操作が ask のときだけ含められる
+	// Answer 前の操作が ask のときのみ含められる
 	Answer *Answer `json:"answer,omitempty"`
 
 	// Page 画面。入力欄の値は含まない

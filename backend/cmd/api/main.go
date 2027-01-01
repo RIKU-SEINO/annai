@@ -44,7 +44,7 @@ func main() {
 	}
 }
 
-// serve は、依存を構築してサーバーを起動し、停止のシグナルを受けたら終了する。
+// serve は、依存を構築してサーバーを起動し、停止のシグナルを受けると終了する。
 func serve() error {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
@@ -106,7 +106,7 @@ func newNavigator(cfg config.Config) (run.Navigator, error) {
 	return anthropic.NewNavigator(anthropic.Config{APIKey: cfg.LLMAPIKey.Value(), Model: cfg.LLMModel, Effort: cfg.LLMEffort, Timeout: cfg.LLMTimeout})
 }
 
-// serveUntilDone は、srv で ln のリクエストを処理し、ctx が終了したら、処理中のリクエストを shutdownTimeout まで待ってから停止する。
+// serveUntilDone は、srv で ln のリクエストを処理し、ctx が終了すると、処理中のリクエストを shutdownTimeout まで待ってから停止する。
 func serveUntilDone(ctx context.Context, srv *http.Server, ln net.Listener, shutdownTimeout time.Duration) error {
 	errCh := make(chan error, 1)
 	go func() { errCh <- srv.Serve(ln) }()

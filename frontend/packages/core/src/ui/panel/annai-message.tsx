@@ -1,6 +1,6 @@
 import { messages } from "#/ui/messages.ts";
 
-// AnnaiMessageProps は、AnnaiMessage の props を表す。tone が error なら、エラーのメッセージとして表示する。
+// AnnaiMessageProps は、AnnaiMessage の props を表す。tone が error の場合は、エラーのメッセージとして表示する。
 export type AnnaiMessageProps = Readonly<{ text: string; tone?: "normal" | "error" }>;
 
 // AnnaiMessage は、annai のメッセージを、吹き出しなしの左寄せで返す。

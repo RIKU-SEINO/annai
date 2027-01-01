@@ -24,7 +24,7 @@ describe("isAllowedUrl", () => {
     expect(allowed).toBe(expected);
   });
 
-  it("APIのURLにパスがあるとき、その配下だけを許可する", () => {
+  it("APIのURLにパスがあるとき、その配下のみを許可する", () => {
     // act
     const results = [
       isAllowedUrl("https://api.example/annai/runs", "https://api.example/annai"),
@@ -53,7 +53,7 @@ describe("proxyFetch", () => {
     expect(calls).toBe(0);
   });
 
-  it("レスポンスがあるとき、ステータスと本文と、Content-TypeとRetry-Afterだけを返す", async () => {
+  it("レスポンスがあるとき、ステータスと本文と、Content-TypeとRetry-Afterのみを返す", async () => {
     // arrange
     const fetch = async (): Promise<Response> =>
       new Response('{"status":503}', {

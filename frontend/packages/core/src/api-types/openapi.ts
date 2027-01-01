@@ -47,16 +47,16 @@ export interface components {
             type: components["schemas"]["ActionType"];
             /**
              * Format: int32
-             * @description 操作する要素のインデックス。click と input では必須で、request ではハイライトできる要素があるときだけ含む
+             * @description 操作する要素のインデックス。click と input では必須で、request ではハイライトできる要素があるときのみ含む
              */
             target?: number;
-            /** @description 入力する内容。input のときだけ含む */
+            /** @description 入力する内容。input のときのみ含む */
             value?: string;
             /** @description 操作を表す短い文言。ハイライトした要素の横とパネルに表示する。click と input では含み、request では含むことがある */
             label?: string;
             /** @description パネルに表示する説明。request では依頼の内容を、ask では質問を書く */
             message: string;
-            /** @description 質問の選択肢。ask のときだけ、2〜4つ含む */
+            /** @description 質問の選択肢。ask のときのみ、2〜4つ含む */
             options?: components["schemas"]["Option"][];
         };
         /**
@@ -64,7 +64,7 @@ export interface components {
          * @enum {string}
          */
         ActionType: "click" | "input" | "back" | "request" | "ask" | "finish" | "unable";
-        /** @description ask への利用者の回答。option と text のどちらか1つだけを含める */
+        /** @description ask への利用者の回答。option と text のどちらか1つのみを含める */
         Answer: {
             /**
              * Format: int32
@@ -76,7 +76,7 @@ export interface components {
         };
         ContinueRunRequest: {
             result: components["schemas"]["StepResult"];
-            /** @description 前の操作が ask のときだけ含められる */
+            /** @description 前の操作が ask のときのみ含められる */
             answer?: components["schemas"]["Answer"];
             page: components["schemas"]["Page"];
         };

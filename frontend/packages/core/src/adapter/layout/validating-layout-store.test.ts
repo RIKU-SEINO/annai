@@ -3,7 +3,7 @@ import { createValidatingLayoutStore, parseLayout } from "#/adapter/layout/valid
 
 describe("parseLayout", () => {
   it.each([
-    ["開閉の状態だけがある", { collapsed: false }],
+    ["開閉の状態のみがある", { collapsed: false }],
     ["位置と大きさがある", { collapsed: true, position: { right: 16, bottom: 24 }, size: { width: 360, height: 240 } }],
   ])("%sとき、そのまま返す", (_name, value) => {
     // Act

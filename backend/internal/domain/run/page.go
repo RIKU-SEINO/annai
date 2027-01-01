@@ -103,7 +103,7 @@ func checkFormat(format string) error {
 	return nil
 }
 
-// URL は、オリジンとパスだけの URL を返す。
+// URL は、オリジンとパスのみの URL を返す。
 func (p Page) URL() string { return p.url }
 
 // Title は、画面のタイトルを返す。

@@ -61,7 +61,7 @@
             "items": {
                 "$ref": "NavigatorOption.json"
             },
-            "description": "ask のときだけ選択肢を含める。ほかの種類では空の配列にする"
+            "description": "ask のときのみ選択肢を含める。ほかの種類では空の配列にする"
         },
         "note": {
             "type": "string",

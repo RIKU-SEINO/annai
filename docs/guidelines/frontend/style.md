@@ -34,10 +34,10 @@
 | ルール | 強さ | 理由 |
 |---|---|---|
 | パッケージの中のファイルは、`#/`から始めて拡張子まで書く（例：`#/model/action.ts`）。`#/`は`package.json`の`imports`で`src/`を指す | 必須 | どのファイルからimportしても同じ書き方になる。Node、TypeScript、Vite、Vitestが同じ設定を読み込むため、別名を2か所に書かずに済む。拡張子がないと、Viteが`imports`を解決できない |
-| 相対パス（`./`、`../`）で`import`しない | 必須 | 書き方を1つにする。層のルールを、パスの先頭だけでlintで検証できる |
-| 型だけを使うときは、`import type`で書く | 必須 | ビルドに不要なコードを残さない |
+| 相対パス（`./`、`../`）で`import`しない | 必須 | 書き方を1つにする。層のルールを、パスの先頭のみでlintで検証できる |
+| 型のみを使うときは、`import type`で書く | 必須 | ビルドに不要なコードを残さない |
 | ファイル同士で、循環して`import`しない | 必須 | 読み込みの順番で壊れるコードを作らない |
-| 中身を再`export`するだけのファイルを作らない。パッケージの入口（`packages/core/src/index.ts`）だけは例外にする | 必須 | 定義した箇所を、`import`の行で分かるようにする |
+| 中身の再`export`のみを行うファイルを作らない。パッケージの入口（`packages/core/src/index.ts`）のみ例外にする | 必須 | 定義した箇所を、`import`の行で分かるようにする |
 | `import`の並びは、外部のパッケージ、`#/`の順にする | 必須 | 並び順を考えずに済む |
 
 これらは、Biome（`noRestrictedImports`、`useImportType`、`noImportCycles`、`noBarrelFile`、`noReExportAll`、`organizeImports`）で検証する。

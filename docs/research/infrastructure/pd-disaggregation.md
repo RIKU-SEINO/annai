@@ -18,17 +18,17 @@ annaiの入力は長いので、1件のprefillが長い時間GPUを占める。�
 
 ### prefillは計算で、decodeはメモリ帯域で決まる
 
-まず、2つの処理の性質を比べる。どちらも、1stepごとに全部の重みをメモリから読み出す。違うのは、一度読み出した重みで計算するtoken数だ。prefillは入力の全tokenをまとめて計算するので、annaiなら1万token分の計算に重みを再利用できる。一方、decodeは各リクエストで1tokenずつなので、同時に処理する件数の分しか再利用できない。
+まず、2つの処理の性質を比べる。どちらも、1stepごとにすべての重みをメモリから読み出す。違うのは、一度読み出した重みで計算するtoken数だ。prefillは入力の全tokenをまとめて計算するので、annaiの場合は1万token分の計算に重みを再利用できる。一方、decodeは各リクエストで1tokenずつであるため、同時に処理する件数の分しか再利用できない。
 
 GPUは、1byte読み出すあいだに数百回計算できる。したがって、1万tokenのprefillは計算能力で、数件から数十件のdecodeはメモリ帯域で、速さが決まる。重みの数を $N$、入力の長さを $L$、GPUの実効の計算速度を $F$、重みが使うメモリを $M_w$、メモリ帯域を $BW$ とすると、それぞれの時間は次のようになる。
 
 $$T_{\text{prefill}} \approx \frac{2NL}{F}, \qquad \mathrm{TPOT} \approx \frac{M_w}{BW}$$
 
-前者は計算の回数を計算速度で、後者は読み出す量をメモリ帯域で割っている。重みが30億個で、$F$ が毎秒100兆回、$BW$ が毎秒1TBなら、$T_{\text{prefill}}$ は約0.6秒、1件だけのTPOTは約6msになる。prefillの式にはメモリ帯域が、decodeの式には計算速度が現れないので、速くする手段も別になる。
+前者は計算の回数を計算速度で、後者は読み出す量をメモリ帯域で割っている。重みが30億個で、$F$ が毎秒100兆回、$BW$ が毎秒1TBの場合、$T_{\text{prefill}}$ は約0.6秒、1件のみのTPOTは約6msになる。prefillの式にはメモリ帯域が、decodeの式には計算速度が現れないので、速くする手段も別になる。
 
 ### 同じGPUで混ぜると、decodeが停止する
 
-そのため、同じGPUで2つを混ぜると、decodeが重いprefillを待つことになる。1stepにprefillが入ると、そのstepの時間は、prefillの計算にかかる時間まで伸びる。たとえば、1万tokenのprefillに0.6秒かかるなら、同じstepで処理されるほかのリクエストは、0.6秒のあいだtokenを生成できない。ふだんのTPOTが15msなら、その1tokenだけ40倍に伸びる。長い入力が次々に到着すると、この伸びがTPOTのp99に現れる。
+そのため、同じGPUで2つを混ぜると、decodeが重いprefillを待つことになる。1stepにprefillが入ると、そのstepの時間は、prefillの計算にかかる時間まで伸びる。たとえば、1万tokenのprefillに0.6秒かかる場合、同じstepで処理されるほかのリクエストは、0.6秒のあいだtokenを生成できない。ふだんのTPOTが15msの場合、その1tokenのみ40倍に伸びる。長い入力が次々に到着すると、この伸びがTPOTのp99に現れる。
 
 ### 分ければ停止しないが、KV cacheの転送が必要になる
 
@@ -40,17 +40,17 @@ $$T_{\text{prefill}} \approx \frac{2NL}{F}, \qquad \mathrm{TPOT} \approx \frac{M
 
 $$S_{\text{KV}} = 2 \times n_{\text{layer}} \times n_{\text{kv\_head}} \times d_{\text{head}} \times L \times b$$
 
-先頭の2はkeyとvalueの2つを、$b$ は1個のbyte数を表す。$n_{\text{layer}} = 36$、$n_{\text{kv\_head}} = 2$、$d_{\text{head}} = 128$ で、bf16なら、1万tokenで約0.37GBになる。GPU間のinterconnectの帯域を $BW_{\text{link}}$ とすると、転送する時間は次のようになり、この時間はTTFTに足される。
+先頭の2はkeyとvalueの2つを、$b$ は1個のbyte数を表す。$n_{\text{layer}} = 36$、$n_{\text{kv\_head}} = 2$、$d_{\text{head}} = 128$ で、bf16の場合、1万tokenで約0.37GBになる。GPU間のinterconnectの帯域を $BW_{\text{link}}$ とすると、転送する時間は次のようになり、この時間はTTFTに足される。
 
 $$T_{\text{transfer}} = \frac{S_{\text{KV}}}{BW_{\text{link}}}$$
 
-毎秒25GBのinterconnectなら約15ms、毎秒1.25GBのinterconnectなら約0.3秒かかる。
+毎秒25GBのinterconnectの場合は約15ms、毎秒1.25GBのinterconnectの場合は約0.3秒かかる。
 
 したがって、分離が有利になるのは、decodeが停止しないことで減る待ち時間が、$T_{\text{transfer}}$ を上回るときだ。また、prefillとdecodeのGPUの数の比が、到着するリクエストの入力と出力の長さに合わないと、片方のGPUが遊休になる。
 
 ### 1枚のGPUでは、prefillを区切る
 
-一方、同じ問題は、GPUを分けずに解くこともできる。chunked prefillは、長い入力を一定のtoken数ずつに区切り、1stepに1区切りだけを、ほかのリクエストのdecodeと一緒に計算する。1stepで計算するtoken数が抑えられるので、ほかのリクエストのTPOTの伸びも抑えられる。
+一方、同じ問題は、GPUを分けずに解くこともできる。chunked prefillは、長い入力を一定のtoken数ずつに区切り、1stepに1区切りのみを、ほかのリクエストのdecodeと一緒に計算する。1stepで計算するtoken数が抑えられるので、ほかのリクエストのTPOTの伸びも抑えられる。
 
 その代わり、1件のprefillは複数のstepに分かれ、そのリクエストのTTFTは少し伸びる。たとえば2,048tokenずつに区切ると、1万tokenの入力は5stepで処理し終える。KV cacheを転送せずに済むので、GPU1枚で試せる。
 

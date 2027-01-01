@@ -24,7 +24,7 @@ export type DragHandleProps = Pick<
 // ドラッグハンドルの中のボタンをクリックしたときは、ドラッグを開始しない。
 export function usePointerDrag(handlers: DragHandlers): DragHandleProps {
   const origin = useRef<Readonly<{ x: number; y: number }> | undefined>(undefined);
-  // end は、ドラッグ中ならドラッグを終了する。
+  // end は、ドラッグ中の場合はドラッグを終了する。
   const end = (): void => {
     if (origin.current === undefined) return;
     origin.current = undefined;

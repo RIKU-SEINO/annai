@@ -59,7 +59,7 @@ func (s *memoryStore) Begin(_ context.Context, key, hash string, lock idempotenc
 	}
 }
 
-// Complete は、本番の実装と同じく、token のロックだけを返答に置き換える。
+// Complete は、本番の実装と同じく、token のロックのみを返答に置き換える。
 func (s *memoryStore) Complete(_ context.Context, key, token string, resp idempotency.Response, expiresAt time.Time) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -75,7 +75,7 @@ func (s *memoryStore) Complete(_ context.Context, key, token string, resp idempo
 	return nil
 }
 
-// Release は、本番の実装と同じく、token のロックだけを解放する。
+// Release は、本番の実装と同じく、token のロックのみを解放する。
 func (s *memoryStore) Release(_ context.Context, key, token string) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -371,7 +371,7 @@ func TestMiddleware(t *testing.T) {
 		}
 	})
 
-	t.Run("処理が失敗したとき、保存せず、再送されたら再度処理する", func(t *testing.T) {
+	t.Run("処理が失敗したとき、保存せず、再送された場合は再度処理する", func(t *testing.T) {
 		// arrange
 		e := newEnv()
 		e.status = http.StatusBadGateway

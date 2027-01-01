@@ -44,7 +44,7 @@ func TestNewTextAnswer(t *testing.T) {
 		{"自由記述の文があるとき、Answerを生成する", "両方", nil},
 		{"上限の文字数のとき、Answerを生成する", strings.Repeat("あ", run.MaxAnswerLength), nil},
 		{"上限の文字数を超えるとき、ErrInvalidInputを返す", strings.Repeat("あ", run.MaxAnswerLength+1), run.ErrInvalidInput},
-		{"空白だけのとき、ErrInvalidInputを返す", " ", run.ErrInvalidInput},
+		{"空白のみのとき、ErrInvalidInputを返す", " ", run.ErrInvalidInput},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

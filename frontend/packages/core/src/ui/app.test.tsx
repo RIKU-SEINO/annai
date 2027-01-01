@@ -345,7 +345,7 @@ describe("App", () => {
     expect(screen.getByText("送付先を変えたい")).toBeTruthy();
   });
 
-  it("タイムラインがあるとき、操作の状態と回答を順に表示し、表示中の操作にだけボタンを表示する", () => {
+  it("タイムラインがあるとき、操作の状態と回答を順に表示し、表示中の操作にのみボタンを表示する", () => {
     // Arrange
     const ask: Action = { type: "ask", message: "どちら？", options: [{ label: "個人" }, { label: "法人" }] };
     const skipped: Action = { type: "click", target: 1, label: "「契約」を押す", message: "契約を押して" };

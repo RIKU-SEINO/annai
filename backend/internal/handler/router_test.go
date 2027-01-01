@@ -23,7 +23,7 @@ type fakeUsecase struct {
 	answer run.Answer
 	err    error
 	panics bool
-	// waits が true なら、context が終了するまで待ってから、そのエラーを返す。
+	// waits が true の場合は、context が終了するまで待ってから、そのエラーを返す。
 	waits bool
 }
 
@@ -337,7 +337,7 @@ func TestRouter_ContinueRun(t *testing.T) {
 		{"選択肢の番号と自由記述の文の両方があるとき、400を返す", `{"option":0,"text":"両方"}`},
 		{"どちらもないとき、400を返す", `{}`},
 		{"選択肢の番号が負のとき、400を返す", `{"option":-1}`},
-		{"自由記述の文が空白だけのとき、400を返す", `{"text":" "}`},
+		{"自由記述の文が空白のみのとき、400を返す", `{"text":" "}`},
 	}
 	for _, tt := range badAnswerTests {
 		t.Run(tt.name, func(t *testing.T) {

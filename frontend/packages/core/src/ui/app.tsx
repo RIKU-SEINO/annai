@@ -10,7 +10,7 @@ import themeCss from "#/ui/theme.css?inline";
 export type AppProps = Readonly<{ controller: RunController; layout: LayoutController; locator: TargetLocator }>;
 
 // App は、annai のテーマを適用した要素の中に、パネルとハイライトを返す。
-// 描画中にエラーが起きたら、エラーの表示を返す。
+// 描画中にエラーが起きた場合は、エラーの表示を返す。
 export function App({ controller, layout, locator }: AppProps) {
   const [error, resetError] = useErrorBoundary((caught: unknown) => {
     console.error("annai: render error", caught instanceof Error ? caught.name : typeof caught);

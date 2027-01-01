@@ -1,7 +1,7 @@
 import type { RawSessionStore, Session } from "@annai/core";
 import { sessionKey } from "#/storage-key.ts";
 
-// StorageArea は、Session の保存先のうち、使うメソッドだけを表す。
+// StorageArea は、Session の保存先のうち、使うメソッドのみを表す。
 // chrome.storage.session と同じシグネチャにする。
 export interface StorageArea {
   // get は、key の値を含むオブジェクトを返す。

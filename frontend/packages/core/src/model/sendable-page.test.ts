@@ -38,7 +38,7 @@ describe("toSendablePage", () => {
     },
   );
 
-  it("パスワードという文字列だけがあるとき、throw しない", () => {
+  it("パスワードという文字列のみがあるとき、throw しない", () => {
     // Arrange
     const page = { ...basePage, content: "パスワードを忘れた方 password reset" };
 

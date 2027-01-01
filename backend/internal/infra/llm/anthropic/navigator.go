@@ -72,7 +72,7 @@ func NewNavigator(cfg Config) (*Navigator, error) {
 	if err := validate(cfg); err != nil {
 		return nil, err
 	}
-	// 過負荷のときは利用者に待ってもらうため、リトライを SDK に任せず、Decide の中で判断する。
+	// 過負荷のときは利用者に再送を待つよう求めるため、リトライを SDK に任せず、Decide の中で判断する。
 	opts := []option.RequestOption{option.WithAPIKey(cfg.APIKey), option.WithMaxRetries(0)}
 	if cfg.BaseURL != "" {
 		opts = append(opts, option.WithBaseURL(cfg.BaseURL))
@@ -146,7 +146,7 @@ func (n *Navigator) Decide(ctx context.Context, input run.NavigationInput) (run.
 }
 
 // addUsage は、返答で使用したトークン数 u を usage に加算する。
-// 最上位の数は回答したモデルの分だけのため、内訳があれば内訳を加算する。
+// 最上位の数は回答したモデルの分のみのため、内訳があれば内訳を加算する。
 func addUsage(usage *llm.Usage, u sdk.BetaUsage) {
 	if len(u.Iterations) == 0 {
 		usage.InputTokens += int(u.InputTokens)
@@ -207,7 +207,7 @@ func answerOf(msg *sdk.BetaMessage) (llm.ParsedAnswer, error) {
 	return llm.ParseAnswer(textOf(msg))
 }
 
-// withUsage は、err が llm.AnswerError なら、使用したトークン数 usage を記録して返す。
+// withUsage は、err が llm.AnswerError の場合は、使用したトークン数 usage を記録して返す。
 func withUsage(err error, usage llm.Usage) error {
 	if answerErr, ok := errors.AsType[*llm.AnswerError](err); ok {
 		answerErr.Usage = usage

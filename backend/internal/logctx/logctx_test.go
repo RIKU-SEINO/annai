@@ -41,7 +41,7 @@ func TestHandler(t *testing.T) {
 		}
 	})
 
-	t.Run("リクエストのIDがないcontextでrun_idを格納したとき、run_idだけを付与する", func(t *testing.T) {
+	t.Run("リクエストのIDがないcontextでrun_idを格納したとき、run_idのみを付与する", func(t *testing.T) {
 		// arrange
 		ctx := WithRunID(context.Background(), "run-1")
 

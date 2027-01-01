@@ -13,9 +13,9 @@ enum ActionType {
   click,
   input,
   back,
-  /** 利用者に操作を依頼する。代行の実行モードでも annai は操作しない。利用者が操作を完了したら続ける */
+  /** 利用者に操作を依頼する。代行の実行モードであっても annai は操作しない。利用者が操作を完了すると続ける */
   request,
-  /** 利用者に質問する。回答を受け取ったら続ける */
+  /** 利用者に質問する。回答を受け取ると続ける */
   ask,
   /** 目的を達成した。手続きが完了したか、利用者が知りたい情報に回答した */
   finish,
@@ -54,10 +54,10 @@ model Page {
 model Action {
   type: ActionType;
 
-  /** 操作する要素のインデックス。click と input では必須で、request ではハイライトできる要素があるときだけ含む */
+  /** 操作する要素のインデックス。click と input では必須で、request ではハイライトできる要素があるときのみ含む */
   target?: int32;
 
-  /** 入力する内容。input のときだけ含む */
+  /** 入力する内容。input のときのみ含む */
   @maxLength(500)
   value?: string;
 
@@ -69,7 +69,7 @@ model Action {
   @maxLength(1000)
   message: string;
 
-  /** 質問の選択肢。ask のときだけ、2〜4つ含む */
+  /** 質問の選択肢。ask のときのみ、2〜4つ含む */
   @minItems(2)
   @maxItems(4)
   options?: Option[];
@@ -85,7 +85,7 @@ model Option {
   description?: string;
 }
 
-/** ask への利用者の回答。option と text のどちらか1つだけを含める */
+/** ask への利用者の回答。option と text のどちらか1つのみを含める */
 model Answer {
   /** 選んだ選択肢の番号（0 から） */
   option?: int32;
@@ -104,7 +104,7 @@ model StartRunRequest {
 model ContinueRunRequest {
   result: StepResult;
 
-  /** 前の操作が ask のときだけ含められる */
+  /** 前の操作が ask のときのみ含められる */
   answer?: Answer;
 
   page: Page;

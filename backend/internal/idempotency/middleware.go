@@ -211,7 +211,7 @@ func requestHash(body []byte) string {
 }
 
 // recorder は、返答のステータスと Content-Type と本文を保持する http.ResponseWriter を表す。
-// 後から変更したステータスやヘッダーは送信されないため、最初に書き込んだものだけを保持する。
+// 後から変更したステータスやヘッダーは送信されないため、最初に書き込んだ内容のみを保持する。
 type recorder struct {
 	http.ResponseWriter
 	status      int

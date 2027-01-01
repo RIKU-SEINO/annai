@@ -86,11 +86,11 @@ export interface LayoutController {
   // subscribe は、状態が変わるたびに listener を呼ぶように登録し、登録を解除する関数を返す。
   subscribe(listener: () => void): () => void;
   // restore は、保存した状態を読み込む。
-  // 読み込みを待つ間に利用者が状態を変えていたら、読み込んだ状態は使わない。
+  // 読み込みを待つ間に利用者が状態を変えていた場合は、読み込んだ状態は使わない。
   restore(): Promise<void>;
   // toggle は、パネルが開いていれば折りたたみ、折りたたんでいれば開く。
   toggle(): void;
-  // setCollapsed は、collapsed が true ならパネルを折りたたみ、false なら開く。
+  // setCollapsed は、collapsed が true の場合はパネルを折りたたみ、false の場合は開く。
   setCollapsed(collapsed: boolean): void;
   // place は、パネルを frame の位置と大きさに配置する。
   place(frame: PanelFrame): void;

@@ -29,7 +29,7 @@
 | `slog`の`WithGroup`は使わない | 必須 | 自動で付与する`run_id`と`request_id`が、グループの下に入り、検索できなくなる |
 | 画面の構造、URL、目的の文（goal）、LLMの返答の説明文、キーを出力しない | 必須 | [設計のprivacy.md](../../design/privacy.md)に従う |
 | リクエストのパスを、そのままログに出力しない。`run_id`は、UUIDとして解析できた値をcontextに格納して出力する | 必須 | パスには、クライアントが送信した任意の文字列が含まれうる |
-| エラーは、handlerで1回だけ出力する。途中の層では出力せずにラップして返す | 必須 | 同じエラーが何度も出力されないようにする（[errors.md](errors.md)） |
+| エラーは、handlerで1回のみ出力する。途中の層では出力せずにラップして返す | 必須 | 同じエラーが何度も出力されないようにする（[errors.md](errors.md)） |
 
 レベルの使い分け：
 
@@ -38,20 +38,20 @@
 | Error | サーバーの側の誤りでリクエストが失敗したときに使う（500番台） |
 | Warn | リトライなどで、処理を継続できたときに使う |
 | Info | Runの開始、LLMの呼び出し、利用者の側の誤りでリクエストが失敗したときに使う（400番台） |
-| Debug | ホストで調査するときだけ使う |
+| Debug | ホストで調査するときのみ使う |
 
 ### LLMを呼び出したとき
 
 | ルール | 強さ | 理由 |
 |---|---|---|
-| `Decision`を受け取ったusecaseで、モデル、effort、プロンプトのバージョン、取得形式（`format`。画面から取得する）、トークン数、時間を1回だけ出力する | 必須 | コストとレイテンシを追跡する（[llm.md](llm.md)）。usecaseには`Decision`と画面が揃っているため、1か所で出力すれば足りる |
+| `Decision`を受け取ったusecaseで、モデル、effort、プロンプトのバージョン、取得形式（`format`。画面から取得する）、トークン数、時間を1回のみ出力する | 必須 | コストとレイテンシを追跡する（[llm.md](llm.md)）。usecaseには`Decision`と画面が揃っているため、1か所で出力すれば足りる |
 | リトライやフォールバックは、`infra/llm`がcontextを渡してWarnで出力する（`llm retried`、`llm fell back`） | 必須 | リトライやフォールバックは、`infra/llm`の中でしか検知できない。`run_id`はcontextから自動で付与される |
 | Langfuseに送信する項目も、ログと同じルールに従う | 必須 | 画面の内容を外部に残さない |
 
 ## 例
 
 ```go
-// ✓ 記録してよい項目だけを出力する
+// ✓ 記録してよい項目のみを出力する
 // run_id とリクエストのIDは、context からハンドラーが付与する
 slog.InfoContext(ctx, "navigator decided",
     "model", d.Model, "effort", d.Effort, "prompt_version", d.PromptVersion,

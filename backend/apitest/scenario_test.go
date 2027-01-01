@@ -432,7 +432,7 @@ func (n *scriptedNavigator) setFallback(d run.Decision) {
 	n.fallback = &d
 }
 
-// Decide は、キューの操作を順に返し、キューが空になったら fallback を返す。
+// Decide は、キューの操作を順に返し、キューが空になると fallback を返す。
 func (n *scriptedNavigator) Decide(_ context.Context, input run.NavigationInput) (run.Decision, error) {
 	n.mu.Lock()
 	defer n.mu.Unlock()

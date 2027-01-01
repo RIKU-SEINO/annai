@@ -17,7 +17,7 @@ model NavigatorAnswer {
   label: string | null;
   message: string;
 
-  /** ask のときだけ選択肢を含める。ほかの種類では空の配列にする */
+  /** ask のときのみ選択肢を含める。ほかの種類では空の配列にする */
   options: NavigatorOption[];
 
   /** この画面から得た、目的の達成に必要な情報。なければ空の文字列にする */

@@ -52,7 +52,7 @@ export type RunControllerDeps = Readonly<{
   sessionStore: SessionStore;
   // newId は、Idempotency-Key に使う ID を生成する。
   newId: () => string;
-  // wait は、ms だけ待機する Promise を返す。
+  // wait は、ms の間待機する Promise を返す。
   wait: (ms: number) => Promise<void>;
 }>;
 
@@ -74,7 +74,7 @@ export function createRunController(deps: RunControllerDeps): RunController {
     for (const listener of listeners) listener();
   };
 
-  // persist は、next に目的とタイムラインを付加して保存する。undefined なら保存した Run を削除する。
+  // persist は、next に目的とタイムラインを付加して保存する。undefined の場合は保存した Run を削除する。
   const persist = async (next: Session | undefined): Promise<void> => {
     session = next === undefined ? next : { ...next, timeline, ...(goal === undefined ? {} : { goal }) };
     if (session === undefined) {
@@ -107,7 +107,7 @@ export function createRunController(deps: RunControllerDeps): RunController {
     }
   };
 
-  // receive は、レスポンスの操作が Run を終了する操作なら終了した状態にし、それ以外なら表示中の状態にする。
+  // receive は、レスポンスの操作が Run を終了する操作の場合は終了した状態にし、それ以外の場合は表示中の状態にする。
   const receive = async (response: RunResponse, url: string): Promise<void> => {
     timeline = appendAction(timeline, response.action);
     if (isEnding(response.action.type)) {
@@ -118,7 +118,7 @@ export function createRunController(deps: RunControllerDeps): RunController {
     await show(response.action, url, response.run_id);
   };
 
-  // fail は、problem で停止した状態にする。再送できないなら保存した Run を削除する。
+  // fail は、problem で停止した状態にする。再送できない場合は保存した Run を削除する。
   const fail = async (problem: Problem, canRetry: boolean): Promise<void> => {
     if (!canRetry) await persist(undefined);
     setState({ phase: "failed", problem, canRetry });
@@ -287,7 +287,7 @@ function callApi(runApi: RunApi, request: PendingRequest): Promise<Outcome<RunRe
     : runApi.continueRun(request.runId, request.body, request.key);
 }
 
-// callWithRetry は、request を送信し、再送できる失敗なら同じキーで再送した最後の結果を返す。
+// callWithRetry は、request を送信し、再送できる失敗の場合は同じキーで再送した最後の結果を返す。
 async function callWithRetry(
   deps: Pick<RunControllerDeps, "runApi" | "wait">,
   request: PendingRequest,

@@ -48,7 +48,7 @@ func TestNewAction(t *testing.T) {
 		{"backに要素のインデックスがあるとき、ErrInvalidActionを返す", run.ActionSpec{Type: run.Back, Target: &target, Message: "説明"}, run.ErrInvalidAction},
 		{"askに操作の短い文言があるとき、ErrInvalidActionを返す", run.ActionSpec{Type: run.Ask, Label: "ここ", Message: "説明", Options: options(run.MinOptions)}, run.ErrInvalidAction},
 		{"clickに入力する内容があるとき、ErrInvalidActionを返す", run.ActionSpec{Type: run.Click, Target: &target, Value: "山田", Message: "説明"}, run.ErrInvalidAction},
-		{"説明が空白だけのとき、ErrInvalidActionを返す", run.ActionSpec{Type: run.Finish, Message: " "}, run.ErrInvalidAction},
+		{"説明が空白のみのとき、ErrInvalidActionを返す", run.ActionSpec{Type: run.Finish, Message: " "}, run.ErrInvalidAction},
 		{"要素のインデックスが負のとき、ErrInvalidActionを返す", run.ActionSpec{Type: run.Click, Target: new(-1), Message: "説明"}, run.ErrInvalidAction},
 		{"説明が上限の文字数のとき、Actionを生成する", run.ActionSpec{Type: run.Finish, Message: strings.Repeat("あ", run.MaxMessageLength)}, nil},
 		{"説明が上限の文字数を超えるとき、ErrInvalidActionを返す", run.ActionSpec{Type: run.Finish, Message: strings.Repeat("あ", run.MaxMessageLength+1)}, run.ErrInvalidAction},

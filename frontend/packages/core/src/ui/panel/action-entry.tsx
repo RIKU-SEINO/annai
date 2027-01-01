@@ -5,7 +5,7 @@ import { ActionCard } from "#/ui/panel/action-card.tsx";
 import { AnnaiMessage } from "#/ui/panel/annai-message.tsx";
 import { AskOptionList } from "#/ui/panel/ask-option-list.tsx";
 
-// ActionEntryProps は、ActionEntry の props を表す。active なら、表示中の操作として回答や操作を受け付ける。
+// ActionEntryProps は、ActionEntry の props を表す。active の場合は、表示中の操作として回答や操作を受け付ける。
 export type ActionEntryProps = Readonly<{
   action: Action;
   status: CardStatus;

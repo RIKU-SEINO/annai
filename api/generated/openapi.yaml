@@ -192,11 +192,11 @@ components:
         target:
           type: integer
           format: int32
-          description: 操作する要素のインデックス。click と input では必須で、request ではハイライトできる要素があるときだけ含む
+          description: 操作する要素のインデックス。click と input では必須で、request ではハイライトできる要素があるときのみ含む
         value:
           type: string
           maxLength: 500
-          description: 入力する内容。input のときだけ含む
+          description: 入力する内容。input のときのみ含む
         label:
           type: string
           maxLength: 100
@@ -211,7 +211,7 @@ components:
             $ref: '#/components/schemas/Option'
           minItems: 2
           maxItems: 4
-          description: 質問の選択肢。ask のときだけ、2〜4つ含む
+          description: 質問の選択肢。ask のときのみ、2〜4つ含む
       description: 次の1つの操作
     ActionType:
       type: string
@@ -235,7 +235,7 @@ components:
           type: string
           maxLength: 500
           description: 自由記述の回答
-      description: ask への利用者の回答。option と text のどちらか1つだけを含める
+      description: ask への利用者の回答。option と text のどちらか1つのみを含める
     ContinueRunRequest:
       type: object
       required:
@@ -247,7 +247,7 @@ components:
         answer:
           allOf:
             - $ref: '#/components/schemas/Answer'
-          description: 前の操作が ask のときだけ含められる
+          description: 前の操作が ask のときのみ含められる
         page:
           $ref: '#/components/schemas/Page'
     Option:

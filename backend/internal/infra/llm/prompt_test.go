@@ -51,7 +51,7 @@ func TestUserMessage(t *testing.T) {
 			"<history>\n1. 「住所」で ask「どちらの住所ですか」→ 利用者の回答「請求書の送付先」\n</history>",
 		},
 		{
-			"askに回答がないとき、質問だけを書く",
+			"askに回答がないとき、質問のみを書く",
 			[]run.HistoryItem{{Title: "住所", ActionType: run.Ask, Message: "どちらの住所ですか", Result: run.Done}},
 			"<history>\n1. 「住所」で ask「どちらの住所ですか」\n</history>",
 		},

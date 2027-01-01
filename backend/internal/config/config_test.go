@@ -32,7 +32,7 @@ func TestLoad(t *testing.T) {
 			}
 		}},
 		{"anthropicでキーがないとき、エラーを返す", map[string]string{}, "LLM_API_KEY", nil},
-		{"anthropicでキーが空白だけのとき、エラーを返す", map[string]string{"LLM_API_KEY": "  "}, "LLM_API_KEY", nil},
+		{"anthropicでキーが空白のみのとき、エラーを返す", map[string]string{"LLM_API_KEY": "  "}, "LLM_API_KEY", nil},
 		{"stubのとき、キーがなくても読み込む", map[string]string{"LLM_PROVIDER": "stub"}, "", nil},
 		{"未知のproviderのとき、エラーを返す", map[string]string{"LLM_PROVIDER": "x", "LLM_API_KEY": "k"}, "LLM_PROVIDER", nil},
 		{"時間をパースできないとき、エラーを返す", map[string]string{"LLM_API_KEY": "k", "LLM_TIMEOUT": "soon"}, "LLM_TIMEOUT", nil},

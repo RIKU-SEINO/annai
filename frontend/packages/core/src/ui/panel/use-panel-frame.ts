@@ -22,7 +22,7 @@ type Measured = Readonly<{ frame: Required<PanelFrame>; viewport: Viewport; emPx
 export type PanelFrameStyle = Readonly<Partial<Record<"right" | "bottom" | "width" | "height", string>>>;
 
 // usePanelFrame は、パネルの位置と大きさの style と、移動とリサイズのドラッグハンドルに付けるイベントハンドラーを返す。
-// ドラッグ中はこの hook の中だけで位置を変え、ドラッグの終了時に layout に反映する。
+// ドラッグ中はこの hook の中のみで位置を変え、ドラッグの終了時に layout に反映する。
 export function usePanelFrame(
   layout: LayoutController,
   current: PanelLayout,
