@@ -15,8 +15,8 @@ import (
 	"github.com/RIKU-SEINO/annai/backend/internal/logctx"
 )
 
-// recoverPanic は、panic を 500 の返答に変えてログに出すミドルウェアを返す。
-// 書き出しを途中で止めるための http.ErrAbortHandler は、net/http に任せるため投げ直す。
+// recoverPanic は、panic を 500 の返答に変換してログに出力するミドルウェアを返す。
+// 書き込みを中断するための http.ErrAbortHandler は、net/http に処理させるため、再度 panic する。
 func recoverPanic(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		rec := &statusRecorder{ResponseWriter: w, status: http.StatusOK}
@@ -40,7 +40,7 @@ func recoverPanic(next http.Handler) http.Handler {
 // maxBodyBytes は、リクエストの本文のバイト数の上限を表す。
 const maxBodyBytes = 1 << 20
 
-// limitBody は、本文の読み取りに上限を付けるミドルウェアを返す。
+// limitBody は、本文の読み込みに上限を設定するミドルウェアを返す。
 func limitBody(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		r.Body = http.MaxBytesReader(w, r.Body, maxBodyBytes)
@@ -48,7 +48,7 @@ func limitBody(next http.Handler) http.Handler {
 	})
 }
 
-// withTimeout は、リクエストの context に timeout の期限を付けるミドルウェアを返す。
+// withTimeout は、リクエストの context に timeout のデッドラインを設定するミドルウェアを返す。
 func withTimeout(timeout time.Duration) func(http.Handler) http.Handler {
 	return func(next http.Handler) http.Handler {
 		if timeout <= 0 {
@@ -62,8 +62,8 @@ func withTimeout(timeout time.Duration) func(http.Handler) http.Handler {
 	}
 }
 
-// requestLog は、リクエストの ID を context に載せ、処理の終了をログに出すミドルウェアを返す。
-// パスは利用者が送った任意の文字列を含みうるため、ログに出さない。
+// requestLog は、リクエストの ID を context に格納し、処理の終了をログに出力するミドルウェアを返す。
+// パスは利用者が送った任意の文字列を含みうるため、ログに出力しない。
 func requestLog(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		ctx := logctx.WithRequestID(r.Context(), newRequestID())
@@ -77,21 +77,21 @@ func requestLog(next http.Handler) http.Handler {
 // requestIDBytes は、リクエストの ID に使う乱数のバイト数を表す。
 const requestIDBytes = 8
 
-// newRequestID は、リクエストを見分ける乱数の ID を生成する。
+// newRequestID は、リクエストを識別する乱数の ID を生成する。
 func newRequestID() string {
 	b := make([]byte, requestIDBytes)
 	_, _ = rand.Read(b)
 	return hex.EncodeToString(b)
 }
 
-// statusRecorder は、返答のステータスと、書き出したかどうかを覚える http.ResponseWriter を表す。
+// statusRecorder は、返答のステータスと、書き込んだかどうかを保持する http.ResponseWriter を表す。
 type statusRecorder struct {
 	http.ResponseWriter
 	status int
 	wrote  bool
 }
 
-// WriteHeader は、最初のステータスを覚えてから書き出す。
+// WriteHeader は、最初のステータスを保持してから書き込む。
 func (r *statusRecorder) WriteHeader(status int) {
 	if !r.wrote {
 		r.status = status
@@ -100,7 +100,7 @@ func (r *statusRecorder) WriteHeader(status int) {
 	r.ResponseWriter.WriteHeader(status)
 }
 
-// Write は、書き出したことを覚えてから書き出す。
+// Write は、書き込んだことを記録してから書き込む。
 func (r *statusRecorder) Write(b []byte) (int, error) {
 	r.wrote = true
 	return r.ResponseWriter.Write(b)
@@ -111,10 +111,10 @@ func (r *statusRecorder) Unwrap() http.ResponseWriter {
 	return r.ResponseWriter
 }
 
-// corsMaxAge は、ブラウザが事前の確認の結果を使い回してよい時間を表す。
+// corsMaxAge は、ブラウザがプリフライトの結果をキャッシュしてよい時間を表す。
 const corsMaxAge = 10 * time.Minute
 
-// cors は、allowed に入ったオリジンにだけ CORS のヘッダーを付けるミドルウェアを返す。
+// cors は、allowed に含まれるオリジンのみに CORS のヘッダーを付けるミドルウェアを返す。
 func cors(allowed []string) func(http.Handler) http.Handler {
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {

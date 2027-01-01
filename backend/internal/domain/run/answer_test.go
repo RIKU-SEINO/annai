@@ -15,7 +15,7 @@ func TestNewOptionAnswer(t *testing.T) {
 		index int
 		want  error
 	}{
-		{"番号が0のとき、Answerを作れる", 0, nil},
+		{"番号が0のとき、Answerを生成する", 0, nil},
 		{"番号が負のとき、ErrInvalidInputを返す", -1, run.ErrInvalidInput},
 	}
 	for _, tt := range tests {
@@ -41,10 +41,10 @@ func TestNewTextAnswer(t *testing.T) {
 		text string
 		want error
 	}{
-		{"文があるとき、Answerを作れる", "両方", nil},
-		{"上限の文字数のとき、Answerを作れる", strings.Repeat("あ", run.MaxAnswerLength), nil},
+		{"自由記述の文があるとき、Answerを生成する", "両方", nil},
+		{"上限の文字数のとき、Answerを生成する", strings.Repeat("あ", run.MaxAnswerLength), nil},
 		{"上限の文字数を超えるとき、ErrInvalidInputを返す", strings.Repeat("あ", run.MaxAnswerLength+1), run.ErrInvalidInput},
-		{"空白だけのとき、ErrInvalidInputを返す", " ", run.ErrInvalidInput},
+		{"空白のみのとき、ErrInvalidInputを返す", " ", run.ErrInvalidInput},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -63,7 +63,7 @@ func TestNewTextAnswer(t *testing.T) {
 }
 
 func TestAnswer_IsZero(t *testing.T) {
-	t.Run("ゼロ値のとき、答えがないとする", func(t *testing.T) {
+	t.Run("ゼロ値のとき、回答がないと判定する", func(t *testing.T) {
 		// act
 		got := run.Answer{}.IsZero()
 
@@ -84,7 +84,7 @@ func mustOptionAnswer(t *testing.T, index int) run.Answer {
 	return a
 }
 
-// mustTextAnswer は、自由に書いた text の Answer を返す。
+// mustTextAnswer は、自由記述の text の Answer を返す。
 func mustTextAnswer(t *testing.T, text string) run.Answer {
 	t.Helper()
 	a, err := run.NewTextAnswer(text)

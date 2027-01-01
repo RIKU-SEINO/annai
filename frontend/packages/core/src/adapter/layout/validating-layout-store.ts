@@ -11,14 +11,14 @@ const LayoutSchema = v.object({
   collapsed: v.boolean(),
 });
 
-// parseLayout は、保存した値 value を検証した PanelLayout を返す。形が合わなければ undefined を返す。
+// parseLayout は、保存した値 value を検証した PanelLayout を返す。形式が合わなければ undefined を返す。
 export function parseLayout(value: unknown): PanelLayout | undefined {
   const result = v.safeParse(LayoutSchema, value);
   return result.success ? result.output : undefined;
 }
 
-// createValidatingLayoutStore は、raw から読んだ値を検証し、形が合わない値を読まなかったことにする LayoutStore を生成する。
-// 形が合わない値は、次に保存するときに上書きする。
+// createValidatingLayoutStore は、raw から読み込んだ値を検証し、形式が合わない値を無視する LayoutStore を生成する。
+// 形式が合わない値は削除せず、次に保存するときに上書きする。
 export function createValidatingLayoutStore(raw: RawLayoutStore): LayoutStore {
   return {
     load: async () => parseLayout(await raw.load()),

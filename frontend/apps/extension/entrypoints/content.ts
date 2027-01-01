@@ -9,7 +9,7 @@ import { createTabLayoutStore } from "#/content/tab-layout-store.ts";
 import { createTabSessionStore } from "#/content/tab-session-store.ts";
 import { TabIdResponseSchema, ToggleRequestSchema, type ToggleResponse } from "#/messages.ts";
 
-// hostName は、annai の Shadow Root を持つ要素の名前を表す。
+// hostName は、annai の Shadow Root をアタッチする要素の名前を表す。
 const hostName = "annai-root";
 
 export default defineContentScript({
@@ -24,7 +24,7 @@ export default defineContentScript({
       position: "inline",
       anchor: "body",
       append: "last",
-      // サイトのキーボードショートカット（GitHub など）が、パネルで打った文字を奪わないようにする。
+      // GitHub などのサイトのキーボードショートカットが、パネルへのキー入力を横取りしないようにする。
       isolateEvents: ["keydown", "keyup", "keypress"],
       onMount: (container) =>
         createAnnai({

@@ -25,7 +25,7 @@ describe("toSendablePage", () => {
   });
 
   it.each(["[0]<input type=password name=pw />", "[0]<input type='password' />", '[0]<input type="PASSWORD" />'])(
-    "content にパスワード欄 %s が残っているとき、throw する",
+    "content にパスワード欄 %s が含まれるとき、throw する",
     (content) => {
       // Arrange
       const page = { ...basePage, content };
@@ -38,7 +38,7 @@ describe("toSendablePage", () => {
     },
   );
 
-  it("パスワードという文字だけがあるとき、throw しない", () => {
+  it("パスワードという文字列のみがあるとき、throw しない", () => {
     // Arrange
     const page = { ...basePage, content: "パスワードを忘れた方 password reset" };
 

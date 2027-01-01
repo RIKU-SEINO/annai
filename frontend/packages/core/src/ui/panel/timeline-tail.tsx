@@ -4,10 +4,10 @@ import { messages, problemMessages } from "#/ui/messages.ts";
 import { AnnaiMessage } from "#/ui/panel/annai-message.tsx";
 import { TypingIndicator } from "#/ui/panel/typing-indicator.tsx";
 
-// TimelineTailProps は、TimelineTail に渡すものを表す。
+// TimelineTailProps は、TimelineTail の props を表す。
 export type TimelineTailProps = Readonly<{ state: RunState; controller: RunController }>;
 
-// TimelineTail は、タイムラインの最後に、待っている印、始め直すボタン、止まった知らせのうち、状態に合うものを返す。
+// TimelineTail は、Run の状態に応じて、タイムラインの末尾に表示する要素を返す。
 export function TimelineTail({ state, controller }: TimelineTailProps) {
   switch (state.phase) {
     case "sending":

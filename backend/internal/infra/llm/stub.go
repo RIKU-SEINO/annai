@@ -6,15 +6,15 @@ import (
 	"github.com/RIKU-SEINO/annai/backend/internal/domain/run"
 )
 
-// stubClickLimit は、Stub が要素を押させる回数を表す。
+// stubClickLimit は、Stub が要素をクリックさせる回数を表す。
 const stubClickLimit = 3
 
-// Stub は、LLM を呼ばずに、画面の最初の要素を押させる Navigator を表す。
+// Stub は、LLM を呼ばずに、画面の最初の要素をクリックさせる Navigator を表す。
 type Stub struct{}
 
 var _ run.Navigator = Stub{}
 
-// Decide は、画面の最初の要素を押す操作を返す。
+// Decide は、画面の最初の要素をクリックする操作を返す。
 func (Stub) Decide(_ context.Context, input run.NavigationInput) (run.Decision, error) {
 	decision := run.Decision{Model: "stub", PromptVersion: "stub"}
 	if targets := input.Page.Targets(); len(targets) > 0 && len(input.History) < stubClickLimit {

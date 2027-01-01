@@ -3,8 +3,8 @@ import "@typespec/json-schema";
 using TypeSpec.JsonSchema;
 
 /**
- * LLM の構造化出力に使う返答の形。API の Action と同じ項目を持つ。
- * 省略できる項目は値が抜けたり作られたりしやすいので、どれも必須にし、ない値は null か空の配列にする。構造化出力は数値の範囲と配列の数の上限を扱えないので付けない
+ * LLM の構造化出力に使う返答のスキーマ。API の Action と同じフィールドを持つ。
+ * 省略できるフィールドは値の欠落や捏造が起きやすいため、すべて必須にし、値がないときは null か空の配列にする。構造化出力は数値の範囲と配列の要素数の上限を扱えないため、制約を付けない
  */
 @jsonSchema
 namespace AnnaiNavigator;
@@ -17,10 +17,10 @@ model NavigatorAnswer {
   label: string | null;
   message: string;
 
-  /** ask のときだけ選択肢を入れる。ほかは空の配列にする */
+  /** ask のときのみ選択肢を含める。ほかの種類では空の配列にする */
   options: NavigatorOption[];
 
-  /** この画面で分かった、目的に要ること。なければ空の文字列にする */
+  /** この画面から得た、目的の達成に必要な情報。なければ空の文字列にする */
   note: string;
 }
 

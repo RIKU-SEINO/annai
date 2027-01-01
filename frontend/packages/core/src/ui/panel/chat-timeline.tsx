@@ -8,10 +8,10 @@ import { TimelineTail } from "#/ui/panel/timeline-tail.tsx";
 import { useAutoScroll } from "#/ui/panel/use-auto-scroll.ts";
 import { UserBubble } from "#/ui/panel/user-bubble.tsx";
 
-// ChatTimelineProps は、ChatTimeline に渡すものを表す。
+// ChatTimelineProps は、ChatTimeline の props を表す。
 export type ChatTimelineProps = Readonly<{ state: RunState; controller: RunController }>;
 
-// ChatTimeline は、目的、annai が示した操作、利用者の答えを、古い順に並べたやりとりを返す。
+// ChatTimeline は、目的と、annai が表示した操作と、利用者の回答を、古い順に並べたタイムラインを返す。
 export function ChatTimeline({ state, controller }: ChatTimelineProps) {
   const list = useRef<HTMLDivElement>(null);
   const onScroll = useAutoScroll(list, state);

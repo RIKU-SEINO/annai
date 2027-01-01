@@ -5,7 +5,7 @@ import { ActionCard } from "#/ui/panel/action-card.tsx";
 import { AnnaiMessage } from "#/ui/panel/annai-message.tsx";
 import { AskOptionList } from "#/ui/panel/ask-option-list.tsx";
 
-// ActionEntryProps は、ActionEntry に渡すものを表す。active なら、いま示している操作として答えや操作を受け付ける。
+// ActionEntryProps は、ActionEntry の props を表す。active の場合は、表示中の操作として回答や操作を受け付ける。
 export type ActionEntryProps = Readonly<{
   action: Action;
   status: CardStatus;
@@ -13,7 +13,7 @@ export type ActionEntryProps = Readonly<{
   controller: RunController;
 }>;
 
-// ActionEntry は、タイムラインの1操作を、annai の説明と、操作のカードか質問の選択肢にして返す。
+// ActionEntry は、タイムラインの1つの操作を、annai の説明と、操作のカードか質問の選択肢にして返す。
 export function ActionEntry({ action, status, active, controller }: ActionEntryProps) {
   switch (action.type) {
     case "ask":

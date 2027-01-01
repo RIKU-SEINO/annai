@@ -1,7 +1,7 @@
 openapi: 3.0.0
 info:
   title: annai API
-  description: ブラウザ側（core）と annai API のやり取り。何を返すかは docs/design/api.md で決める
+  description: ブラウザ側（core）と annai API の間の API。レスポンスの仕様は docs/design/api.md で定義する
   version: 0.0.0
 tags: []
 paths:
@@ -192,27 +192,27 @@ components:
         target:
           type: integer
           format: int32
-          description: 操作する要素の番号。click と input では必ず入り、request では示せる要素があるときだけ入る
+          description: 操作する要素のインデックス。click と input では必須で、request ではハイライトできる要素があるときのみ含む
         value:
           type: string
           maxLength: 500
-          description: 入力する内容。input のときだけ入る
+          description: 入力する内容。input のときのみ含む
         label:
           type: string
           maxLength: 100
-          description: 操作を表す短い文言。押す場所の横とパネルに出す。click と input では入り、request では入ることがある
+          description: 操作を表す短い文言。ハイライトした要素の横とパネルに表示する。click と input では含み、request では含むことがある
         message:
           type: string
           maxLength: 1000
-          description: パネルの中に出す説明。request では頼むこと、ask では質問
+          description: パネルに表示する説明。request では依頼の内容を、ask では質問を書く
         options:
           type: array
           items:
             $ref: '#/components/schemas/Option'
           minItems: 2
           maxItems: 4
-          description: 質問の選択肢。ask のときだけ、2〜4つ入る
-      description: 次の1操作
+          description: 質問の選択肢。ask のときのみ、2〜4つ含む
+      description: 次の1つの操作
     ActionType:
       type: string
       enum:
@@ -223,7 +223,7 @@ components:
         - ask
         - finish
         - unable
-      description: 次の操作の種類。finish と unable で Run が終わる
+      description: 次の操作の種類。finish と unable で Run が終了する
     Answer:
       type: object
       properties:
@@ -234,8 +234,8 @@ components:
         text:
           type: string
           maxLength: 500
-          description: 自由に書いた答え
-      description: ask への利用者の答え。option と text のどちらか1つだけを入れる
+          description: 自由記述の回答
+      description: ask への利用者の回答。option と text のどちらか1つのみを含める
     ContinueRunRequest:
       type: object
       required:
@@ -247,7 +247,7 @@ components:
         answer:
           allOf:
             - $ref: '#/components/schemas/Answer'
-          description: 前の操作が ask のときだけ入れられる
+          description: 前の操作が ask のときのみ含められる
         page:
           $ref: '#/components/schemas/Page'
     Option:
@@ -261,7 +261,7 @@ components:
         description:
           type: string
           maxLength: 200
-          description: 選択肢の補足。ないときは入らない
+          description: 選択肢の補足。補足がないときは含まない
       description: 質問の選択肢
     Page:
       type: object
@@ -280,11 +280,11 @@ components:
           maxLength: 200
         format:
           type: string
-          description: 読み取り方とそのバージョン（例：page-agent/1）
+          description: 取得形式とそのバージョン（例：page-agent/1）
         content:
           type: string
           maxLength: 100000
-          description: 読み取った画面の構造。上限を超えると 413 を返す
+          description: 取得した画面の構造。上限を超えると 413 を返す
       description: 画面。入力欄の値は含まない
     ProblemDetails:
       type: object

@@ -1,15 +1,15 @@
 import { messages } from "#/ui/messages.ts";
 import type { DragHandleProps } from "#/ui/panel/use-pointer-drag.ts";
 
-// PanelHeaderProps は、PanelHeader に渡すものを表す。
+// PanelHeaderProps は、PanelHeader の props を表す。
 export type PanelHeaderProps = Readonly<{
-  // moveProps は、つかんでパネルを動かすイベントを表す。
+  // moveProps は、ドラッグでパネルを移動するイベントハンドラーを表す。
   moveProps: DragHandleProps;
-  // onCollapse は、畳むボタンが押されたことを受け取る。
+  // onCollapse は、折りたたむボタンのクリックを受け取る。
   onCollapse: () => void;
 }>;
 
-// PanelHeader は、つかんでパネルを動かせる見出しと、パネルを畳むボタンを返す。
+// PanelHeader は、ドラッグでパネルを移動できるヘッダーと、パネルを折りたたむボタンを返す。
 export function PanelHeader({ moveProps, onCollapse }: PanelHeaderProps) {
   return (
     <header class="annai-panel__header" title={messages.dragHandle} {...moveProps}>

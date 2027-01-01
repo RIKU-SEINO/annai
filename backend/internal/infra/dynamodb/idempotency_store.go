@@ -23,7 +23,7 @@ const (
 )
 
 // ownedLockCondition は、項目がまだ処理中で、ロックが :token のものであることを表す条件式を表す。
-// 項目が消えていても条件に合わないので、Complete で返答だけの項目を作らない。
+// 項目が削除されていても条件に合わないため、Complete で返答のみの項目を作成しない。
 const ownedLockCondition = "#s = :processing AND #t = :token"
 
 // IdempotencyStore は、idempotency.Store を DynamoDB で実装する。
@@ -53,7 +53,7 @@ type idempotencyItem struct {
 	RespBody      []byte `dynamodbav:"response_body,omitempty"`
 }
 
-// Begin は、キーの処理を始め、その結果を返す。
+// Begin は、キーの処理を開始し、その結果を返す。
 func (s *IdempotencyStore) Begin(ctx context.Context, key, hash string, lock idempotency.Lock, now time.Time) (idempotency.Outcome, error) {
 	old, acquired, err := s.acquire(ctx, key, hash, lock, now)
 	if err != nil {
@@ -65,7 +65,7 @@ func (s *IdempotencyStore) Begin(ctx context.Context, key, hash string, lock ide
 	return outcomeOf(old, hash), nil
 }
 
-// acquire は、キーのロックを取る。
+// acquire は、キーのロックを取得する。
 func (s *IdempotencyStore) acquire(ctx context.Context, key, hash string, lock idempotency.Lock, now time.Time) (old idempotencyItem, acquired bool, err error) {
 	av, err := attributevalue.MarshalMap(idempotencyItem{
 		Key: key, Hash: hash, Status: statusProcessing, Token: lock.Token, LockedUntilMs: lock.Until.UnixMilli(),
@@ -101,7 +101,7 @@ func (s *IdempotencyStore) acquire(ctx context.Context, key, hash string, lock i
 	return old, false, nil
 }
 
-// outcomeOf は、すでにある項目 old から、同じキーのリクエストの Outcome を返す。
+// outcomeOf は、既存の項目 old から、同じキーのリクエストの Outcome を返す。
 func outcomeOf(old idempotencyItem, hash string) idempotency.Outcome {
 	switch {
 	case old.Hash != hash:
@@ -142,7 +142,7 @@ func (s *IdempotencyStore) Complete(ctx context.Context, key, token string, resp
 	}
 }
 
-// Release は、ロックを外す。
+// Release は、ロックを解放する。
 func (s *IdempotencyStore) Release(ctx context.Context, key, token string) error {
 	_, err := s.client.DeleteItem(ctx, &dynamodb.DeleteItemInput{
 		TableName:                aws.String(s.table),

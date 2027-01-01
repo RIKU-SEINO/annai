@@ -2,11 +2,12 @@ package config
 
 import "fmt"
 
-// Error は、環境変数の値の誤りを表す。
+// Error は、環境変数の不正な値を表す。
 type Error struct {
 	// Key は、環境変数の名前を表す。
 	Key string
-	// Reason は、値が受け付けられない理由を表す。秘密の値は入れない。
+	// Reason は、値を受け付けない理由を表す。
+	// 秘密の値は含めない。
 	Reason string
 }
 

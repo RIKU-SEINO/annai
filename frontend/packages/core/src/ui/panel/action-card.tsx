@@ -4,7 +4,7 @@ import type { CardStatus } from "#/model/timeline.ts";
 import { cardTitles, statusLabels, statusSymbols } from "#/ui/messages.ts";
 import { ActionButtons } from "#/ui/panel/action-buttons.tsx";
 
-// ActionCardProps は、ActionCard に渡すものを表す。active なら、操作のボタンを出す。
+// ActionCardProps は、ActionCard の props を表す。active の場合は、操作のボタンを表示する。
 export type ActionCardProps = Readonly<{
   action: Action;
   status: CardStatus;
@@ -12,7 +12,7 @@ export type ActionCardProps = Readonly<{
   controller: RunController;
 }>;
 
-// ActionCard は、annai が示した操作の、進み具合の記号と見出しと、示している間は操作のボタンを返す。
+// ActionCard は、annai が表示した操作の状態の記号と見出しを返す。表示中の操作には、操作のボタンも返す。
 export function ActionCard({ action, status, active, controller }: ActionCardProps) {
   return (
     <div class={`annai-chat__card annai-chat__card--${status}`}>

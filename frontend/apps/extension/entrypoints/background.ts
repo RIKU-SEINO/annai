@@ -7,12 +7,12 @@ import { apiBaseUrl } from "#/config.ts";
 import { BackgroundRequestSchema, type ToggleRequest } from "#/messages.ts";
 import { sessionKey, tabKeys } from "#/storage-key.ts";
 
-// contentScriptFile は、タブに入れる content script のファイルを表す。
+// contentScriptFile は、タブに注入する content script のファイルを表す。
 const contentScriptFile = "/content-scripts/content.js";
 
 export default defineBackground(() => {
   const baseUrl = apiBaseUrl(import.meta.env.WXT_API_BASE_URL);
-  // content script が Session を読めるように、入れる前に許可を済ませる。
+  // content script が Session を読み込めるように、注入する前にアクセスレベルを設定する。
   const storageReady = browser.storage.session
     .setAccessLevel({ accessLevel: "TRUSTED_AND_UNTRUSTED_CONTEXTS" })
     .catch(() => undefined);
@@ -20,7 +20,7 @@ export default defineBackground(() => {
   browser.action.onClicked.addListener((tab) => {
     const pattern = originPattern(tab.url);
     if (tab.id === undefined || pattern === undefined) return;
-    // 権限の確認は、利用者の操作の中で、await より前に呼ぶ必要がある。
+    // 権限の要求は、利用者の操作のイベントの中で、await より前に呼ぶ必要がある。
     void browser.permissions.request({ origins: [pattern] }).catch(() => false);
     const tabId = tab.id;
     const toggle: ToggleRequest = { type: "annai/toggle" };
@@ -50,7 +50,8 @@ export default defineBackground(() => {
   });
 });
 
-// inject は、タブ tabId に content script を入れる。入れられないページ（chrome:// など）では何もしない。
+// inject は、タブ tabId に content script を注入する。
+// chrome:// などの注入できないページでは、throw せずにログへ出力する。
 async function inject(tabId: number): Promise<void> {
   try {
     await browser.scripting.executeScript({ target: { tabId }, files: [contentScriptFile] });
@@ -59,7 +60,7 @@ async function inject(tabId: number): Promise<void> {
   }
 }
 
-// reinject は、Run を続けているタブ tabId のページが変わったとき、そのオリジンの権限があれば content script を入れ直す。
+// reinject は、Run を継続中のタブ tabId でページが遷移したとき、そのオリジンの権限があれば content script を再度注入する。
 async function reinject(tabId: number, url: string | undefined): Promise<void> {
   const pattern = originPattern(url);
   if (pattern === undefined) return;

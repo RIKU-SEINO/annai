@@ -2,9 +2,9 @@ import type { ElementIndex } from "#/adapter/element-index.ts";
 import type { Action } from "#/model/action.ts";
 import type { ActionExecutor, ExecutionResult } from "#/model/action-executor.ts";
 
-// DomActionExecutorOptions は、DOM で操作する部品の設定を表す。
+// DomActionExecutorOptions は、createDomActionExecutor の設定を表す。
 export type DomActionExecutorOptions = Readonly<{
-  // elements は、番号から操作する要素を引く対応を表す。
+  // elements は、要素のインデックスから操作の対象の要素を引く対応を表す。
   elements: ElementIndex;
   // goBack は、前の画面に戻る。
   goBack: () => void;
@@ -34,7 +34,7 @@ export function createDomActionExecutor(options: DomActionExecutorOptions): Acti
       const element = action.target === undefined ? undefined : elements.elementOf(action.target);
       if (element === undefined) return () => {};
       const eventName = action.type === "input" ? "change" : "click";
-      // listener は、利用者が要素を操作したことを onActivated で知らせる。
+      // listener は、利用者が要素を操作したことを onActivated で通知する。
       const listener = (): void => onActivated();
       element.addEventListener(eventName, listener, { capture: true, once: true });
       return () => element.removeEventListener(eventName, listener, { capture: true });
@@ -42,8 +42,8 @@ export function createDomActionExecutor(options: DomActionExecutorOptions): Acti
   };
 }
 
-// click は、利用者が押したときと同じ順番で、element にイベントを送る。
-// クリックだけを送ると、押下で動くサイトの部品が反応しない。
+// click は、利用者がクリックしたときと同じ順番で、element にイベントを dispatch する。
+// click のみを dispatch すると、pointerdown や mousedown で動くサイトのコンポーネントが反応しない。
 function click(element: HTMLElement): void {
   element.scrollIntoView({ block: "center" });
   const init = { bubbles: true, cancelable: true, composed: true };
@@ -55,7 +55,7 @@ function click(element: HTMLElement): void {
   element.click();
 }
 
-// input は、element の値を value にし、入力と変更のイベントを送った結果を返す。
+// input は、element の値を value にし、input と change のイベントを dispatch した結果を返す。
 function input(element: HTMLElement, value: string): ExecutionResult {
   if (element instanceof HTMLSelectElement) {
     const option = [...element.options].find((o) => o.label === value || o.text === value || o.value === value);
@@ -71,8 +71,8 @@ function input(element: HTMLElement, value: string): ExecutionResult {
   return "done";
 }
 
-// setNativeValue は、element の値を、ページのフレームワークが気づく方法で value にする。
-// React などは value のセッターを置き換えるので、元のセッターを呼ばないと変更に気づかない。
+// setNativeValue は、element の値を、ページのフレームワークが変更を検知できる方法で value にする。
+// React などは value のセッターを置き換えるため、元のセッターを呼ばないと変更を検知しない。
 function setNativeValue(element: HTMLInputElement | HTMLTextAreaElement, value: string): void {
   const prototype = element instanceof HTMLInputElement ? HTMLInputElement.prototype : HTMLTextAreaElement.prototype;
   const setter = Object.getOwnPropertyDescriptor(prototype, "value")?.set;

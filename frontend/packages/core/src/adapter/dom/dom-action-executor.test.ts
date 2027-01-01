@@ -3,7 +3,7 @@ import { createDomActionExecutor } from "#/adapter/dom/dom-action-executor.ts";
 import { ElementIndex } from "#/adapter/element-index.ts";
 import type { Action } from "#/model/action.ts";
 
-// setUp は、架空のページ html を描き、番号 0 に selector の要素を対応させた部品を生成する。
+// setUp は、架空のページ html を描画し、インデックス 0 に selector の要素を対応させた ActionExecutor を生成する。
 function setUp(html: string, selector: string) {
   document.body.innerHTML = html;
   const element = document.querySelector(selector);
@@ -20,7 +20,7 @@ describe("createDomActionExecutor", () => {
     Element.prototype.scrollIntoView = () => {};
   });
 
-  it("click のとき、要素を押して done を返す", async () => {
+  it("click のとき、要素をクリックして done を返す", async () => {
     // Arrange
     const { executor, element } = setUp(`<button>送る</button>`, "button");
     const clicks: string[] = [];
@@ -34,7 +34,7 @@ describe("createDomActionExecutor", () => {
     expect(clicks).toEqual(["click"]);
   });
 
-  it("input のとき、値を入れて input と change を送る", async () => {
+  it("input のとき、値を設定して input と change を dispatch する", async () => {
     // Arrange
     const { executor, element } = setUp(`<input name="zip">`, "input");
     const events: string[] = [];
@@ -59,7 +59,7 @@ describe("createDomActionExecutor", () => {
   it.each([
     ["表示の文言", "大阪府", "osaka"],
     ["value", "tokyo", "tokyo"],
-  ])("select に%sで入れるとき、その選択肢を選ぶ", async (_name, value, expected) => {
+  ])("select に%sで入力するとき、その選択肢を選択する", async (_name, value, expected) => {
     // Arrange
     const html = `<select><option value="tokyo">東京都</option><option value="osaka">大阪府</option></select>`;
     const { executor, element } = setUp(html, "select");
@@ -74,7 +74,7 @@ describe("createDomActionExecutor", () => {
 
   it.each<[string, Action]>([
     ["select にない選択肢", { type: "input", target: 0, value: "京都府", label: "ここ", message: "選んで" }],
-    ["番号の要素がない", { type: "click", target: 9, label: "ここ", message: "押して" }],
+    ["インデックスの要素がない", { type: "click", target: 9, label: "ここ", message: "押して" }],
   ])("%sのとき、failed を返す", async (_name, action) => {
     // Arrange
     const { executor } = setUp(`<select><option>東京都</option></select>`, "select");
@@ -86,7 +86,7 @@ describe("createDomActionExecutor", () => {
     expect(result).toBe("failed");
   });
 
-  it("要素がページから外れたとき、failed を返す", async () => {
+  it("要素が DOM から削除されたとき、failed を返す", async () => {
     // Arrange
     const { executor, element } = setUp(`<button>送る</button>`, "button");
     element.remove();
@@ -110,7 +110,7 @@ describe("createDomActionExecutor", () => {
     expect(back.count).toBe(1);
   });
 
-  it("見張っている要素を利用者が押したとき、知らせる", () => {
+  it("監視している要素を利用者がクリックしたとき、通知する", () => {
     // Arrange
     const { executor, element } = setUp(`<button>送る</button>`, "button");
     const activated: string[] = [];
@@ -123,7 +123,7 @@ describe("createDomActionExecutor", () => {
     expect(activated).toEqual(["yes"]);
   });
 
-  it("見張りをやめた後に押したとき、知らせない", () => {
+  it("監視を解除した後にクリックしたとき、通知しない", () => {
     // Arrange
     const { executor, element } = setUp(`<button>送る</button>`, "button");
     const activated: string[] = [];

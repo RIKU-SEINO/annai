@@ -16,9 +16,10 @@ import (
 type RouterOptions struct {
 	// AllowedOrigins は、CORS で許可するオリジンを表す。
 	AllowedOrigins []string
-	// Idempotency は、再送の扱いの設定を表す。WriteError は NewRouter が決める。
+	// Idempotency は、Idempotency-Key のミドルウェアの設定を表す。
+	// WriteError は NewRouter が設定する。
 	Idempotency idempotency.Options
-	// RequestTimeout は、1つのリクエストの処理にかけてよい時間の上限を表す。
+	// RequestTimeout は、1つのリクエストの処理のタイムアウトを表す。
 	RequestTimeout time.Duration
 }
 
@@ -45,13 +46,13 @@ func NewRouter(server *Server, store idempotency.Store, opts RouterOptions) http
 	return requestLog(recoverPanic(cors(opts.AllowedOrigins)(limitBody(withTimeout(opts.RequestTimeout)(dispatch)))))
 }
 
-// patternMux は、API のエンドポイントとして登録したパターンを覚える http.ServeMux を表す。
+// patternMux は、API のエンドポイントとして登録したパターンを保持する http.ServeMux を表す。
 type patternMux struct {
 	*http.ServeMux
 	api map[string]bool
 }
 
-// HandleFunc は、pattern を API のパターンとして覚えてから登録する。
+// HandleFunc は、pattern を API のパターンとして記録してから登録する。
 func (m *patternMux) HandleFunc(pattern string, handler func(http.ResponseWriter, *http.Request)) {
 	m.api[pattern] = true
 	m.ServeMux.HandleFunc(pattern, handler)
@@ -60,7 +61,7 @@ func (m *patternMux) HandleFunc(pattern string, handler func(http.ResponseWriter
 // probeMethods は、パスが受け付けるメソッドを調べるときに試すメソッドを表す。
 var probeMethods = []string{http.MethodGet, http.MethodPost, http.MethodPut, http.MethodPatch, http.MethodDelete}
 
-// writeUnmatched は、どのパターンにも当たらなかったリクエストに、404 か 405 の problem を書き出す。
+// writeUnmatched は、どのパターンにも該当しなかったリクエストに、404 か 405 の problem を書き込む。
 func writeUnmatched(w http.ResponseWriter, r *http.Request, mux *http.ServeMux) {
 	var allowed []string
 	for _, method := range probeMethods {
@@ -79,7 +80,7 @@ func writeUnmatched(w http.ResponseWriter, r *http.Request, mux *http.ServeMux) 
 	_ = writeProblem(w, p)
 }
 
-// registerAPI は、生成したコードで server を包み、API のエンドポイントを mux に登録する。
+// registerAPI は、生成したコードで server をラップし、API のエンドポイントを mux に登録する。
 func registerAPI(server *Server, mux oapi.ServeMux) {
 	strict := oapi.NewStrictHandlerWithOptions(server, nil, oapi.StrictHTTPServerOptions{
 		RequestErrorHandlerFunc: func(w http.ResponseWriter, r *http.Request, err error) {
@@ -111,15 +112,15 @@ func registerAPI(server *Server, mux oapi.ServeMux) {
 	})
 }
 
-// trackWrites は、書き出したかどうかを ResponseErrorHandlerFunc が見分けられるよう、statusRecorder で包むミドルウェアを返す。
+// trackWrites は、書き込んだかどうかを ResponseErrorHandlerFunc が判別できるよう、statusRecorder でラップするミドルウェアを返す。
 func trackWrites(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		next.ServeHTTP(&statusRecorder{ResponseWriter: w, status: http.StatusOK}, r)
 	})
 }
 
-// paramProblem は、パラメーターの誤り err に対応する problem と、ログに出す値を返す。
-// err の文はパスの値を含むことがあるため、ログにはパラメーターの名前だけを出す。
+// paramProblem は、パラメーターの誤り err に対応する problem と、ログに出力する値を返す。
+// err の文はパスの値を含むことがあるため、ログにはパラメーターの名前のみを出力する。
 func paramProblem(err error) (problem, slog.Attr) {
 	if paramErr, ok := errors.AsType[*oapi.InvalidParamFormatError](err); ok {
 		attr := slog.String("param", paramErr.ParamName)

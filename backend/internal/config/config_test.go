@@ -18,7 +18,7 @@ func TestLoad(t *testing.T) {
 		wantKey string
 		check   func(t *testing.T, c Config)
 	}{
-		{"キーがあるとき、既定の値で読む", map[string]string{"LLM_API_KEY": "k"}, "", func(t *testing.T, c Config) {
+		{"キーがあるとき、既定値で読み込む", map[string]string{"LLM_API_KEY": "k"}, "", func(t *testing.T, c Config) {
 			if c.LLMModel != "claude-sonnet-5-6" || c.LLMEffort != "medium" || c.Addr != ":8080" || c.IdempotencyLockTTL != 120*time.Second || c.LLMTimeout != 60*time.Second || c.RequestTimeout != 100*time.Second {
 				t.Fatalf("cfg = %+v", c)
 			}
@@ -26,22 +26,22 @@ func TestLoad(t *testing.T) {
 				t.Fatalf("dynamodb = %+v", c.DynamoDB)
 			}
 		}},
-		{"キーの前後に空白があるとき、除いて読む", map[string]string{"LLM_API_KEY": " k\n"}, "", func(t *testing.T, c Config) {
+		{"キーの前後に空白があるとき、除いて読み込む", map[string]string{"LLM_API_KEY": " k\n"}, "", func(t *testing.T, c Config) {
 			if c.LLMAPIKey.Value() != "k" {
 				t.Fatalf("key = %q", c.LLMAPIKey.Value())
 			}
 		}},
 		{"anthropicでキーがないとき、エラーを返す", map[string]string{}, "LLM_API_KEY", nil},
-		{"anthropicでキーが空白だけのとき、エラーを返す", map[string]string{"LLM_API_KEY": "  "}, "LLM_API_KEY", nil},
-		{"stubのとき、キーがなくても読む", map[string]string{"LLM_PROVIDER": "stub"}, "", nil},
-		{"知らないproviderのとき、エラーを返す", map[string]string{"LLM_PROVIDER": "x", "LLM_API_KEY": "k"}, "LLM_PROVIDER", nil},
-		{"時間が読めないとき、エラーを返す", map[string]string{"LLM_API_KEY": "k", "LLM_TIMEOUT": "soon"}, "LLM_TIMEOUT", nil},
+		{"anthropicでキーが空白のみのとき、エラーを返す", map[string]string{"LLM_API_KEY": "  "}, "LLM_API_KEY", nil},
+		{"stubのとき、キーがなくても読み込む", map[string]string{"LLM_PROVIDER": "stub"}, "", nil},
+		{"未知のproviderのとき、エラーを返す", map[string]string{"LLM_PROVIDER": "x", "LLM_API_KEY": "k"}, "LLM_PROVIDER", nil},
+		{"時間をパースできないとき、エラーを返す", map[string]string{"LLM_API_KEY": "k", "LLM_TIMEOUT": "soon"}, "LLM_TIMEOUT", nil},
 		{"時間が0のとき、エラーを返す", map[string]string{"LLM_API_KEY": "k", "LLM_TIMEOUT": "0s"}, "LLM_TIMEOUT", nil},
 		{"時間が負のとき、エラーを返す", map[string]string{"LLM_API_KEY": "k", "IDEMPOTENCY_LOCK_TTL": "-1s"}, "IDEMPOTENCY_LOCK_TTL", nil},
-		{"LLMの上限が全体の上限より長いとき、エラーを返す", map[string]string{"LLM_API_KEY": "k", "LLM_TIMEOUT": "101s"}, "LLM_TIMEOUT", nil},
-		{"LLMの上限が全体の上限と同じとき、読む", map[string]string{"LLM_API_KEY": "k", "LLM_TIMEOUT": "100s"}, "", nil},
-		{"ロックの期限が全体の上限と同じとき、エラーを返す", map[string]string{"LLM_API_KEY": "k", "IDEMPOTENCY_LOCK_TTL": "100s"}, "IDEMPOTENCY_LOCK_TTL", nil},
-		{"CORSのオリジンが並んでいるとき、空白を除いて分ける", map[string]string{"LLM_API_KEY": "k", "CORS_ALLOWED_ORIGINS": "https://a.example, http://localhost:3000,"}, "", func(t *testing.T, c Config) {
+		{"LLMのタイムアウトがリクエスト全体のタイムアウトより長いとき、エラーを返す", map[string]string{"LLM_API_KEY": "k", "LLM_TIMEOUT": "101s"}, "LLM_TIMEOUT", nil},
+		{"LLMのタイムアウトがリクエスト全体のタイムアウトと同じとき、読み込む", map[string]string{"LLM_API_KEY": "k", "LLM_TIMEOUT": "100s"}, "", nil},
+		{"ロックのTTLがリクエスト全体のタイムアウトと同じとき、エラーを返す", map[string]string{"LLM_API_KEY": "k", "IDEMPOTENCY_LOCK_TTL": "100s"}, "IDEMPOTENCY_LOCK_TTL", nil},
+		{"CORSのオリジンがカンマ区切りで並ぶとき、空白を除いて分割する", map[string]string{"LLM_API_KEY": "k", "CORS_ALLOWED_ORIGINS": "https://a.example, http://localhost:3000,"}, "", func(t *testing.T, c Config) {
 			if len(c.CORSAllowedOrigins) != 2 || c.CORSAllowedOrigins[1] != "http://localhost:3000" {
 				t.Fatalf("origins = %v", c.CORSAllowedOrigins)
 			}
@@ -72,7 +72,7 @@ type joinedError interface {
 	Unwrap() []error
 }
 
-// errorKeys は、err にまとめられた Error の Key を並べて返す。
+// errorKeys は、err に含まれる Error の Key の一覧を返す。
 func errorKeys(err error) []string {
 	var keys []string
 	var walk func(error)
@@ -124,7 +124,7 @@ func TestLoad_Origins(t *testing.T) {
 		})
 	}
 
-	t.Run("既定でないポートがあるとき、読む", func(t *testing.T) {
+	t.Run("既定でないポートがあるとき、読み込む", func(t *testing.T) {
 		// arrange
 		env := map[string]string{"LLM_API_KEY": "k", "CORS_ALLOWED_ORIGINS": "http://localhost:3000"}
 
@@ -139,7 +139,7 @@ func TestLoad_Origins(t *testing.T) {
 }
 
 func TestLoad_Error(t *testing.T) {
-	t.Run("値が誤っているとき、環境変数の名前を持つ Error を返す", func(t *testing.T) {
+	t.Run("値が不正なとき、環境変数の名前を保持する Error を返す", func(t *testing.T) {
 		// arrange
 		env := map[string]string{"LLM_API_KEY": "k", "LLM_TIMEOUT": "soon"}
 
@@ -153,7 +153,7 @@ func TestLoad_Error(t *testing.T) {
 		}
 	})
 
-	t.Run("誤りが複数あるとき、すべてを返す", func(t *testing.T) {
+	t.Run("不正な値が複数あるとき、すべてのエラーを返す", func(t *testing.T) {
 		// arrange
 		env := map[string]string{"LLM_TIMEOUT": "soon", "IDEMPOTENCY_LOCK_TTL": "0s"}
 
@@ -170,7 +170,7 @@ func TestLoad_Error(t *testing.T) {
 }
 
 func TestSecret(t *testing.T) {
-	t.Run("文字列やログにしたとき、値を隠す", func(t *testing.T) {
+	t.Run("文字列やログに変換したとき、値をマスクする", func(t *testing.T) {
 		// arrange
 		s := NewSecret("sk-secret")
 		var log strings.Builder
@@ -182,7 +182,7 @@ func TestSecret(t *testing.T) {
 
 		// assert
 		if strings.Contains(out, "sk-secret") {
-			t.Fatalf("値が出ている: %s", out)
+			t.Fatalf("値が出力されている: %s", out)
 		}
 		if s.Value() != "sk-secret" {
 			t.Fatalf("Value = %q", s.Value())

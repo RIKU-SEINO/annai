@@ -1,6 +1,6 @@
 import { messages } from "#/ui/messages.ts";
 
-// TypingIndicator は、返答を待っている間に出す、考えていることを示す文と点を返す。
+// TypingIndicator は、レスポンスを待機している間に表示する、処理中を表す文とアニメーションの点を返す。
 export function TypingIndicator() {
   return (
     <p class="annai-chat__typing">

@@ -1,30 +1,30 @@
 import type { HTMLAttributes } from "preact";
 import { useRef } from "preact/hooks";
 
-// DragDelta は、つかみ始めてからポインターが動いた量（px）を表す。
+// DragDelta は、ドラッグを開始してからポインターが移動した量（px）を表す。
 export type DragDelta = Readonly<{ dx: number; dy: number }>;
 
-// DragHandlers は、つかむ操作の始まり、動き、終わりを受け取る関数を表す。
+// DragHandlers は、ドラッグの開始、移動、終了を受け取る関数を表す。
 export type DragHandlers = Readonly<{
-  // onStart は、つかみ始めたことを受け取る。
+  // onStart は、ドラッグの開始を受け取る。
   onStart: () => void;
-  // onMove は、つかんだまま動いた量を受け取る。
+  // onMove は、ドラッグ中の移動量を受け取る。
   onMove: (delta: DragDelta) => void;
-  // onEnd は、つかむのをやめたことを受け取る。
+  // onEnd は、ドラッグの終了を受け取る。
   onEnd: () => void;
 }>;
 
-// DragHandleProps は、つかむ部分に付けるイベントを表す。
+// DragHandleProps は、ドラッグハンドルに付けるイベントハンドラーを表す。
 export type DragHandleProps = Pick<
   HTMLAttributes<HTMLElement>,
   "onPointerDown" | "onPointerMove" | "onPointerUp" | "onPointerCancel"
 >;
 
-// usePointerDrag は、つかむ部分に付けると handlers を呼ぶイベントを返す。
-// つかむ部分の中のボタンを押したときは、つかんだことにしない。
+// usePointerDrag は、ドラッグハンドルに付けると handlers を呼ぶイベントハンドラーを返す。
+// ドラッグハンドルの中のボタンをクリックしたときは、ドラッグを開始しない。
 export function usePointerDrag(handlers: DragHandlers): DragHandleProps {
   const origin = useRef<Readonly<{ x: number; y: number }> | undefined>(undefined);
-  // end は、つかんでいればやめる。
+  // end は、ドラッグ中の場合はドラッグを終了する。
   const end = (): void => {
     if (origin.current === undefined) return;
     origin.current = undefined;

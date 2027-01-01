@@ -25,27 +25,27 @@ const maxTokens = 8000
 // maxAttempts は、返答がスキーマに合わなかったときも含めた、問い合わせの回数の上限を表す。
 const maxAttempts = 2
 
-// stopSchemaEnforcementFailed は、返答がスキーマに合わずに止まったときの stop_reason を表す。
-// SDK の sdk.BetaStopReason の定数にまだないので、ここで持つ。
+// stopSchemaEnforcementFailed は、返答がスキーマに合わずに停止したときの stop_reason を表す。
+// SDK の sdk.BetaStopReason の定数にないため、ここで定義する。
 const stopSchemaEnforcementFailed sdk.BetaStopReason = "schema_enforcement_failed"
 
-// statusOverloaded は、Claude API が混んでいるときに返すステータスを表す。
+// statusOverloaded は、Claude API が過負荷のときに返すステータスを表す。
 const statusOverloaded = 529
 
-// iterationFallback は、フォールバックしたモデルが答えたことを表す、使ったトークン数の内訳の種類を表す。
+// iterationFallback は、フォールバックしたモデルが回答したことを表す、トークン数の内訳の種類を表す。
 const iterationFallback = "fallback_message"
 
 const (
 	// errorTypeInvalidRequest は、リクエストが誤っているときに API が返すエラーの種類を表す。
 	errorTypeInvalidRequest = "invalid_request_error"
-	// promptTooLongMessage は、入力がモデルの文脈の上限を超えたときに、API のエラーの文に含まれる文言を表す。
+	// promptTooLongMessage は、入力がモデルのコンテキストウィンドウの上限を超えたときに、API のエラーの文に含まれる文言を表す。
 	promptTooLongMessage = "prompt is too long"
 )
 
 const (
-	// defaultRetryAfter は、API が待つ時間を返さなかったときに、利用者に待ってもらう時間を表す。
+	// defaultRetryAfter は、API が待ち時間を返さなかったときに、利用者に提示する待ち時間を表す。
 	defaultRetryAfter = 5 * time.Second
-	// maxRetryAfter は、利用者に待ってもらう時間の上限を表す。
+	// maxRetryAfter は、利用者に提示する待ち時間の上限を表す。
 	maxRetryAfter = 60 * time.Second
 )
 
@@ -72,7 +72,7 @@ func NewNavigator(cfg Config) (*Navigator, error) {
 	if err := validate(cfg); err != nil {
 		return nil, err
 	}
-	// 混んでいるときは利用者に待ってもらうので、リトライは SDK に任せず、Decide の中で決める。
+	// 過負荷のときは利用者に再送を待つよう求めるため、リトライを SDK に任せず、Decide の中で判断する。
 	opts := []option.RequestOption{option.WithAPIKey(cfg.APIKey), option.WithMaxRetries(0)}
 	if cfg.BaseURL != "" {
 		opts = append(opts, option.WithBaseURL(cfg.BaseURL))
@@ -80,7 +80,7 @@ func NewNavigator(cfg Config) (*Navigator, error) {
 	return &Navigator{client: sdk.NewClient(opts...), cfg: cfg}, nil
 }
 
-// validate は、cfg の誤りを返す。
+// validate は、cfg のエラーを返す。
 func validate(cfg Config) error {
 	switch {
 	case cfg.APIKey == "":
@@ -99,7 +99,7 @@ func validate(cfg Config) error {
 	}
 }
 
-// Decide は、目的、画面、履歴から次の操作を1つ決める。
+// Decide は、目的、画面、履歴から次の操作を1つ判断する。
 func (n *Navigator) Decide(ctx context.Context, input run.NavigationInput) (run.Decision, error) {
 	params, err := n.newParams(input)
 	if err != nil {
@@ -145,8 +145,8 @@ func (n *Navigator) Decide(ctx context.Context, input run.NavigationInput) (run.
 	return run.Decision{}, answerErr
 }
 
-// addUsage は、返答の使ったトークン数 u を usage に足す。
-// 上位の数は答えたモデルの分だけなので、内訳があればそちらを足す。
+// addUsage は、返答で使用したトークン数 u を usage に加算する。
+// 最上位の数は回答したモデルの分のみのため、内訳があれば内訳を加算する。
 func addUsage(usage *llm.Usage, u sdk.BetaUsage) {
 	if len(u.Iterations) == 0 {
 		usage.InputTokens += int(u.InputTokens)
@@ -159,7 +159,7 @@ func addUsage(usage *llm.Usage, u sdk.BetaUsage) {
 	}
 }
 
-// fellBack は、msg を、頼んだモデルではなくフォールバックしたモデルが答えたかを返す。
+// fellBack は、msg を、指定したモデルではなくフォールバックしたモデルが回答したかを返す。
 func (n *Navigator) fellBack(msg *sdk.BetaMessage) bool {
 	for _, it := range msg.Usage.Iterations {
 		if it.Type == iterationFallback {
@@ -189,7 +189,7 @@ func (n *Navigator) newParams(input run.NavigationInput) (sdk.BetaMessageNewPara
 	}, nil
 }
 
-// answerOf は、最後まで書き終えた返答から llm.ParsedAnswer を生成する。
+// answerOf は、最後まで生成された返答から llm.ParsedAnswer を生成する。
 func answerOf(msg *sdk.BetaMessage) (llm.ParsedAnswer, error) {
 	if msg.StopReason == sdk.BetaStopReasonModelContextWindowExceeded {
 		answerErr := llm.NewAnswerError(llm.AnswerContextExceeded, run.ErrTooLarge)
@@ -207,7 +207,7 @@ func answerOf(msg *sdk.BetaMessage) (llm.ParsedAnswer, error) {
 	return llm.ParseAnswer(textOf(msg))
 }
 
-// withUsage は、err が llm.AnswerError なら、使ったトークン数 usage を記録して返す。
+// withUsage は、err が llm.AnswerError の場合は、使用したトークン数 usage を記録して返す。
 func withUsage(err error, usage llm.Usage) error {
 	if answerErr, ok := errors.AsType[*llm.AnswerError](err); ok {
 		answerErr.Usage = usage
@@ -215,7 +215,7 @@ func withUsage(err error, usage llm.Usage) error {
 	return err
 }
 
-// textOf は、返答の文の部分をつないで返す。
+// textOf は、返答のテキストのブロックを連結して返す。
 func textOf(msg *sdk.BetaMessage) string {
 	var b strings.Builder
 	for _, block := range msg.Content {
@@ -226,7 +226,7 @@ func textOf(msg *sdk.BetaMessage) string {
 	return b.String()
 }
 
-// toAPIError は、SDK のエラーを、domain のエラーにつないだ llm.APIError にしたものを返す。
+// toAPIError は、SDK のエラーを、domain のエラーをラップした llm.APIError に変換して返す。
 func toAPIError(err error, usage llm.Usage) error {
 	if errors.Is(err, context.Canceled) {
 		return llm.NewAPIError(llm.APICall{Cause: "canceled", Usage: usage}, context.Canceled)
@@ -261,7 +261,7 @@ func domainErrorOf(apiErr *sdk.Error) error {
 	}
 }
 
-// isPromptTooLong は、apiErr が、入力がモデルの文脈の上限を超えたことによるものかを返す。
+// isPromptTooLong は、apiErr が、入力がモデルのコンテキストウィンドウの上限を超えたことによるものかを返す。
 func isPromptTooLong(apiErr *sdk.Error) bool {
 	var body struct {
 		Error struct {
@@ -274,7 +274,7 @@ func isPromptTooLong(apiErr *sdk.Error) bool {
 	return strings.Contains(body.Error.Message, promptTooLongMessage)
 }
 
-// retryAfter は、返答のヘッダーから、待つ時間を返す。
+// retryAfter は、返答のヘッダーから、待ち時間を返す。
 func retryAfter(resp *http.Response, now time.Time) time.Duration {
 	if resp == nil {
 		return defaultRetryAfter
@@ -286,7 +286,7 @@ func retryAfter(resp *http.Response, now time.Time) time.Duration {
 	return min(d, maxRetryAfter)
 }
 
-// parseRetryAfter は、h から読んだ待つ時間を返す。
+// parseRetryAfter は、h からパースした待ち時間を返す。
 func parseRetryAfter(h http.Header, now time.Time) (time.Duration, bool) {
 	if ms, err := strconv.ParseFloat(h.Get("Retry-After-Ms"), 64); err == nil {
 		return toDuration(ms, time.Millisecond)
@@ -301,7 +301,7 @@ func parseRetryAfter(h http.Header, now time.Time) (time.Duration, bool) {
 	return 0, false
 }
 
-// toDuration は、unit を単位とする数 v を時間に変えて返す。
+// toDuration は、unit を単位とする数 v を time.Duration に変換して返す。
 func toDuration(v float64, unit time.Duration) (time.Duration, bool) {
 	if math.IsNaN(v) || v <= 0 {
 		return 0, false

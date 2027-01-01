@@ -9,7 +9,7 @@ const page = {
   content: "[1]<a >住所の変更 />",
 };
 
-// memoryStore は、値をそのまま持つ RawSessionStore と、消した回数を返す。
+// memoryStore は、値をそのまま保持する RawSessionStore と、削除した回数を返す。
 function memoryStore(initial: unknown): { store: RawSessionStore; cleared: () => number; value: () => unknown } {
   let value = initial;
   let clears = 0;
@@ -32,18 +32,18 @@ function memoryStore(initial: unknown): { store: RawSessionStore; cleared: () =>
 describe("parseSession", () => {
   it.each([
     [
-      "結果を待っているとき",
+      "操作の結果を待っているとき",
       {
         runId: "r1",
         step: { kind: "showing", action: { type: "click", target: 1, label: "ここ", message: "押す" }, url: page.url },
       },
     ],
     [
-      "送っている途中のとき",
+      "送信中のとき",
       { step: { kind: "sending", request: { endpoint: "start", key: "k1", body: { goal: "住所を変えたい", page } } } },
     ],
     [
-      "答えを送る途中のとき",
+      "回答を送信中のとき",
       {
         runId: "r1",
         step: {
@@ -57,7 +57,10 @@ describe("parseSession", () => {
         },
       },
     ],
-    ["終わったとき", { runId: "r1", step: { kind: "ended", action: { type: "finish", message: "終わりました" } } }],
+    [
+      "Run が終了したとき",
+      { runId: "r1", step: { kind: "ended", action: { type: "finish", message: "終わりました" } } },
+    ],
     [
       "タイムラインがあるとき",
       {
@@ -73,7 +76,7 @@ describe("parseSession", () => {
         step: { kind: "settling", result: "done" },
       },
     ],
-  ])("%sの形が合うとき、Sessionを返す", (_, value) => {
+  ])("%sの形式が合うとき、Sessionを返す", (_, value) => {
     // act
     const session = parseSession(value);
 
@@ -82,11 +85,11 @@ describe("parseSession", () => {
   });
 
   it.each([
-    ["形がまったく違うとき", "broken"],
-    ["知らない段階のとき", { step: { kind: "waiting" } }],
-    ["結果の値を知らないとき", { runId: "r1", step: { kind: "settling", result: "maybe" } }],
+    ["形式がまったく違うとき", "broken"],
+    ["未知の段階のとき", { step: { kind: "waiting" } }],
+    ["結果の値が未知のとき", { runId: "r1", step: { kind: "settling", result: "maybe" } }],
     [
-      "タイムラインの進み具合を知らないとき",
+      "タイムラインの状態が未知のとき",
       {
         timeline: [{ kind: "action", action: { type: "finish", message: "m" }, status: "maybe" }],
         step: { kind: "settling", result: "done" },
@@ -142,7 +145,7 @@ describe("parseSession", () => {
 });
 
 describe("createValidatingSessionStore", () => {
-  it("形が合わない値を読んだとき、undefinedを返して値を消す", async () => {
+  it("形式が合わない値を読み込んだとき、undefinedを返して値を削除する", async () => {
     // arrange
     const memory = memoryStore({ step: { kind: "waiting" } });
     const store = createValidatingSessionStore(memory.store);
@@ -156,7 +159,7 @@ describe("createValidatingSessionStore", () => {
     expect(memory.value()).toBeUndefined();
   });
 
-  it("何も保存していないとき、消さずにundefinedを返す", async () => {
+  it("何も保存していないとき、削除せずにundefinedを返す", async () => {
     // arrange
     const memory = memoryStore(undefined);
     const store = createValidatingSessionStore(memory.store);

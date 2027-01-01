@@ -6,11 +6,11 @@ import (
 	"unicode/utf8"
 )
 
-// MaxAnswerLength は、利用者が自由に書いた答えの文字数の上限を表す。
+// MaxAnswerLength は、自由記述の回答の文字数の上限を表す。
 const MaxAnswerLength = 500
 
-// Answer は、ask への利用者の答えを表す。
-// ゼロ値は、答えがないことを表す。
+// Answer は、ask への利用者の回答を表す。
+// ゼロ値は、回答がないことを表す。
 type Answer struct {
 	option    int
 	hasOption bool
@@ -25,7 +25,7 @@ func NewOptionAnswer(index int) (Answer, error) {
 	return Answer{option: index, hasOption: true}, nil
 }
 
-// NewTextAnswer は、自由に書いた text の Answer を生成する。
+// NewTextAnswer は、自由記述の text の Answer を生成する。
 func NewTextAnswer(text string) (Answer, error) {
 	if strings.TrimSpace(text) == "" {
 		return Answer{}, fmt.Errorf("empty answer: %w", ErrInvalidInput)
@@ -36,16 +36,16 @@ func NewTextAnswer(text string) (Answer, error) {
 	return Answer{text: text}, nil
 }
 
-// IsZero は、答えがないかを返す。
+// IsZero は、回答がないかを返す。
 func (a Answer) IsZero() bool { return !a.hasOption && a.text == "" }
 
 // Option は、選んだ選択肢の番号を返す。
 func (a Answer) Option() (index int, ok bool) { return a.option, a.hasOption }
 
-// Text は、自由に書いた答えを返す。
+// Text は、自由記述の回答を返す。
 func (a Answer) Text() string { return a.text }
 
-// checkAnswer は、action への答え answer がルールに合わなければ、ErrInvalidInput を包んだエラーを返す。
+// checkAnswer は、action への回答 answer がルールに合わなければ、ErrInvalidInput をラップしたエラーを返す。
 func checkAnswer(action Action, answer Answer) error {
 	if answer.IsZero() {
 		return nil
@@ -59,7 +59,7 @@ func checkAnswer(action Action, answer Answer) error {
 	return nil
 }
 
-// answerText は、action への答え answer を、履歴に使う文にしたものを返す。
+// answerText は、action への回答 answer を、履歴に使う文に変換して返す。
 func answerText(action Action, answer Answer) string {
 	if i, ok := answer.Option(); ok && i < len(action.options) {
 		return action.options[i].Label

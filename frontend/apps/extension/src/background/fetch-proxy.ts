@@ -1,9 +1,9 @@
 import type { FetchRequest, FetchResponse } from "#/messages.ts";
 
-// forwardedHeaders は、content script に返す返答のヘッダーを表す。core が使うものだけを返す。
+// forwardedHeaders は、content script に返すレスポンスのヘッダーのうち、core が使うものを表す。
 const forwardedHeaders = ["content-type", "retry-after"];
 
-// isAllowedUrl は、url が annai API の URL baseUrl の下にあるかを返す。
+// isAllowedUrl は、url が annai API の URL baseUrl の配下にあるかを返す。
 export function isAllowedUrl(url: string, baseUrl: string): boolean {
   try {
     const target = new URL(url);
@@ -15,8 +15,8 @@ export function isAllowedUrl(url: string, baseUrl: string): boolean {
   }
 }
 
-// proxyFetch は、request を annai API に送り、その結果を返す。annai API の外への通信は断る。
-// content script から直接送ると、ページのオリジンで CORS がかかるため、背景のスクリプトで送る。
+// proxyFetch は、request を annai API に送信した結果を返す。annai API 以外への通信は拒否する。
+// content script から直接送信すると、ページのオリジンで CORS の制約を受けるため、background scriptで送信する。
 export async function proxyFetch(
   request: FetchRequest,
   baseUrl: string,

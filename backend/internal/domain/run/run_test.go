@@ -16,9 +16,9 @@ func TestStart(t *testing.T) {
 		goal string
 		want error
 	}{
-		{"目的があるとき、期限が1時間後のRunを作れる", "送付先を変えたい", nil},
+		{"目的があるとき、有効期限が1時間後のRunを生成する", "送付先を変えたい", nil},
 		{"目的が空のとき、ErrInvalidInputを返す", " ", run.ErrInvalidInput},
-		{"目的が上限の文字数のとき、Runを作れる", strings.Repeat("あ", run.MaxGoalLength), nil},
+		{"目的が上限の文字数のとき、Runを生成する", strings.Repeat("あ", run.MaxGoalLength), nil},
 		{"目的が上限の文字数を超えるとき、ErrInvalidInputを返す", strings.Repeat("あ", run.MaxGoalLength+1), run.ErrInvalidInput},
 	}
 	for _, tt := range tests {
@@ -45,7 +45,7 @@ func TestRestore(t *testing.T) {
 		version int
 		want    error
 	}{
-		{"値がルールに合うとき、Runを作れる", "r1", 3, nil},
+		{"値がルールに合うとき、Runを生成する", "r1", 3, nil},
 		{"IDが空のとき、ErrInvalidInputを返す", " ", 1, run.ErrInvalidInput},
 		{"バージョンが負のとき、ErrInvalidInputを返す", "r1", -1, run.ErrInvalidInput},
 	}
@@ -71,7 +71,7 @@ func TestRestore(t *testing.T) {
 		}
 	})
 
-	t.Run("渡した手順の並びを後から変えたとき、Runの手順は変わらない", func(t *testing.T) {
+	t.Run("渡したステップのスライスを後から変更したとき、Runのステップは変わらない", func(t *testing.T) {
 		// arrange
 		step, err := run.RestoreStep(run.StoredStep{URL: "https://example.com/contract", Title: "契約情報", Format: "page-agent/1", Decision: mustDecision(t, run.Request, nil, ""), Result: run.Done})
 		if err != nil {
@@ -88,7 +88,7 @@ func TestRestore(t *testing.T) {
 
 		// assert
 		if r.Steps()[0].Decision().Action.Type() != run.Request {
-			t.Fatal("手順が書き換わった")
+			t.Fatal("ステップが書き換わった")
 		}
 	})
 }
@@ -101,9 +101,9 @@ func TestRun_AddStep(t *testing.T) {
 		decision func(t *testing.T) run.Decision
 		want     error
 	}{
-		{"番号が画面にあるとき、手順を足せる", func(t *testing.T) run.Decision { return mustDecision(t, run.Click, &onPage, "") }, nil},
-		{"番号のない操作のとき、手順を足せる", func(t *testing.T) run.Decision { return mustDecision(t, run.Request, nil, "") }, nil},
-		{"番号が画面にないとき、ErrTargetNotOnPageを返す", func(t *testing.T) run.Decision { return mustDecision(t, run.Click, &notOnPage, "") }, run.ErrTargetNotOnPage},
+		{"要素のインデックスが画面にあるとき、ステップを追加する", func(t *testing.T) run.Decision { return mustDecision(t, run.Click, &onPage, "") }, nil},
+		{"要素のインデックスのない操作のとき、ステップを追加する", func(t *testing.T) run.Decision { return mustDecision(t, run.Request, nil, "") }, nil},
+		{"要素のインデックスが画面にないとき、ErrTargetNotOnPageを返す", func(t *testing.T) run.Decision { return mustDecision(t, run.Click, &notOnPage, "") }, run.ErrTargetNotOnPage},
 		{"操作が空のとき、ErrInvalidActionを返す", func(*testing.T) run.Decision { return run.Decision{} }, run.ErrInvalidAction},
 	}
 	for _, tt := range tests {
@@ -120,10 +120,10 @@ func TestRun_AddStep(t *testing.T) {
 				t.Fatalf("err = %v, want %v", err, tt.want)
 			}
 			if err == nil && !r.ExpiresAt().Equal(later.Add(time.Hour)) {
-				t.Fatalf("期限が延びていない: %v", r.ExpiresAt())
+				t.Fatalf("有効期限が延長されていない: %v", r.ExpiresAt())
 			}
 			if err != nil && len(r.Steps()) != 0 {
-				t.Fatalf("断ったのに手順が足されている")
+				t.Fatalf("拒否したのにステップが追加されている")
 			}
 		})
 	}
@@ -148,7 +148,7 @@ func TestRun_AddStep_limit(t *testing.T) {
 }
 
 func TestRun_AddStep_keepsPageSummary(t *testing.T) {
-	t.Run("押す操作のとき、画面の構造ではなくURLと題と要素の文言を残す", func(t *testing.T) {
+	t.Run("クリックする操作のとき、画面の構造ではなくURLとタイトルと要素の文言を保持する", func(t *testing.T) {
 		// arrange
 		r := mustStart(t)
 		one := 1
@@ -166,7 +166,7 @@ func TestRun_AddStep_keepsPageSummary(t *testing.T) {
 		}
 	})
 
-	t.Run("要素の文言が長いとき、上限の文字数で切る", func(t *testing.T) {
+	t.Run("要素の文言が長いとき、上限の文字数で切り詰める", func(t *testing.T) {
 		// arrange
 		page, err := run.NewPage("https://example.com/", "題", "page-agent/1", "[5]<button >"+strings.Repeat("あ", 150)+" />")
 		if err != nil {
@@ -196,8 +196,8 @@ func TestRun_IsExpired(t *testing.T) {
 		at   time.Time
 		want bool
 	}{
-		{"期限の前のとき、falseを返す", now.Add(59 * time.Minute), false},
-		{"期限ちょうどのとき、trueを返す", now.Add(time.Hour), true},
+		{"有効期限の前のとき、falseを返す", now.Add(59 * time.Minute), false},
+		{"有効期限ちょうどのとき、trueを返す", now.Add(time.Hour), true},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -221,14 +221,14 @@ func TestRun_NavigationInput(t *testing.T) {
 		result   run.StepResult
 		want     run.HistoryItem
 	}{
-		{"結果が届いた押す操作のとき、要素の文言と結果を入れる", func(t *testing.T) run.Decision { return mustDecision(t, run.Click, &one, "") }, run.Done, run.HistoryItem{Title: "契約情報", ActionType: run.Click, TargetText: "契約情報", Result: run.Done}},
-		{"結果が届いていないとき、結果を空にする", func(t *testing.T) run.Decision { return mustDecision(t, run.Click, &one, "") }, "", run.HistoryItem{Title: "契約情報", ActionType: run.Click, TargetText: "契約情報"}},
-		{"入力する操作のとき、入力する内容を入れる", func(t *testing.T) run.Decision { return mustDecision(t, run.Input, &one, "山田") }, run.Done, run.HistoryItem{Title: "契約情報", ActionType: run.Input, TargetText: "契約情報", Value: "山田", Result: run.Done}},
-		{"番号のない操作のとき、要素の文言を空にする", func(t *testing.T) run.Decision { return mustDecision(t, run.Back, nil, "") }, run.Done, run.HistoryItem{Title: "契約情報", ActionType: run.Back, Result: run.Done}},
-		{"`*`の付いた要素のとき、文言を入れる", func(t *testing.T) run.Decision { return mustDecision(t, run.Click, &marked, "") }, run.Done, run.HistoryItem{Title: "契約情報", ActionType: run.Click, TargetText: "変更する", Result: run.Done}},
-		{"示した操作がされなかったとき、結果を入れる", func(t *testing.T) run.Decision { return mustDecision(t, run.Click, &one, "") }, run.Skipped, run.HistoryItem{Title: "契約情報", ActionType: run.Click, TargetText: "契約情報", Result: run.Skipped}},
-		{"requestのとき、頼んだことを入れる", func(t *testing.T) run.Decision { return mustDecision(t, run.Request, nil, "") }, run.Done, run.HistoryItem{Title: "契約情報", ActionType: run.Request, Message: "説明", Result: run.Done}},
-		{"メモがあるとき、メモを入れる", func(t *testing.T) run.Decision {
+		{"結果を受信したクリックの操作のとき、要素の文言と結果を含める", func(t *testing.T) run.Decision { return mustDecision(t, run.Click, &one, "") }, run.Done, run.HistoryItem{Title: "契約情報", ActionType: run.Click, TargetText: "契約情報", Result: run.Done}},
+		{"結果を受信していないとき、結果を空にする", func(t *testing.T) run.Decision { return mustDecision(t, run.Click, &one, "") }, "", run.HistoryItem{Title: "契約情報", ActionType: run.Click, TargetText: "契約情報"}},
+		{"入力する操作のとき、入力する内容を含める", func(t *testing.T) run.Decision { return mustDecision(t, run.Input, &one, "山田") }, run.Done, run.HistoryItem{Title: "契約情報", ActionType: run.Input, TargetText: "契約情報", Value: "山田", Result: run.Done}},
+		{"要素のインデックスのない操作のとき、要素の文言を空にする", func(t *testing.T) run.Decision { return mustDecision(t, run.Back, nil, "") }, run.Done, run.HistoryItem{Title: "契約情報", ActionType: run.Back, Result: run.Done}},
+		{"`*`の付いた要素のとき、文言を含める", func(t *testing.T) run.Decision { return mustDecision(t, run.Click, &marked, "") }, run.Done, run.HistoryItem{Title: "契約情報", ActionType: run.Click, TargetText: "変更する", Result: run.Done}},
+		{"提示した操作を利用者が実行しなかったとき、結果を含める", func(t *testing.T) run.Decision { return mustDecision(t, run.Click, &one, "") }, run.Skipped, run.HistoryItem{Title: "契約情報", ActionType: run.Click, TargetText: "契約情報", Result: run.Skipped}},
+		{"requestのとき、依頼の内容を含める", func(t *testing.T) run.Decision { return mustDecision(t, run.Request, nil, "") }, run.Done, run.HistoryItem{Title: "契約情報", ActionType: run.Request, Message: "説明", Result: run.Done}},
+		{"メモがあるとき、メモを含める", func(t *testing.T) run.Decision {
 			d := mustDecision(t, run.Back, nil, "")
 			d.Note = "プランAは月3000円"
 			return d
@@ -261,7 +261,7 @@ func TestRun_NavigationInput(t *testing.T) {
 		})
 	}
 
-	t.Run("要素の文言が空のとき、番号を入れる", func(t *testing.T) {
+	t.Run("要素の文言が空のとき、要素のインデックスを含める", func(t *testing.T) {
 		// arrange
 		page, err := run.NewPage("https://example.com/", "題", "page-agent/1", "[5]<button > />")
 		if err != nil {
@@ -284,7 +284,7 @@ func TestRun_NavigationInput(t *testing.T) {
 }
 
 func TestRun_RecordResult(t *testing.T) {
-	t.Run("手順があるとき、最後の手順に結果を記録する", func(t *testing.T) {
+	t.Run("ステップがあるとき、最後のステップに結果を記録する", func(t *testing.T) {
 		// arrange
 		r := mustStart(t)
 		if err := r.AddStep(mustPage(t), mustDecision(t, run.Request, nil, ""), now); err != nil {
@@ -300,7 +300,7 @@ func TestRun_RecordResult(t *testing.T) {
 		}
 	})
 
-	t.Run("手順がないとき、利用者の誤りではないErrNoStepを返す", func(t *testing.T) {
+	t.Run("ステップがないとき、クライアントの誤りではないErrNoStepを返す", func(t *testing.T) {
 		// arrange
 		r := mustStart(t)
 
@@ -313,7 +313,7 @@ func TestRun_RecordResult(t *testing.T) {
 		}
 	})
 
-	t.Run("知らない結果のとき、記録せずにErrInvalidInputを返す", func(t *testing.T) {
+	t.Run("未知の結果のとき、記録せずにErrInvalidInputを返す", func(t *testing.T) {
 		// arrange
 		r := mustStart(t)
 		if err := r.AddStep(mustPage(t), mustDecision(t, run.Request, nil, ""), now); err != nil {
@@ -338,11 +338,11 @@ func TestRun_RecordResult_answer(t *testing.T) {
 		answer   func(t *testing.T) run.Answer
 		want     error
 	}{
-		{"askに選択肢の番号で答えたとき、記録する", func(t *testing.T) run.Decision { return mustAsk(t, "契約者の住所", "請求書の送付先") }, func(t *testing.T) run.Answer { return mustOptionAnswer(t, 1) }, nil},
-		{"askに自由に書いて答えたとき、記録する", func(t *testing.T) run.Decision { return mustAsk(t, "契約者の住所", "請求書の送付先") }, func(t *testing.T) run.Answer { return mustTextAnswer(t, "両方") }, nil},
-		{"askに答えがないとき、記録する", func(t *testing.T) run.Decision { return mustAsk(t, "契約者の住所", "請求書の送付先") }, func(*testing.T) run.Answer { return run.Answer{} }, nil},
-		{"選択肢にない番号で答えたとき、ErrInvalidInputを返す", func(t *testing.T) run.Decision { return mustAsk(t, "契約者の住所", "請求書の送付先") }, func(t *testing.T) run.Answer { return mustOptionAnswer(t, 2) }, run.ErrInvalidInput},
-		{"ask以外に答えたとき、ErrInvalidInputを返す", func(t *testing.T) run.Decision { return mustDecision(t, run.Back, nil, "") }, func(t *testing.T) run.Answer { return mustTextAnswer(t, "両方") }, run.ErrInvalidInput},
+		{"askに選択肢の番号で回答したとき、記録する", func(t *testing.T) run.Decision { return mustAsk(t, "契約者の住所", "請求書の送付先") }, func(t *testing.T) run.Answer { return mustOptionAnswer(t, 1) }, nil},
+		{"askに自由記述で回答したとき、記録する", func(t *testing.T) run.Decision { return mustAsk(t, "契約者の住所", "請求書の送付先") }, func(t *testing.T) run.Answer { return mustTextAnswer(t, "両方") }, nil},
+		{"askに回答がないとき、記録する", func(t *testing.T) run.Decision { return mustAsk(t, "契約者の住所", "請求書の送付先") }, func(*testing.T) run.Answer { return run.Answer{} }, nil},
+		{"選択肢にない番号で回答したとき、ErrInvalidInputを返す", func(t *testing.T) run.Decision { return mustAsk(t, "契約者の住所", "請求書の送付先") }, func(t *testing.T) run.Answer { return mustOptionAnswer(t, 2) }, run.ErrInvalidInput},
+		{"ask以外に回答したとき、ErrInvalidInputを返す", func(t *testing.T) run.Decision { return mustDecision(t, run.Back, nil, "") }, func(t *testing.T) run.Answer { return mustTextAnswer(t, "両方") }, run.ErrInvalidInput},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -374,10 +374,10 @@ func TestRun_IsEnded(t *testing.T) {
 		typ  run.ActionType
 		want bool
 	}{
-		{"最後の操作がrequestのとき、終わっていないとする", run.Request, false},
-		{"最後の操作がbackのとき、終わっていないとする", run.Back, false},
-		{"最後の操作がfinishのとき、終わったとする", run.Finish, true},
-		{"最後の操作がunableのとき、終わったとする", run.Unable, true},
+		{"最後の操作がrequestのとき、終了していないと判定する", run.Request, false},
+		{"最後の操作がbackのとき、終了していないと判定する", run.Back, false},
+		{"最後の操作がfinishのとき、終了したと判定する", run.Finish, true},
+		{"最後の操作がunableのとき、終了したと判定する", run.Unable, true},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -397,7 +397,7 @@ func TestRun_IsEnded(t *testing.T) {
 		})
 	}
 
-	t.Run("手順がないとき、終わっていないとする", func(t *testing.T) {
+	t.Run("ステップがないとき、終了していないと判定する", func(t *testing.T) {
 		// act
 		got := mustStart(t).IsEnded()
 
@@ -419,7 +419,7 @@ func TestRun_ended(t *testing.T) {
 		return r
 	}
 
-	t.Run("終わったRunに結果を記録しようとしたとき、ErrRunEndedを返す", func(t *testing.T) {
+	t.Run("終了したRunに結果を記録しようとしたとき、ErrRunEndedを返す", func(t *testing.T) {
 		// arrange
 		r := ended(t)
 
@@ -432,7 +432,7 @@ func TestRun_ended(t *testing.T) {
 		}
 	})
 
-	t.Run("終わったRunに手順を足そうとしたとき、ErrRunEndedを返す", func(t *testing.T) {
+	t.Run("終了したRunにステップを追加しようとしたとき、ErrRunEndedを返す", func(t *testing.T) {
 		// arrange
 		r := ended(t)
 
@@ -453,9 +453,9 @@ func TestRun_NavigationInput_answer(t *testing.T) {
 		answer func(t *testing.T) run.Answer
 		want   string
 	}{
-		{"選択肢で答えたとき、選択肢の文言を入れる", func(t *testing.T) run.Answer { return mustOptionAnswer(t, 1) }, "請求書の送付先"},
-		{"自由に書いて答えたとき、その文を入れる", func(t *testing.T) run.Answer { return mustTextAnswer(t, "両方") }, "両方"},
-		{"答えがないとき、空にする", func(*testing.T) run.Answer { return run.Answer{} }, ""},
+		{"選択肢で回答したとき、選択肢の文言を含める", func(t *testing.T) run.Answer { return mustOptionAnswer(t, 1) }, "請求書の送付先"},
+		{"自由記述で回答したとき、その文を含める", func(t *testing.T) run.Answer { return mustTextAnswer(t, "両方") }, "両方"},
+		{"回答がないとき、空にする", func(*testing.T) run.Answer { return run.Answer{} }, ""},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -482,7 +482,7 @@ func TestRun_NavigationInput_answer(t *testing.T) {
 // now は、テストで使う時刻を表す。
 var now = time.Date(2026, 12, 31, 12, 0, 0, 0, time.UTC)
 
-// mustStart は、目的を持つ新しい Run を返す。
+// mustStart は、目的を保持する新しい Run を返す。
 func mustStart(t *testing.T) *run.Run {
 	t.Helper()
 	r, err := run.Start("r1", "送付先を変えたい", now)

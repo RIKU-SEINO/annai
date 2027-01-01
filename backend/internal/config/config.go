@@ -1,4 +1,4 @@
-// Package config は、環境変数から設定を起動時に1回だけ読む。
+// Package config は、環境変数から設定を起動時に1回のみ読み込む。
 package config
 
 import (
@@ -10,13 +10,13 @@ import (
 	"time"
 )
 
-// LLMProvider は、次の操作を決める仕組みの種類を表す。
+// LLMProvider は、次の操作を判断する Navigator の実装の種類を表す。
 type LLMProvider string
 
 const (
-	// Anthropic は、Claude API を呼ぶ仕組みを表す。
+	// Anthropic は、Claude API を呼び出す実装を表す。
 	Anthropic LLMProvider = "anthropic"
-	// Stub は、LLM を呼ばずに決まった操作を返す仕組みを表す。
+	// Stub は、LLM を呼び出さずに固定の操作を返す実装を表す。
 	Stub LLMProvider = "stub"
 )
 
@@ -34,7 +34,7 @@ type Config struct {
 	CORSAllowedOrigins []string
 }
 
-// DynamoDB は、DynamoDB の宛先とテーブルの名前を表す。
+// DynamoDB は、DynamoDB のエンドポイントとテーブルの名前を表す。
 type DynamoDB struct {
 	Endpoint         string
 	RunsTable        string
@@ -69,7 +69,7 @@ func load(getenv func(string) string) (Config, error) {
 	return cfg, nil
 }
 
-// LoadDynamoDB は、環境変数から DynamoDB の設定だけを生成する。
+// LoadDynamoDB は、環境変数から DynamoDB の設定のみを生成する。
 func LoadDynamoDB() DynamoDB {
 	return loadDynamoDB(&reader{getenv: os.Getenv})
 }
@@ -83,7 +83,7 @@ func loadDynamoDB(r *reader) DynamoDB {
 	}
 }
 
-// reader は、環境変数を読み、読めなかったものを覚えるものを表す。
+// reader は、環境変数を読み込み、読み込めなかった値のエラーを保持する型を表す。
 type reader struct {
 	getenv func(string) string
 	errs   []error
@@ -97,7 +97,7 @@ func (r *reader) str(key, fallback string) string {
 	return fallback
 }
 
-// duration は、key の値を時間として返す。
+// duration は、key の値を time.Duration として返す。
 func (r *reader) duration(key, fallback string) time.Duration {
 	d, err := time.ParseDuration(r.str(key, fallback))
 	if err != nil || d <= 0 {
@@ -123,7 +123,7 @@ func (r *reader) origins(key string) []string {
 	return origins
 }
 
-// defaultPorts は、スキームごとの、ブラウザが Origin ヘッダーで省くポートを表す。
+// defaultPorts は、スキームごとの、ブラウザが Origin ヘッダーで省略するポートを表す。
 var defaultPorts = map[string]string{"http": "80", "https": "443"}
 
 // isOrigin は、s がブラウザの送る Origin ヘッダーと同じ形のオリジンかどうかを返す。
@@ -137,7 +137,7 @@ func isOrigin(s string) bool {
 		u.Host == strings.ToLower(u.Host) && !strings.HasSuffix(u.Host, ":") && u.Port() != defaultPort
 }
 
-// validateTimeouts は、時間の設定どうしの関係の誤りを返す。
+// validateTimeouts は、タイムアウトの設定どうしの関係のエラーを返す。
 func validateTimeouts(cfg Config) []error {
 	if cfg.LLMTimeout <= 0 || cfg.RequestTimeout <= 0 || cfg.IdempotencyLockTTL <= 0 {
 		return nil
@@ -152,7 +152,7 @@ func validateTimeouts(cfg Config) []error {
 	return errs
 }
 
-// validateLLM は、LLM の設定の誤りを返す。
+// validateLLM は、LLM の設定のエラーを返す。
 func validateLLM(cfg Config) []error {
 	switch cfg.LLMProvider {
 	case Anthropic:

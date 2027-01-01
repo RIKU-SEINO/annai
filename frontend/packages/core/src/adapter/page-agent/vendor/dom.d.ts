@@ -1,4 +1,4 @@
-// dom.d.ts は、取り込んだ page-agent の DOM の処理（dom.js）のうち、annai が使う部分の型を表す。
+// dom.d.ts は、vendor に取り込んだ page-agent の dom.js のうち、annai が使う部分の型を表す。
 
 // DomConfig は、画面の読み取りの設定を表す。
 export interface DomConfig {
@@ -11,7 +11,7 @@ export interface DomConfig {
   keepSemanticTags?: boolean;
 }
 
-// TextDomNode は、読み取った文字のノードを表す。
+// TextDomNode は、読み取ったテキストノードを表す。
 export interface TextDomNode {
   readonly type: "TEXT_NODE";
   readonly text: string;
@@ -35,7 +35,7 @@ export interface FlatDomTree {
   readonly map: Readonly<Record<string, TextDomNode | ElementDomNode>>;
 }
 
-// InteractiveElementDomNode は、番号が付いた要素のノードを表す。
+// InteractiveElementDomNode は、インデックスを割り当てた要素のノードを表す。
 export interface InteractiveElementDomNode extends ElementDomNode {
   readonly isInteractive: true;
   readonly highlightIndex: number;

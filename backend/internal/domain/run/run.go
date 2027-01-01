@@ -1,4 +1,4 @@
-// Package run は、利用者が目的を果たすまでの進み具合（Run）と、そのルールを持つ。
+// Package run は、利用者が目的を達成するまでの一連のやり取り（Run）と、そのルールを定義する。
 package run
 
 import (
@@ -8,25 +8,25 @@ import (
 	"unicode/utf8"
 )
 
-// Lifetime は、最後の更新から Run が使えなくなるまでの時間を表す。
+// Lifetime は、最後の更新から Run の有効期限までの時間を表す。
 const Lifetime = time.Hour
 
-// MaxSteps は、1つの Run に足せる手順の数の上限を表す。
+// MaxSteps は、1つの Run に追加できるステップの数の上限を表す。
 const MaxSteps = 30
 
 // MaxGoalLength は、目的の文の文字数の上限を表す。
 const MaxGoalLength = 500
 
-// ID は、Run を見分ける値を表す。
+// ID は、Run を識別する値を表す。
 type ID string
 
-// IDGenerator は、新しい ID を作る部品を表す。
+// IDGenerator は、新しい ID を生成するコンポーネントを表す。
 type IDGenerator interface {
 	// NewID は、新しい ID を生成する。
 	NewID() ID
 }
 
-// Run は、利用者が1つの目的を果たすまでの一連のやり取り（集約）を表す。
+// Run は、利用者が1つの目的を達成するまでの一連のやり取り（集約）を表す。
 type Run struct {
 	id        ID
 	goal      string
@@ -63,27 +63,27 @@ func (r *Run) ID() ID { return r.id }
 // Goal は、利用者の目的の文を返す。
 func (r *Run) Goal() string { return r.goal }
 
-// Steps は、これまでの手順の写しを返す。
+// Steps は、これまでのステップのコピーを返す。
 func (r *Run) Steps() []Step { return append([]Step(nil), r.steps...) }
 
 // Version は、保存したときのバージョンを返す。
 func (r *Run) Version() int { return r.version }
 
-// ExpiresAt は、Run を消す期限を返す。
+// ExpiresAt は、Run を削除する有効期限を返す。
 func (r *Run) ExpiresAt() time.Time { return r.expiresAt }
 
-// IsExpired は、now の時点で期限が過ぎたかを返す。
-// 保存先は期限ちょうどに消すとは限らないため、読むたびに確かめる。
+// IsExpired は、now の時点で有効期限を過ぎたかを返す。
+// 保存先は有効期限ちょうどに削除するとは限らないため、読み込むたびに検証する。
 func (r *Run) IsExpired(now time.Time) bool {
 	return !now.Before(r.expiresAt)
 }
 
-// IsEnded は、最後の手順の操作で Run が終わったかを返す。
+// IsEnded は、最後のステップの操作で Run が終了したかを返す。
 func (r *Run) IsEnded() bool {
 	return len(r.steps) > 0 && r.steps[len(r.steps)-1].decision.Action.Type().Ends()
 }
 
-// RecordResult は、最後の手順に操作の結果 result と、ask への答え answer を記録する。
+// RecordResult は、最後のステップに操作の結果 result と、ask への回答 answer を記録する。
 func (r *Run) RecordResult(result StepResult, answer Answer) error {
 	if len(r.steps) == 0 {
 		return ErrNoStep
@@ -111,7 +111,7 @@ func (r *Run) NavigationInput(page Page) NavigationInput {
 	return NavigationInput{Goal: r.goal, Page: page, History: history}
 }
 
-// CheckStepLimit は、手順をもう1つ足せなければ、ErrLimitExceeded を包んだエラーを返す。
+// CheckStepLimit は、ステップをもう1つ追加できなければ、ErrLimitExceeded をラップしたエラーを返す。
 func (r *Run) CheckStepLimit() error {
 	if len(r.steps) >= MaxSteps {
 		return fmt.Errorf("run has %d steps: %w", MaxSteps, ErrLimitExceeded)
@@ -119,7 +119,7 @@ func (r *Run) CheckStepLimit() error {
 	return nil
 }
 
-// AddStep は、画面と、そこで決めた操作を手順に足し、期限を延ばす。
+// AddStep は、画面と、その画面で判断した操作をステップとして追加し、有効期限を延長する。
 func (r *Run) AddStep(page Page, decision Decision, now time.Time) error {
 	if r.IsEnded() {
 		return ErrRunEnded

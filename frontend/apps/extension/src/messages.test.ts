@@ -4,9 +4,9 @@ import { BackgroundRequestSchema, FetchResponseSchema } from "#/messages.ts";
 
 describe("BackgroundRequestSchema", () => {
   it.each([
-    ["タブの番号を聞くとき", { type: "annai/tab-id" }, true],
+    ["タブのIDを問い合わせるとき", { type: "annai/tab-id" }, true],
     [
-      "POSTで送るとき",
+      "POSTで送信するとき",
       { type: "annai/fetch", url: "http://localhost:8080/runs", method: "POST", headers: {}, body: "{}" },
       true,
     ],
@@ -16,7 +16,7 @@ describe("BackgroundRequestSchema", () => {
       { type: "annai/fetch", url: "http://localhost:8080/runs", method: "DELETE", headers: {} },
       false,
     ],
-    ["ヘッダーの値が文字でないとき", { type: "annai/fetch", url: "u", method: "GET", headers: { a: 1 } }, false],
+    ["ヘッダーの値が文字列でないとき", { type: "annai/fetch", url: "u", method: "GET", headers: { a: 1 } }, false],
   ])("%s、%sを返す", (_, message, expected) => {
     // act
     const result = v.safeParse(BackgroundRequestSchema, message);
@@ -28,9 +28,9 @@ describe("BackgroundRequestSchema", () => {
 
 describe("FetchResponseSchema", () => {
   it.each([
-    ["返答があるとき", { ok: true, status: 200, headers: {}, body: "" }, true],
-    ["通信できなかったとき", { ok: false, reason: "network" }, true],
-    ["ステータスが範囲の外のとき", { ok: true, status: 99, headers: {}, body: "" }, false],
+    ["レスポンスがあるとき", { ok: true, status: 200, headers: {}, body: "" }, true],
+    ["通信に失敗したとき", { ok: false, reason: "network" }, true],
+    ["ステータスが範囲外のとき", { ok: true, status: 99, headers: {}, body: "" }, false],
     ["知らない理由のとき", { ok: false, reason: "timeout" }, false],
   ])("%s、%sを返す", (_, reply, expected) => {
     // act

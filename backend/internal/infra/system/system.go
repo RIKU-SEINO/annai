@@ -1,4 +1,4 @@
-// Package system は、時計と ID の作り方を実装する。
+// Package system は、時刻の取得と ID の生成を実装する。
 package system
 
 import (
@@ -12,10 +12,10 @@ import (
 // Clock は、実際の時刻を返す usecase.Clock の実装を表す。
 type Clock struct{}
 
-// Now は、今の時刻を返す。
+// Now は、現在時刻を返す。
 func (Clock) Now() time.Time { return time.Now() }
 
-// IDGenerator は、UUID v4 で ID を作る run.IDGenerator の実装を表す。
+// IDGenerator は、UUID v4 で ID を生成する run.IDGenerator の実装を表す。
 type IDGenerator struct{}
 
 var _ run.IDGenerator = IDGenerator{}

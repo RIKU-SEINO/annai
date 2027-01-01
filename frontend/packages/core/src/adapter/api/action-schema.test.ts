@@ -23,7 +23,7 @@ describe("parseAction", () => {
     [{ type: "ask", message: "どちら？", options: [{ label: "A" }, { label: "B", description: "補足" }] }],
     [{ type: "finish", message: "終わりました" }],
     [{ type: "unable", message: "できません" }],
-  ])("知っている種類の操作 %o が返ったとき、そのまま返す", (value) => {
+  ])("対応している種類の操作 %o が返ったとき、そのまま返す", (value) => {
     // Arrange
     // Act
     const action = parseAction(value);
@@ -35,9 +35,9 @@ describe("parseAction", () => {
   it.each([
     ["click に target がない", { type: "click", label: "ここ", message: "押してください" }],
     ["target が負", { type: "click", target: -1, label: "ここ", message: "押してください" }],
-    ["ask の選択肢が1つ", { type: "ask", message: "どちら？", options: [{ label: "A" }] }],
+    ["ask の選択肢が1つの", { type: "ask", message: "どちら？", options: [{ label: "A" }] }],
     ["message がない", { type: "finish" }],
-    ["知らない type で message がない", { type: "scroll" }],
+    ["対応していない type で message がない", { type: "scroll" }],
   ])("%sとき、throw する", (_name, value) => {
     // Arrange
     // Act

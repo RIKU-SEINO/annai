@@ -4,32 +4,32 @@ import "./navigator.tsp";
 
 using Http;
 
-/** ブラウザ側（core）と annai API のやり取り。何を返すかは docs/design/api.md で決める */
+/** ブラウザ側（core）と annai API の間の API。レスポンスの仕様は docs/design/api.md で定義する */
 @service(#{ title: "annai API" })
 namespace Annai;
 
-/** 次の操作の種類。finish と unable で Run が終わる */
+/** 次の操作の種類。finish と unable で Run が終了する */
 enum ActionType {
   click,
   input,
   back,
-  /** 利用者に操作を頼む。代行のときも annai は操作しない。利用者が終えたら続ける */
+  /** 利用者に操作を依頼する。代行の実行モードであっても annai は操作しない。利用者が操作を完了すると続ける */
   request,
-  /** 利用者に質問する。答えを受けたら続ける */
+  /** 利用者に質問する。回答を受け取ると続ける */
   ask,
-  /** 目的を果たした。手続きが終わったか、知りたい情報に答えた */
+  /** 目的を達成した。手続きが完了したか、利用者が知りたい情報に回答した */
   finish,
-  /** このサイトでは目的を果たせない */
+  /** このサイトでは目的を達成できない */
   unable,
 }
 
 /** 前の操作の結果 */
 enum StepResult {
-  /** 操作した。request なら利用者が終えた、ask なら答えた */
+  /** 操作を完了した。request では利用者が操作を完了し、ask では利用者が回答した */
   done,
-  /** 示した操作がされなかった */
+  /** 提示した操作を利用者が実行しなかった */
   skipped,
-  /** 代行した操作が効かなかった */
+  /** 代行した操作が失敗した */
   failed,
 }
 
@@ -42,34 +42,34 @@ model Page {
   @maxLength(200)
   title: string;
 
-  /** 読み取り方とそのバージョン（例：page-agent/1） */
+  /** 取得形式とそのバージョン（例：page-agent/1） */
   format: string;
 
-  /** 読み取った画面の構造。上限を超えると 413 を返す */
+  /** 取得した画面の構造。上限を超えると 413 を返す */
   @maxLength(100000)
   content: string;
 }
 
-/** 次の1操作 */
+/** 次の1つの操作 */
 model Action {
   type: ActionType;
 
-  /** 操作する要素の番号。click と input では必ず入り、request では示せる要素があるときだけ入る */
+  /** 操作する要素のインデックス。click と input では必須で、request ではハイライトできる要素があるときのみ含む */
   target?: int32;
 
-  /** 入力する内容。input のときだけ入る */
+  /** 入力する内容。input のときのみ含む */
   @maxLength(500)
   value?: string;
 
-  /** 操作を表す短い文言。押す場所の横とパネルに出す。click と input では入り、request では入ることがある */
+  /** 操作を表す短い文言。ハイライトした要素の横とパネルに表示する。click と input では含み、request では含むことがある */
   @maxLength(100)
   label?: string;
 
-  /** パネルの中に出す説明。request では頼むこと、ask では質問 */
+  /** パネルに表示する説明。request では依頼の内容を、ask では質問を書く */
   @maxLength(1000)
   message: string;
 
-  /** 質問の選択肢。ask のときだけ、2〜4つ入る */
+  /** 質問の選択肢。ask のときのみ、2〜4つ含む */
   @minItems(2)
   @maxItems(4)
   options?: Option[];
@@ -80,17 +80,17 @@ model Option {
   @maxLength(100)
   label: string;
 
-  /** 選択肢の補足。ないときは入らない */
+  /** 選択肢の補足。補足がないときは含まない */
   @maxLength(200)
   description?: string;
 }
 
-/** ask への利用者の答え。option と text のどちらか1つだけを入れる */
+/** ask への利用者の回答。option と text のどちらか1つのみを含める */
 model Answer {
   /** 選んだ選択肢の番号（0 から） */
   option?: int32;
 
-  /** 自由に書いた答え */
+  /** 自由記述の回答 */
   @maxLength(500)
   text?: string;
 }
@@ -104,7 +104,7 @@ model StartRunRequest {
 model ContinueRunRequest {
   result: StepResult;
 
-  /** 前の操作が ask のときだけ入れられる */
+  /** 前の操作が ask のときのみ含められる */
   answer?: Answer;
 
   page: Page;

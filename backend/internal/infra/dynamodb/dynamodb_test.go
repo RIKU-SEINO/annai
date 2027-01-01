@@ -17,12 +17,12 @@ import (
 	ddb "github.com/RIKU-SEINO/annai/backend/internal/infra/dynamodb"
 )
 
-// newClient は、DynamoDB Local にテスト用のテーブルを作り、クライアントとテーブルの名前を返す。
+// newClient は、DynamoDB Local にテスト用のテーブルを作成し、クライアントとテーブルの名前を返す。
 func newClient(t *testing.T) (*dynamodb.Client, string, string) {
 	t.Helper()
 	endpoint := os.Getenv("DYNAMODB_ENDPOINT")
 	if endpoint == "" {
-		t.Skip("DYNAMODB_ENDPOINT がないので飛ばす（bin/dev の中で動かす）")
+		t.Skip("DYNAMODB_ENDPOINT がないため、スキップする（bin/dev の中で実行する）")
 	}
 	ctx := context.Background()
 	client, err := ddb.NewClient(ctx, endpoint)
@@ -43,10 +43,10 @@ func newClient(t *testing.T) (*dynamodb.Client, string, string) {
 }
 
 // now は、テストで使う時刻を表す。
-// 過去の期限だと DynamoDB Local の TTL がテストの途中で項目を消すため、未来にする。
+// 過去の時刻だと、DynamoDB Local の TTL がテストの途中で項目を削除するため、未来の時刻にする。
 var now = time.Now().UTC().Truncate(time.Millisecond).Add(24 * time.Hour)
 
-// newRun は、手順を1つ持つ、まだ保存していない Run を返す。
+// newRun は、ステップを1つ保持する、まだ保存していない Run を返す。
 func newRun(t *testing.T, id run.ID) *run.Run {
 	t.Helper()
 	r, err := run.Start(id, "送付先を変えたい", now)
@@ -64,7 +64,7 @@ func newRun(t *testing.T, id run.ID) *run.Run {
 	return r
 }
 
-// testPage は、番号 3 の要素がある Page を返す。
+// testPage は、インデックス 3 の要素がある Page を返す。
 func testPage(t *testing.T) run.Page {
 	t.Helper()
 	p, err := run.NewPage("https://example.com/top", "会員トップ", "page-agent/1", "[3]<a >契約情報 />")
@@ -74,7 +74,7 @@ func testPage(t *testing.T) run.Page {
 	return p
 }
 
-// mustSave は、r を保存し、保存した Run を読んで返す。
+// mustSave は、r を保存し、保存した Run を読み込んで返す。
 func mustSave(t *testing.T, repo *ddb.RunRepository, r *run.Run) *run.Run {
 	t.Helper()
 	if err := repo.Save(context.Background(), r); err != nil {
@@ -93,7 +93,7 @@ func TestRunRepository(t *testing.T) {
 	repo := ddb.NewRunRepository(client, runs)
 	ctx := context.Background()
 
-	t.Run("保存したRunを読むとき、同じ中身とひとつ上のバージョンを返す", func(t *testing.T) {
+	t.Run("保存したRunを読み込むとき、同じ値と1つ上のバージョンを返す", func(t *testing.T) {
 		// arrange
 		r := newRun(t, "run-read")
 
@@ -116,7 +116,7 @@ func TestRunRepository(t *testing.T) {
 		}
 	})
 
-	t.Run("Runを保存するとき、画面の構造を残さない", func(t *testing.T) {
+	t.Run("Runを保存するとき、画面の構造を保存しない", func(t *testing.T) {
 		// arrange
 		r := newRun(t, "run-no-content")
 		if err := repo.Save(ctx, r); err != nil {
@@ -142,11 +142,11 @@ func TestRunRepository(t *testing.T) {
 			t.Fatalf("step = %#v", steps.Value[0])
 		}
 		if _, found := step.Value["content"]; found {
-			t.Fatal("画面の構造が残っている")
+			t.Fatal("画面の構造が保存されている")
 		}
 	})
 
-	t.Run("読んだRunを更新して保存するとき、バージョンが上がり、結果と番号のない操作も読める", func(t *testing.T) {
+	t.Run("読み込んだRunを更新して保存するとき、バージョンが上がり、結果と要素のインデックスのない操作も読み込める", func(t *testing.T) {
 		// arrange
 		r := mustSave(t, repo, newRun(t, "run-update"))
 		if err := r.RecordResult(run.Done, run.Answer{}); err != nil {
@@ -173,7 +173,7 @@ func TestRunRepository(t *testing.T) {
 		}
 	})
 
-	t.Run("番号のないrequestとメモと失敗した結果を保存するとき、そのまま読める", func(t *testing.T) {
+	t.Run("要素のインデックスのないrequestとメモと失敗した結果を保存するとき、そのまま読み込める", func(t *testing.T) {
 		// arrange
 		r, err := run.Start("run-request-note", "送付先を変えたい", now)
 		if err != nil {
@@ -205,21 +205,21 @@ func TestRunRepository(t *testing.T) {
 		id     run.ID
 		answer func(t *testing.T) run.Answer
 	}{
-		{"askに選択肢の番号で答えたRunを保存するとき、選択肢と答えも読める", "run-ask-option", func(t *testing.T) run.Answer {
+		{"askに選択肢の番号で回答したRunを保存するとき、選択肢と回答も読み込める", "run-ask-option", func(t *testing.T) run.Answer {
 			a, err := run.NewOptionAnswer(1)
 			if err != nil {
 				t.Fatal(err)
 			}
 			return a
 		}},
-		{"askに自由に書いて答えたRunを保存するとき、選択肢と答えも読める", "run-ask-text", func(t *testing.T) run.Answer {
+		{"askに自由記述で回答したRunを保存するとき、選択肢と回答も読み込める", "run-ask-text", func(t *testing.T) run.Answer {
 			a, err := run.NewTextAnswer("両方")
 			if err != nil {
 				t.Fatal(err)
 			}
 			return a
 		}},
-		{"askに答えがないRunを保存するとき、答えがないまま読める", "run-ask-none", func(*testing.T) run.Answer { return run.Answer{} }},
+		{"askに回答がないRunを保存するとき、回答がないまま読み込める", "run-ask-none", func(*testing.T) run.Answer { return run.Answer{} }},
 	}
 	for _, tt := range askTests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -255,7 +255,7 @@ func TestRunRepository(t *testing.T) {
 		})
 	}
 
-	t.Run("ないRunを読むとき、ErrNotFoundを返す", func(t *testing.T) {
+	t.Run("存在しないRunを読み込むとき、ErrNotFoundを返す", func(t *testing.T) {
 		// act
 		_, err := repo.Get(ctx, "unknown")
 
@@ -265,7 +265,7 @@ func TestRunRepository(t *testing.T) {
 		}
 	})
 
-	t.Run("読んだ後にほかの更新があったとき、ErrConflictを返す", func(t *testing.T) {
+	t.Run("読み込んだ後に別の更新があったとき、ErrConflictを返す", func(t *testing.T) {
 		// arrange
 		mustSave(t, repo, newRun(t, "run-conflict"))
 		a, err := repo.Get(ctx, "run-conflict")
@@ -289,7 +289,7 @@ func TestRunRepository(t *testing.T) {
 		}
 	})
 
-	t.Run("保存した項目がルールに合わないとき、キーを持つCorruptItemErrorを返す", func(t *testing.T) {
+	t.Run("保存した項目がルールに合わないとき、キーを保持するCorruptItemErrorを返す", func(t *testing.T) {
 		// arrange
 		_, err := client.PutItem(ctx, &dynamodb.PutItemInput{
 			TableName: aws.String(runs),
@@ -314,7 +314,7 @@ func TestRunRepository(t *testing.T) {
 		}
 	})
 
-	t.Run("期限に1秒未満の端数があるとき、expires_atを秒に切り上げて保存する", func(t *testing.T) {
+	t.Run("有効期限に1秒未満の端数があるとき、expires_atを秒に切り上げて保存する", func(t *testing.T) {
 		// arrange
 		expiresAt := now.Add(time.Hour).Truncate(time.Second).Add(500 * time.Millisecond)
 		r, err := run.Restore("run-ttl", "送付先を変えたい", nil, 0, expiresAt)
@@ -375,7 +375,7 @@ func TestIdempotencyStore(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	// takeOver は、key のロックの期限を過ぎさせ、別の token "t2" でロックを取り直す。
+	// takeOver は、key のロックの有効期限を過ぎた状態にし、別の token "t2" でロックを再取得する。
 	takeOver := func(t *testing.T, key string) {
 		t.Helper()
 		mustBegin(t, key)
@@ -421,7 +421,7 @@ func TestIdempotencyStore(t *testing.T) {
 		}
 	})
 
-	t.Run("ロックの期限が過ぎたとき、Startedを返す", func(t *testing.T) {
+	t.Run("ロックの有効期限が過ぎたとき、Startedを返す", func(t *testing.T) {
 		// arrange
 		mustBegin(t, "k-lock-expired")
 
@@ -434,7 +434,7 @@ func TestIdempotencyStore(t *testing.T) {
 		}
 	})
 
-	t.Run("返答を保存した後のとき、保存した返答を返す", func(t *testing.T) {
+	t.Run("返答を保存済みのとき、保存した返答を返す", func(t *testing.T) {
 		// arrange
 		mustComplete(t, "k-replay")
 
@@ -447,7 +447,7 @@ func TestIdempotencyStore(t *testing.T) {
 		}
 	})
 
-	t.Run("保存した返答の期限が過ぎたとき、Startedを返す", func(t *testing.T) {
+	t.Run("保存した返答の有効期限が過ぎたとき、Startedを返す", func(t *testing.T) {
 		// arrange
 		mustComplete(t, "k-response-expired")
 
@@ -460,7 +460,7 @@ func TestIdempotencyStore(t *testing.T) {
 		}
 	})
 
-	t.Run("失敗してロックを外したとき、もう一度Startedを返す", func(t *testing.T) {
+	t.Run("失敗してロックを解放したとき、再度Startedを返す", func(t *testing.T) {
 		// arrange
 		mustBegin(t, "k-release")
 		if err := store.Release(ctx, "k-release", lock.Token); err != nil {
@@ -476,7 +476,7 @@ func TestIdempotencyStore(t *testing.T) {
 		}
 	})
 
-	t.Run("返答を保存した後にロックを外そうとしたとき、ErrLockLostを返し、保存した返答を残す", func(t *testing.T) {
+	t.Run("返答を保存した後にロックを解放しようとしたとき、ErrLockLostを返し、保存した返答を保持する", func(t *testing.T) {
 		// arrange
 		mustComplete(t, "k-release-done")
 
@@ -504,7 +504,7 @@ func TestIdempotencyStore(t *testing.T) {
 		}
 	})
 
-	t.Run("ロックが別のリクエストに移ったとき、Releaseは何も消さずにErrLockLostを返す", func(t *testing.T) {
+	t.Run("ロックが別のリクエストに移ったとき、Releaseは何も削除せずにErrLockLostを返す", func(t *testing.T) {
 		// arrange
 		takeOver(t, "k-release-lost")
 
@@ -518,7 +518,7 @@ func TestIdempotencyStore(t *testing.T) {
 		}
 	})
 
-	t.Run("項目が消えているとき、Completeは返答だけの項目を作らずにErrLockLostを返す", func(t *testing.T) {
+	t.Run("項目が削除されているとき、Completeは返答のみの項目を作成せずにErrLockLostを返す", func(t *testing.T) {
 		// act
 		err := store.Complete(ctx, "k-complete-missing", lock.Token, resp, now.Add(time.Hour))
 
@@ -531,7 +531,7 @@ func TestIdempotencyStore(t *testing.T) {
 }
 
 func TestCreateTables(t *testing.T) {
-	t.Run("すでにテーブルがあるとき、エラーにせず期限で消す設定を有効にしておく", func(t *testing.T) {
+	t.Run("すでにテーブルがあるとき、エラーにせずTTLを有効にする", func(t *testing.T) {
 		// arrange
 		client, runs, idem := newClient(t)
 

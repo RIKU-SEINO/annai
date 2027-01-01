@@ -2,7 +2,7 @@ import type { Session } from "@annai/core";
 import { describe, expect, it } from "vitest";
 import { createTabSessionStore, type StorageArea } from "#/content/tab-session-store.ts";
 
-// memoryArea は、値をメモリに持つ StorageArea と、その中身を返す。
+// memoryArea は、値をメモリに保持する StorageArea と、その中身を返す。
 function memoryArea(): { area: StorageArea; items: Map<string, unknown> } {
   const items = new Map<string, unknown>();
   return {
@@ -22,7 +22,7 @@ function memoryArea(): { area: StorageArea; items: Map<string, unknown> } {
 const session: Session = { runId: "r1", step: { kind: "ended", action: { type: "finish", message: "終わりました" } } };
 
 describe("createTabSessionStore", () => {
-  it("保存したとき、同じタブでは読めて、別のタブでは読めない", async () => {
+  it("保存したとき、同じタブでは読み込めて、別のタブでは読み込めない", async () => {
     // arrange
     const { area } = memoryArea();
     const tab1 = createTabSessionStore(area, 1);
@@ -36,7 +36,7 @@ describe("createTabSessionStore", () => {
     expect(await tab2.load()).toBeUndefined();
   });
 
-  it("消したとき、そのタブの値だけを消す", async () => {
+  it("削除したとき、そのタブの値のみを削除する", async () => {
     // arrange
     const { area, items } = memoryArea();
     const tab1 = createTabSessionStore(area, 1);

@@ -5,9 +5,9 @@ import (
 	"time"
 )
 
-// Navigator は、目的、画面、履歴から次の操作を1つ決める部品を表す。
+// Navigator は、目的、画面、履歴から次の操作を1つ判断するコンポーネントを表す。
 type Navigator interface {
-	// Decide は、input から次の操作を決め、Decision を返す。
+	// Decide は、input から次の操作を判断し、Decision を返す。
 	Decide(ctx context.Context, input NavigationInput) (Decision, error)
 }
 
@@ -18,7 +18,7 @@ type NavigationInput struct {
 	History []HistoryItem
 }
 
-// HistoryItem は、これまでの手順の1つを表す。
+// HistoryItem は、履歴の中の1つのステップを表す。
 type HistoryItem struct {
 	Title      string
 	ActionType ActionType
@@ -26,16 +26,17 @@ type HistoryItem struct {
 	Value      string
 	Result     StepResult
 	Note       string
-	// Message は、ask で聞いたことか、request で頼んだことを表す。
+	// Message は、ask の質問か、request の依頼の内容を表す。
 	Message string
-	// Answer は、ask への利用者の答えを表す。選択肢を選んだときは、その文言になる。
+	// Answer は、ask への利用者の回答を表す。
+	// 選択肢を選んだときは、選択肢の文言が入る。
 	Answer string
 }
 
-// Decision は、Navigator が決めた操作と、そのときの記録を表す。
+// Decision は、Navigator が判断した操作と、そのときの記録を表す。
 type Decision struct {
 	Action Action
-	// Note は、画面で分かった、目的に要ることを表す。
+	// Note は、画面から得た、目的の達成に必要な情報を表す。
 	Note          string
 	Model         string
 	Effort        string

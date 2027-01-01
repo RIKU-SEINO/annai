@@ -1,22 +1,22 @@
-/* theme.css は、annai の色を表す。色はここでだけ決め、ほかの CSS は変数で使う。 */
+/* theme.css は、annai の色を表す。色はこのファイルのみで定義し、ほかの CSS は変数で参照する。 */
 .annai-theme {
   display: contents;
-  /* color-scheme は、サイトが暗い配色でも、入力欄の文字やカーソルの色をこの配色に合わせる。 */
+  /* color-scheme は、サイトがダークモードであっても、入力欄の文字やカーソルの色を annai の配色に合わせる。 */
   color-scheme: light;
-  /* accent は、見出し、主なボタン、ハイライトの文言の背景の色を表す。白い文字と並べても読める濃さにする。 */
+  /* accent は、見出しと主要なボタンと、ハイライトの label の背景の色を表す。白い文字とのコントラストを確保する濃さにする。 */
   --annai-accent: #c94b08;
-  /* accent-text は、白い背景の上に書くオレンジの文字の色を表す。 */
+  /* accent-text は、白い背景の上に表示するオレンジの文字の色を表す。 */
   --annai-accent-text: #b8440a;
   /* accent-ring は、ハイライトの枠と、キーボードのフォーカスの枠の色を表す。 */
   --annai-accent-ring: #e8590c;
-  /* accent-soft は、目的を出す欄の背景の色を表す。 */
+  /* accent-soft は、目的を表示する欄の背景の色を表す。 */
   --annai-accent-soft: #fff0e6;
   --annai-on-accent: #ffffff;
   --annai-surface: #ffffff;
   --annai-text: #28253d;
   --annai-muted: #66727d;
   --annai-border: #c5ccd2;
-  /* danger は、止まった知らせと、効かなかった操作の色を表す。 */
+  /* danger は、エラーのメッセージと、失敗した操作の色を表す。 */
   --annai-danger: #b42318;
   --annai-disabled: #f1f3f5;
 }

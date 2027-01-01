@@ -1,4 +1,4 @@
-// Package usecase は、Run を開始する、続ける、などの処理の順番を持つ。
+// Package usecase は、Run の開始や継続などのユースケースの処理順を定義する。
 package usecase
 
 import (
@@ -10,7 +10,7 @@ import (
 	"github.com/RIKU-SEINO/annai/backend/internal/logctx"
 )
 
-// RunService は、Run を始める、続ける、の処理を表す。
+// RunService は、Run の開始と継続のユースケースを表す。
 type RunService struct {
 	runRepository run.Repository
 	navigator     run.Navigator
@@ -23,7 +23,7 @@ func NewRunService(runRepository run.Repository, navigator run.Navigator, clock 
 	return &RunService{runRepository: runRepository, navigator: navigator, clock: clock, idGenerator: idGenerator}
 }
 
-// StartRun は、Run を始め、最初の操作を決めて返す。
+// StartRun は、Run を開始し、最初の操作を判断して返す。
 func (s *RunService) StartRun(ctx context.Context, goal string, page run.Page) (run.ID, run.Action, error) {
 	r, err := run.Start(s.idGenerator.NewID(), goal, s.clock.Now())
 	if err != nil {
@@ -38,7 +38,7 @@ func (s *RunService) StartRun(ctx context.Context, goal string, page run.Page) (
 	return r.ID(), action, nil
 }
 
-// ContinueRun は、前の操作の結果、ask への答え、新しい画面を受け取り、次の操作を決めて返す。
+// ContinueRun は、前の操作の結果、ask への回答、新しい画面を受け取り、次の操作を判断して返す。
 func (s *RunService) ContinueRun(ctx context.Context, id run.ID, result run.StepResult, answer run.Answer, page run.Page) (run.Action, error) {
 	ctx = logctx.WithRunID(ctx, string(id))
 	r, err := s.runRepository.Get(ctx, id)
@@ -54,7 +54,7 @@ func (s *RunService) ContinueRun(ctx context.Context, id run.ID, result run.Step
 	return s.advance(ctx, r, page)
 }
 
-// advance は、page での次の操作を決めて Run を1手順進め、保存してから、その操作を返す。
+// advance は、page での次の操作を判断して Run にステップを1つ追加し、保存してから、その操作を返す。
 func (s *RunService) advance(ctx context.Context, r *run.Run, page run.Page) (run.Action, error) {
 	if err := r.CheckStepLimit(); err != nil {
 		return run.Action{}, fmt.Errorf("check step limit: %w", err)

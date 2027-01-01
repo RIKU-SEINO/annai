@@ -1,12 +1,12 @@
 # 設計
 
-annaiをどう作るかを決める。目的は[計画書](../project/README.md)に書く。どれも仮置きで、作りながら変える。
+annaiをどう作るかを決める。目的は[計画書](../project/README.md)に書く。どれも暫定で、実装しながら変える。
 
 ## 要点
 
-1. **画面はブラウザで読み、判断はサーバーでする**：LLMのキーと判断はサーバーに置き、ブラウザ側は読み取りと表示だけをする
-2. **1操作ずつ決める**：画面ごとに次の1操作を返し、その結果を見て次を決める。目的を果たすまで繰り返す
-3. **案内と代行で、サーバーの処理は同じ**：違うのは、ブラウザ側で操作を見せるか、代わりに行うかだけ
+1. **画面はブラウザで取得し、判断はサーバーで実行する**：LLMのキーと判断の処理はサーバーに置き、ブラウザ側は画面の取得と表示のみを担当する
+2. **1操作ずつ判断する**：画面ごとに次の1操作を返し、その結果を見て次の操作を判断する。目的を達成するまで繰り返す
+3. **案内と代行で、サーバーの処理を共通にする**：ブラウザ側で、操作を表示するか代わりに実行するかのみが異なる
 
 ## 全体像
 
@@ -16,7 +16,7 @@ config:
   theme: redux-color
   layout: elk
 ---
-%% 目的: ブラウザは読み取りと表示だけ、判断はAWSのannai APIがして、LLMは外部のAPIを呼ぶことを示す
+%% 目的: ブラウザは画面の取得と表示のみを担当し、判断はAWSのannai APIが担当し、LLMは外部のAPIを呼び出すことを示す
 %% 読み手: annaiの開発者
 flowchart LR
   subgraph BR["ブラウザ"]
@@ -49,47 +49,47 @@ flowchart LR
 
 ### Runの流れ
 
-Runは、利用者が1つの目的を果たすまでの一連のやり取り。`run_id`で見分ける。
+Runは、利用者が1つの目的を達成するまでの一連のやり取りを指す。`run_id`で識別する。
 
-1. 利用者が「請求書の送付先を変えたい」のように頼む
-2. `core`が画面の構造を読み取り、目的と一緒にannai APIへ送る
+1. 利用者が「請求書の送付先を変えたい」のように依頼する
+2. `core`が画面の構造を取得し、目的と一緒にannai APIへ送信する
 3. annai APIがLLMに問い合わせ、次の操作を1つ決めて返す
-4. `core`が、利用者の選択に応じて案内か代行をする
-   - 案内：押す場所をハイライトして説明を出し、利用者が自分で操作する
-   - 代行：代わりに操作する
-5. 操作の結果と新しい画面を送り、3から繰り返す。利用者の操作が要るときは頼み、利用者に確かめたいときは聞く。どちらも、利用者が終えるか答えるまで待つ（操作の種類は[api.md](api.md)の`action`）
-6. `finish`（目的を果たした）か`unable`（このサイトでは果たせない）が返ったら、Runは終わる
+4. `core`が、利用者の選択に応じて案内か代行を実行する
+   - 案内：操作する要素をハイライトして説明を表示し、利用者が自分で操作する
+   - 代行：annaiが代わりに操作する
+5. 操作の結果と新しい画面を送信し、3から繰り返す。利用者の操作が必要なときは依頼し、利用者に確認が必要なときは質問する。どちらも、利用者が操作を終えるか回答するまで待つ（操作の種類は[api.md](api.md)の`action`）
+6. `finish`（目的を達成した）か`unable`（このサイトでは達成できない）が返ると、Runは終了する
 
 ### 構成要素
 
 | 要素 | 役割 | 技術 |
 |---|---|---|
-| core | 画面の読み取り、案内の表示、操作の代行 | TypeScript、page-agent |
-| 拡張機能 | coreをChromeの拡張機能として動かす | TypeScript |
-| annai API | Runの進み具合の管理、返す操作の確認、LLMの呼び出し | Go、DynamoDB、AWS Lambda |
-| Langfuse（外部のサービス） | LLMの評価の結果と、本番の呼び出しの記録を残す。送る項目は[llm.md](backend/llm.md)に書く。画面の内容と目的の文（goal）は送らない | クラウドの無料枠 |
+| core | 画面を取得し、案内を表示し、操作を代行する | TypeScript、page-agent |
+| 拡張機能 | coreをChromeの拡張機能として動作させる | TypeScript |
+| annai API | Runの進行を管理し、返す操作を検証し、LLMを呼び出す | Go、DynamoDB、AWS Lambda |
+| Langfuse（外部のサービス） | LLMの評価の結果と、本番の呼び出しの記録を保存する。送る項目は[llm.md](backend/llm.md)に書く。画面の内容と目的の文（goal）は送らない | クラウドの無料枠 |
 
 ## どの文書を読むか
 
 | 知りたいこと | 文書 |
 |---|---|
-| annaiが受け止める場面（操作の型を変えるときに漏れを確かめる） | [user-stories.md](user-stories.md) |
+| annaiが対応する場面（操作の種類を変えるときに、漏れを確認する） | [user-stories.md](user-stories.md) |
 | ブラウザとAPIのやり取りの形、操作（action）の種類、エラー | [api.md](api.md) |
-| 画面の読み取り方、案内の出し方 | [frontend/README.md](frontend/README.md) |
-| Runの履歴の持ち方、LLMの返答の検証、サービスの分け方 | [backend/README.md](backend/README.md) |
-| モデル、プロンプトの内容、返答が思いどおりでないとき、Langfuseの使い方 | [llm.md](backend/llm.md) |
-| どこで動かすか（AWSの構成） | [infrastructure.md](backend/infrastructure.md) |
-| 画面の内容をどこにどれだけ残すか | [privacy.md](privacy.md) |
+| 画面の取得方法と、案内の表示方法 | [frontend/README.md](frontend/README.md) |
+| Runの履歴の保持方法、LLMの返答の検証、サービスの分け方 | [backend/README.md](backend/README.md) |
+| LLMの選択、プロンプトの内容、返答が想定と異なるときの扱い、Langfuseの使い方 | [llm.md](backend/llm.md) |
+| 実行環境（AWSの構成） | [infrastructure.md](backend/infrastructure.md) |
+| 画面の内容を保存する場所と期間 | [privacy.md](privacy.md) |
 | コードの書き方 | ガイドライン（[バックエンド](../guidelines/backend/README.md)、[フロントエンド](../guidelines/frontend/README.md)） |
 
 ## 未決事項
 
 | 事項 | 文書 |
 |---|---|
-| 利用者から話しかける手段、複数の欄に入れる操作、URLで移る操作、別のサイトや新しいタブに移るときの扱い | [user-stories.md](user-stories.md) |
+| 利用者から話しかける手段、複数の欄に入力する操作、URLで遷移する操作、別のサイトや新しいタブに遷移するときの扱い | [user-stories.md](user-stories.md) |
 | 画面に表示された個人情報の扱い。パスの中のIDを伏せるか | [privacy.md](privacy.md) |
 | 拡張機能の権限 | [frontend/README.md](frontend/README.md) |
-| LLMの返答が確認を通らなかったときに、リトライするか | [backend/README.md](backend/README.md) |
-| LLMに断られたときの返し方 | [llm.md](backend/llm.md) |
+| LLMの返答が検証に失敗したときに、リトライするか | [backend/README.md](backend/README.md) |
+| LLMに拒否されたときのレスポンス | [llm.md](backend/llm.md) |
 | 認証と利用枠 | [backend/README.md](backend/README.md) |
 | 独自のドメイン、WAF、ログの保存期間、AWSのアカウントの分け方 | [infrastructure.md](backend/infrastructure.md) |

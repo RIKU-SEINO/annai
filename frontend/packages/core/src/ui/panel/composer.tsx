@@ -3,21 +3,21 @@ import type { RunController } from "#/model/run-controller.ts";
 import { acceptedInput, type InputKind, type RunState } from "#/model/run-state.ts";
 import { messages } from "#/ui/messages.ts";
 
-// textMaxLength は、目的と自由に書く答えの長さの上限を表す（設計の api.md）。
+// textMaxLength は、目的と自由記述の回答の長さの上限を表す（設計の api.md）。
 const textMaxLength = 500;
 
-// modeTexts は、受け付けるものごとの、入力欄の名前と例の文を表す。
+// modeTexts は、入力の種類ごとの、入力欄のラベルとプレースホルダーを表す。
 const modeTexts: Readonly<Record<InputKind, Readonly<{ label: string; placeholder: string }>>> = {
   goal: { label: messages.goalLabel, placeholder: messages.goalPlaceholder },
   answer: { label: messages.answerLabel, placeholder: messages.answerPlaceholder },
   none: { label: messages.composerOff, placeholder: messages.composerOff },
 };
 
-// ComposerProps は、Composer に渡すものを表す。
+// ComposerProps は、Composer の props を表す。
 export type ComposerProps = Readonly<{ state: RunState; controller: RunController }>;
 
-// Composer は、パネルの下に置く、目的か質問への答えを書いて送る入力欄を返す。
-// Enter で送り、Shift+Enter と変換中の Enter では送らない。
+// Composer は、パネルの下部に配置する、目的か質問への回答を入力して送信する入力欄を返す。
+// Enter で送信し、Shift+Enter と IME の変換中の Enter では送信しない。
 export function Composer({ state, controller }: ComposerProps) {
   const [text, setText] = useState("");
   const mode = acceptedInput(state);
@@ -32,7 +32,7 @@ export function Composer({ state, controller }: ComposerProps) {
     setMultiline(fitToContent(textarea));
   }, [text]);
 
-  // submit は、書いた文を、受け付けているものとして controller に渡し、入力欄を空にする。
+  // submit は、入力した文を、受け付けている入力の種類に応じて controller に渡し、入力欄を空にする。
   const submit = (): void => {
     if (!canSend) return;
     if (mode === "goal") void controller.start(trimmed);
@@ -71,7 +71,7 @@ export function Composer({ state, controller }: ComposerProps) {
 }
 
 // fitToContent は、入力欄の高さを中身に合わせ、2行以上あるかを返す。
-// 高さの上限は CSS の max-height に任せ、超えた分は入力欄の中でスクロールする。
+// 高さの上限は CSS の max-height で決め、超えた分は入力欄の中でスクロールする。
 function fitToContent(textarea: HTMLTextAreaElement): boolean {
   textarea.style.height = "auto";
   textarea.style.height = `${textarea.scrollHeight}px`;
@@ -80,7 +80,7 @@ function fitToContent(textarea: HTMLTextAreaElement): boolean {
   return textarea.scrollHeight > lineHeight * 1.5;
 }
 
-// SendIcon は、送るボタンに出す上向きの矢印を返す。
+// SendIcon は、送信ボタンに表示する上向きの矢印のアイコンを返す。
 function SendIcon() {
   return (
     <svg viewBox="0 0 16 16" width="1em" height="1em" aria-hidden="true" focusable="false">

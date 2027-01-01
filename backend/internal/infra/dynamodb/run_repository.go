@@ -34,12 +34,12 @@ type runItem struct {
 	Steps     []stepItem `dynamodbav:"steps"`
 	Version   int        `dynamodbav:"version"`
 	ExpiresAt int64      `dynamodbav:"expires_at"`
-	// ExpiresAtMs は、期限をミリ秒で表す。
-	// TTL の属性は秒なので、読むときの確認にはこちらを使う。
+	// ExpiresAtMs は、有効期限をミリ秒で表す。
+	// TTL の属性は秒単位のため、読み込むときの検証にはこちらを使う。
 	ExpiresAtMs int64 `dynamodbav:"expires_at_ms"`
 }
 
-// stepItem は、手順の項目を表す。
+// stepItem は、ステップの項目を表す。
 type stepItem struct {
 	URL           string     `dynamodbav:"url"`
 	Title         string     `dynamodbav:"title"`
@@ -57,7 +57,7 @@ type stepItem struct {
 	Answer        answerItem `dynamodbav:"answer"`
 }
 
-// answerItem は、ask への答えの項目を表す。
+// answerItem は、ask への回答の項目を表す。
 type answerItem struct {
 	Option *int   `dynamodbav:"option"`
 	Text   string `dynamodbav:"text"`

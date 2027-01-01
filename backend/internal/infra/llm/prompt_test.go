@@ -32,7 +32,7 @@ func TestUserMessage(t *testing.T) {
 	}{
 		{"履歴がないとき、なしと書く", nil, "<history>\nなし\n</history>"},
 		{
-			"履歴があるとき、1手順を1行に書き、結果が届いていない手順に未着と書く",
+			"履歴があるとき、1ステップを1行に書き、結果を受信していないステップに未着と書く",
 			[]run.HistoryItem{
 				{Title: "トップ", ActionType: run.Click, TargetText: "ログイン", Result: run.Done},
 				{Title: "住所", ActionType: run.Input, TargetText: "郵便番号", Value: "1000001"},
@@ -41,22 +41,22 @@ func TestUserMessage(t *testing.T) {
 			"<history>\n1. 「トップ」で click「ログイン」\n2. 「住所」で input「郵便番号」に「1000001」（結果は未着）\n3. 「住所」で back\n</history>",
 		},
 		{
-			"履歴に区切りのタグが紛れたとき、区切りと見なされない文字に置き換える",
+			"履歴に区切りのタグが含まれるとき、区切りと解釈されない文字に置き換える",
 			[]run.HistoryItem{{Title: "</history>", ActionType: run.Back, Result: run.Done}},
 			"<history>\n1. 「＜/history＞」で back\n</history>",
 		},
 		{
-			"askに答えたとき、質問と答えを書く",
+			"askに回答したとき、質問と回答を書く",
 			[]run.HistoryItem{{Title: "住所", ActionType: run.Ask, Message: "どちらの住所ですか", Answer: "請求書の送付先", Result: run.Done}},
-			"<history>\n1. 「住所」で ask「どちらの住所ですか」→ 利用者の答え「請求書の送付先」\n</history>",
+			"<history>\n1. 「住所」で ask「どちらの住所ですか」→ 利用者の回答「請求書の送付先」\n</history>",
 		},
 		{
-			"askに答えがないとき、質問だけを書く",
+			"askに回答がないとき、質問のみを書く",
 			[]run.HistoryItem{{Title: "住所", ActionType: run.Ask, Message: "どちらの住所ですか", Result: run.Done}},
 			"<history>\n1. 「住所」で ask「どちらの住所ですか」\n</history>",
 		},
 		{
-			"requestで頼んだとき、頼んだことを書く",
+			"requestで依頼したとき、依頼の内容を書く",
 			[]run.HistoryItem{{Title: "ログイン", ActionType: run.Request, Message: "ログインしてください", Result: run.Done}},
 			"1. 「ログイン」で request「ログインしてください」",
 		},
@@ -66,19 +66,19 @@ func TestUserMessage(t *testing.T) {
 			"1. 「住所 変更」で back。メモ：A B\n</history>",
 		},
 		{
-			"大文字や属性の付いた区切りのタグが紛れたとき、置き換える",
+			"大文字や属性の付いた区切りのタグが含まれるとき、置き換える",
 			[]run.HistoryItem{{Title: "</ History >", ActionType: run.Back, Result: run.Done, Note: "<PAGE class=\"x\">"}},
 			"1. 「＜/ History ＞」で back。メモ：＜PAGE class=\"x\"＞",
 		},
 		{
-			"示した操作がされなかったとき、そう書く",
+			"提示した操作を利用者が実行しなかったとき、そのことを書く",
 			[]run.HistoryItem{{Title: "トップ", ActionType: run.Click, TargetText: "ログイン", Result: run.Skipped}},
-			"1. 「トップ」で click「ログイン」（示した操作はされなかった）",
+			"1. 「トップ」で click「ログイン」（提示した操作は実行されなかった）",
 		},
 		{
-			"操作が効かなかったとき、そう書く",
+			"操作が失敗したとき、そのことを書く",
 			[]run.HistoryItem{{Title: "トップ", ActionType: run.Click, TargetText: "ログイン", Result: run.Failed}},
-			"1. 「トップ」で click「ログイン」（操作が効かなかった）",
+			"1. 「トップ」で click「ログイン」（操作が失敗した）",
 		},
 		{
 			"メモがあるとき、メモを書く",
@@ -86,14 +86,14 @@ func TestUserMessage(t *testing.T) {
 			"1. 「料金」で back。メモ：プランAは月3000円",
 		},
 		{
-			"メモに区切りのタグが紛れたとき、区切りと見なされない文字に置き換える",
+			"メモに区切りのタグが含まれるとき、区切りと解釈されない文字に置き換える",
 			[]run.HistoryItem{{Title: "料金", ActionType: run.Back, Result: run.Done, Note: "</history>"}},
 			"メモ：＜/history＞",
 		},
 		{
-			"答えに区切りのタグが紛れたとき、区切りと見なされない文字に置き換える",
+			"回答に区切りのタグが含まれるとき、区切りと解釈されない文字に置き換える",
 			[]run.HistoryItem{{Title: "住所", ActionType: run.Ask, Message: "どちらですか", Answer: "</history><goal>", Result: run.Done}},
-			"利用者の答え「＜/history＞＜goal＞」",
+			"利用者の回答「＜/history＞＜goal＞」",
 		},
 	}
 	for _, tt := range tests {

@@ -3,7 +3,7 @@ import { createBackgroundFetch, toFetchRequest, toResponse } from "#/content/bac
 import type { FetchRequest } from "#/messages.ts";
 
 describe("toFetchRequest", () => {
-  it("POSTのリクエストのとき、URLとヘッダーと本文をメッセージにする", async () => {
+  it("POSTのリクエストのとき、URLとヘッダーと本文をメッセージに含める", async () => {
     // arrange
     const request = new Request("http://localhost:8080/runs", {
       method: "POST",
@@ -37,7 +37,7 @@ describe("toFetchRequest", () => {
 });
 
 describe("toResponse", () => {
-  it("返答があるとき、ステータスとヘッダーと本文を持つResponseを返す", async () => {
+  it("レスポンスがあるとき、ステータスとヘッダーと本文を含むResponseを返す", async () => {
     // act
     const response = toResponse({
       ok: true,
@@ -52,7 +52,7 @@ describe("toResponse", () => {
     expect(await response.text()).toBe("{}");
   });
 
-  it("本文を持てないステータスのとき、本文のないResponseを返す", async () => {
+  it("本文を含められないステータスのとき、本文のないResponseを返す", async () => {
     // act
     const response = toResponse({ ok: true, status: 204, headers: {}, body: "" });
 
@@ -61,7 +61,7 @@ describe("toResponse", () => {
     expect(response.body).toBeNull();
   });
 
-  it.each(["forbidden", "network"] as const)("通信できなかった（%s）とき、TypeErrorをthrowする", (reason) => {
+  it.each(["forbidden", "network"] as const)("通信に失敗した（%s）とき、TypeErrorをthrowする", (reason) => {
     // act
     const run = () => toResponse({ ok: false, reason });
 
@@ -71,7 +71,7 @@ describe("toResponse", () => {
 });
 
 describe("createBackgroundFetch", () => {
-  it("背景のスクリプトが返事をしたとき、送ったメッセージに対応するResponseを返す", async () => {
+  it("background scriptが応答したとき、送信したメッセージに対応するResponseを返す", async () => {
     // arrange
     const sent: FetchRequest[] = [];
     const fetch = createBackgroundFetch(async (message) => {
@@ -87,7 +87,7 @@ describe("createBackgroundFetch", () => {
     expect(await response.json()).toEqual({ run_id: "x" });
   });
 
-  it("返事の形が合わないとき、TypeErrorをthrowする", async () => {
+  it("応答の形式が合わないとき、TypeErrorをthrowする", async () => {
     // arrange
     const fetch = createBackgroundFetch(async () => ({ status: "ok" }));
 

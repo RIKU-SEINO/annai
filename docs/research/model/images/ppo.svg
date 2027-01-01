@@ -38,5 +38,5 @@
 </g>
 <!-- GRPO：試行に1つ -->
 <rect x="168" y="200" width="644" height="36" fill="#F0FDFA" stroke="#2DD4BF" stroke-width="1.5"/>
-<text x="490" y="223" text-anchor="middle">すべての手に同じ値（最後の報酬から決まる）</text>
+<text x="490" y="223" text-anchor="middle">すべてのステップに同じ値（最後の報酬から決まる）</text>
 </svg>

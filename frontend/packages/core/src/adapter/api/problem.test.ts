@@ -41,7 +41,7 @@ describe("toAnnaiError", () => {
     expect(act).toThrow();
   });
 
-  it("busy で Retry-After があるとき、その秒数を入れる", () => {
+  it("busy で Retry-After があるとき、その秒数を設定する", () => {
     // Arrange
     // Act
     const error = toAnnaiError("/problems/busy", "12");

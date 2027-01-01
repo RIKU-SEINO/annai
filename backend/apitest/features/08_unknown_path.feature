@@ -1,11 +1,11 @@
 Feature: 存在しないパス
-  APIのどのエンドポイントにも当たらないリクエストは、problemで断る。
-  再送の扱いを通さないので、保存先にも書かない。
+  APIのどのエンドポイントにも該当しないリクエストは、problemで拒否する。
+  Idempotency-Key のミドルウェアを通さないため、保存先にも書き込まない。
 
-  Scenario Outline: 当たらないパスやメソッドには、LLMを呼ばずにproblemを返す
+  Scenario Outline: 該当しないパスやメソッドには、LLMを呼ばずにproblemを返す
     When パス"<パス>"にPOSTする
     Then ステータスが<ステータス>である
-    And 問題の種類が"<種類>"である
+    And problemのtypeが"<種類>"である
     And LLMが0回呼ばれた
 
     Examples:

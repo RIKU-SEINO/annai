@@ -24,10 +24,10 @@ import (
 	"github.com/RIKU-SEINO/annai/backend/internal/usecase"
 )
 
-// pageFormat は、シナリオの画面の読み取り方を表す。
+// pageFormat は、シナリオの画面の取得形式を表す。
 const pageFormat = "page-agent/1"
 
-// request は、送ったリクエストを表す。
+// request は、送信したリクエストを表す。
 type request struct {
 	path string
 	key  string
@@ -45,7 +45,7 @@ type scenario struct {
 	previous  *httptest.ResponseRecorder
 }
 
-// newScenario は、保存先と、シナリオで操作を決める LLM のフェイクでサーバーを組み立てた scenario を生成する。
+// newScenario は、保存先と、シナリオで定義した操作を返す LLM のフェイクからサーバーを構築し、scenario を生成する。
 func newScenario(runRepository run.Repository, store idempotency.Store) *scenario {
 	navigator := &scriptedNavigator{}
 	runUsecase := usecase.NewRunService(runRepository, navigator, system.Clock{}, system.IDGenerator{})
@@ -56,11 +56,11 @@ func newScenario(runRepository run.Repository, store idempotency.Store) *scenari
 	return &scenario{navigator: navigator, server: server, pages: map[string]oapi.Page{}}
 }
 
-// register は、手順の文と処理を sc に登録する。
+// register は、Gherkin のステップの文と処理を sc に登録する。
 func (s *scenario) register(sc *godog.ScenarioContext) {
 	sc.Step(`^次の画面がある:$`, s.definePages)
 	sc.Step(`^LLMは次の操作を順に返す:$`, s.scriptActions)
-	sc.Step(`^LLMは何度でも番号(\d+)を押す操作を返す$`, s.repeatClick)
+	sc.Step(`^LLMは何度でも要素のインデックス(\d+)をクリックする操作を返す$`, s.repeatClick)
 
 	sc.Step(`^目的"([^"]*)"で画面"([^"]+)"から案内を始める$`, s.start)
 	sc.Step(`^キー"([^"]*)"を付けて、目的"([^"]*)"で画面"([^"]+)"から案内を始める$`, s.startWithKey)
@@ -68,38 +68,38 @@ func (s *scenario) register(sc *godog.ScenarioContext) {
 	sc.Step(`^目的"([^"]*)"で、内容が(\d+)文字の画面から案内を始める$`, s.startWithLongContent)
 	sc.Step(`^結果"([^"]+)"で画面"([^"]+)"に進む$`, s.continueRun)
 	sc.Step(`^結果"([^"]+)"で画面"([^"]+)"に(\d+)回進む$`, s.continueRunTimes)
-	sc.Step(`^選択肢(\d+)を答えにして、画面"([^"]+)"に進む$`, s.answerOption)
-	sc.Step(`^答え"([^"]+)"を書いて、画面"([^"]+)"に進む$`, s.answerText)
+	sc.Step(`^選択肢(\d+)を回答にして、画面"([^"]+)"に進む$`, s.answerOption)
+	sc.Step(`^回答"([^"]+)"を自由記述で送って、画面"([^"]+)"に進む$`, s.answerText)
 	sc.Step(`^run_id"([^"]+)"の案内を、画面"([^"]+)"で続ける$`, s.continueOther)
-	sc.Step(`^同じリクエストをもう一度送る$`, s.resend)
+	sc.Step(`^同じリクエストを再送する$`, s.resend)
 	sc.Step(`^パス"([^"]+)"にPOSTする$`, s.postToPath)
 
 	sc.Step(`^ステータスが(\d+)である$`, s.statusIs)
-	sc.Step(`^問題の種類が"([^"]+)"である$`, s.problemTypeIs)
+	sc.Step(`^problemのtypeが"([^"]+)"である$`, s.problemTypeIs)
 	sc.Step(`^操作の種類が"([^"]+)"である$`, s.actionTypeIs)
-	sc.Step(`^操作の番号が(\d+)である$`, s.actionTargetIs)
-	sc.Step(`^操作に番号がない$`, s.actionHasNoTarget)
+	sc.Step(`^操作の要素のインデックスが(\d+)である$`, s.actionTargetIs)
+	sc.Step(`^操作に要素のインデックスがない$`, s.actionHasNoTarget)
 	sc.Step(`^操作の選択肢が"([^"]+)"である$`, s.actionOptionsAre)
 	sc.Step(`^run_idがUUIDである$`, s.runIDIsUUID)
-	sc.Step(`^返答にメモが含まれない$`, s.responseHasNoNote)
-	sc.Step(`^返答が前の返答と同じである$`, s.responseIsSame)
+	sc.Step(`^レスポンスにメモが含まれない$`, s.responseHasNoNote)
+	sc.Step(`^レスポンスが前のレスポンスと同じである$`, s.responseIsSame)
 	sc.Step(`^LLMが(\d+)回呼ばれた$`, s.navigatorCalled)
-	sc.Step(`^最後にLLMへ渡した履歴の(\d+)手順目の(題|種類|要素の文言|結果|メモ|質問|頼んだこと|答え)が"([^"]*)"である$`, s.historyFieldIs)
+	sc.Step(`^最後にLLMへ渡した履歴の(\d+)ステップ目の(タイトル|種類|要素の文言|結果|メモ|質問|依頼の内容|回答)が"([^"]*)"である$`, s.historyFieldIs)
 }
 
-// definePages は、表の画面を名前で覚える。
+// definePages は、表の画面を、名前をキーにして保持する。
 func (s *scenario) definePages(table *godog.Table) error {
 	rows, err := tableRows(table)
 	if err != nil {
 		return err
 	}
 	for _, row := range rows {
-		s.pages[row["名前"]] = oapi.Page{Url: row["URL"], Title: row["題"], Format: pageFormat, Content: row["内容"]}
+		s.pages[row["名前"]] = oapi.Page{Url: row["URL"], Title: row["タイトル"], Format: pageFormat, Content: row["内容"]}
 	}
 	return nil
 }
 
-// scriptActions は、表の操作を、LLM のフェイクが返す順に積む。
+// scriptActions は、表の操作を、LLM のフェイクが返す順にキューに追加する。
 func (s *scenario) scriptActions(table *godog.Table) error {
 	rows, err := tableRows(table)
 	if err != nil {
@@ -115,7 +115,7 @@ func (s *scenario) scriptActions(table *godog.Table) error {
 	return nil
 }
 
-// repeatClick は、積んだ操作がなくなった後に、番号 target を押す操作を返し続けるようにする。
+// repeatClick は、キューの操作がなくなった後に、要素のインデックス target をクリックする操作を返し続けるよう設定する。
 func (s *scenario) repeatClick(target int) error {
 	action, err := run.NewAction(run.ActionSpec{Type: run.Click, Target: &target, Label: "ここ", Message: "ここを押します"})
 	if err != nil {
@@ -163,7 +163,7 @@ func (s *scenario) continueRunTimes(result, pageName string, times int) error {
 }
 
 func (s *scenario) answerOption(option int, pageName string) error {
-	n := int32(option) //nolint:gosec // シナリオの番号は小さい
+	n := int32(option) //nolint:gosec // シナリオの選択肢の番号は小さい
 	return s.continueWith(s.runID, string(run.Done), &oapi.Answer{Option: &n}, pageName)
 }
 
@@ -175,7 +175,7 @@ func (s *scenario) continueOther(runID, pageName string) error {
 	return s.continueWith(runID, string(run.Done), nil, pageName)
 }
 
-// continueWith は、runID の案内を、result と answer と画面 pageName で続けるリクエストを送る。
+// continueWith は、runID の Run を、result、answer、画面 pageName で続けるリクエストを送信する。
 func (s *scenario) continueWith(runID, result string, answer *oapi.Answer, pageName string) error {
 	page, err := s.page(pageName)
 	if err != nil {
@@ -200,7 +200,7 @@ type requestBody interface {
 	oapi.StartRunRequest | oapi.ContinueRunRequest
 }
 
-// post は、body を path に送り、返答を覚える。
+// post は、body を path に送信し、返答を保持する。
 func post[T requestBody](s *scenario, path, key string, body T) error {
 	raw, err := json.Marshal(body)
 	if err != nil {
@@ -209,7 +209,7 @@ func post[T requestBody](s *scenario, path, key string, body T) error {
 	return s.postRaw(path, key, raw)
 }
 
-// postRaw は、本文 raw を path に送り、返答を覚える。
+// postRaw は、本文 raw を path に送信し、返答を保持する。
 func (s *scenario) postRaw(path, key string, raw []byte) error {
 	s.last = request{path: path, key: key, body: raw}
 	s.previous = s.response
@@ -224,7 +224,7 @@ func (s *scenario) postRaw(path, key string, raw []byte) error {
 	return nil
 }
 
-// send は、req をサーバーに送り、返答を返す。
+// send は、req をサーバーに送信し、返答を返す。
 func (s *scenario) send(req request) *httptest.ResponseRecorder {
 	r := httptest.NewRequest(http.MethodPost, req.path, bytes.NewReader(req.body))
 	r.Header.Set("Content-Type", "application/json")
@@ -246,7 +246,7 @@ func (s *scenario) statusIs(want int) error {
 func (s *scenario) problemTypeIs(want string) error {
 	var p oapi.ProblemDetails
 	if err := json.Unmarshal(s.response.Body.Bytes(), &p); err != nil {
-		return fmt.Errorf("problem として読めない: %w (body = %s)", err, s.response.Body.String())
+		return fmt.Errorf("problem としてパースできない: %w (body = %s)", err, s.response.Body.String())
 	}
 	if p.Type != "/problems/"+want {
 		return fmt.Errorf("type = %q, want %q", p.Type, "/problems/"+want)
@@ -341,12 +341,12 @@ func (s *scenario) historyFieldIs(index int, field, want string) error {
 		return errors.New("LLM が呼ばれていない")
 	}
 	if index < 1 || index > len(input.History) {
-		return fmt.Errorf("履歴は %d手順しかない", len(input.History))
+		return fmt.Errorf("履歴は %dステップしかない", len(input.History))
 	}
 	item := input.History[index-1]
 	got := map[string]string{
-		"題": item.Title, "種類": string(item.ActionType), "要素の文言": item.TargetText, "結果": string(item.Result),
-		"メモ": item.Note, "質問": item.Message, "頼んだこと": item.Message, "答え": item.Answer,
+		"タイトル": item.Title, "種類": string(item.ActionType), "要素の文言": item.TargetText, "結果": string(item.Result),
+		"メモ": item.Note, "質問": item.Message, "依頼の内容": item.Message, "回答": item.Answer,
 	}[field]
 	if got != want {
 		return fmt.Errorf("%s = %q, want %q", field, got, want)
@@ -358,7 +358,7 @@ func (s *scenario) historyFieldIs(index int, field, want string) error {
 func (s *scenario) action() (oapi.Action, error) {
 	var resp oapi.RunResponse
 	if err := json.Unmarshal(s.response.Body.Bytes(), &resp); err != nil {
-		return oapi.Action{}, fmt.Errorf("返答が読めない: %w (body = %s)", err, s.response.Body.String())
+		return oapi.Action{}, fmt.Errorf("返答をパースできない: %w (body = %s)", err, s.response.Body.String())
 	}
 	return resp.Action, nil
 }
@@ -372,10 +372,10 @@ func (s *scenario) page(name string) (oapi.Page, error) {
 	return p, nil
 }
 
-// tableRows は、見出しの行を名前にして、表の各行を返す。
+// tableRows は、ヘッダー行をキーにして、表の各行を返す。
 func tableRows(table *godog.Table) ([]map[string]string, error) {
 	if len(table.Rows) < 2 {
-		return nil, errors.New("表に見出しと1行以上が要る")
+		return nil, errors.New("表にヘッダー行と1行以上のデータ行がない")
 	}
 	header := table.Rows[0].Cells
 	rows := make([]map[string]string, 0, len(table.Rows)-1)
@@ -393,10 +393,10 @@ func tableRows(table *godog.Table) ([]map[string]string, error) {
 // 選択肢は「/」で区切る。
 func decisionOf(row map[string]string) (run.Decision, error) {
 	spec := run.ActionSpec{Type: run.ActionType(row["種類"]), Value: row["値"], Label: row["文言"], Message: row["説明"]}
-	if t := row["番号"]; t != "" {
+	if t := row["要素のインデックス"]; t != "" {
 		n, err := strconv.Atoi(t)
 		if err != nil {
-			return run.Decision{}, fmt.Errorf("番号 %q: %w", t, err)
+			return run.Decision{}, fmt.Errorf("要素のインデックス %q: %w", t, err)
 		}
 		spec.Target = &n
 	}
@@ -412,7 +412,7 @@ func decisionOf(row map[string]string) (run.Decision, error) {
 	return run.Decision{Action: action, Note: row["メモ"]}, nil
 }
 
-// scriptedNavigator は、シナリオで決めた順に操作を返す run.Navigator を表す。
+// scriptedNavigator は、シナリオで定義した順に操作を返す run.Navigator を表す。
 type scriptedNavigator struct {
 	mu        sync.Mutex
 	decisions []run.Decision
@@ -432,7 +432,7 @@ func (n *scriptedNavigator) setFallback(d run.Decision) {
 	n.fallback = &d
 }
 
-// Decide は、積んだ操作を順に返す。なくなったら、fallback を返す。
+// Decide は、キューの操作を順に返し、キューが空になると fallback を返す。
 func (n *scriptedNavigator) Decide(_ context.Context, input run.NavigationInput) (run.Decision, error) {
 	n.mu.Lock()
 	defer n.mu.Unlock()

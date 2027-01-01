@@ -17,7 +17,7 @@ describe("apiBaseUrl", () => {
 });
 
 describe("hostPermission", () => {
-  it("パスのあるURLのとき、オリジンのパターンを返す", () => {
+  it("パスを含むURLのとき、オリジンのパターンを返す", () => {
     // act
     const pattern = hostPermission("https://api.example/annai");
 

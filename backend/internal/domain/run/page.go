@@ -11,10 +11,10 @@ import (
 	"unicode/utf8"
 )
 
-// supportedFormats は、プロンプトが対応している画面の読み取り方を表す。
+// supportedFormats は、プロンプトが対応している画面の取得形式を表す。
 var supportedFormats = []string{"page-agent/1"}
 
-// SupportedFormats は、プロンプトが対応している画面の読み取り方の写しを返す。
+// SupportedFormats は、プロンプトが対応している画面の取得形式のコピーを返す。
 func SupportedFormats() []string {
 	return slices.Clone(supportedFormats)
 }
@@ -22,17 +22,17 @@ func SupportedFormats() []string {
 const (
 	// MaxURLLength は、URL の文字数の上限を表す。
 	MaxURLLength = 2048
-	// MaxTitleLength は、画面の題名の文字数の上限を表す。
+	// MaxTitleLength は、画面のタイトルの文字数の上限を表す。
 	MaxTitleLength = 200
 	// MaxContentLength は、画面の内容の文字数の上限を表す。
-	// 実際の画面で測るまでの仮の値である。
+	// 実際の画面で計測するまでの暫定の値である。
 	MaxContentLength = 100_000
 )
 
-// targetPattern は、番号の付いた要素（例：[12]<button、*[12]<a）に合う正規表現を表す。
+// targetPattern は、インデックスの付いた要素（例：[12]<button、*[12]<a）に合う正規表現を表す。
 var targetPattern = regexp.MustCompile(`\[(\d+)\]<`)
 
-// Page は、ブラウザ側が読み取った画面を表す。
+// Page は、ブラウザ側が取得した画面を表す。
 // 入力欄の値は含まない。
 type Page struct {
 	url     string
@@ -67,7 +67,7 @@ func NewPage(rawURL, title, format, content string) (Page, error) {
 	return Page{url: pageURL, title: title, format: format, content: content, targets: targets}, nil
 }
 
-// checkPageLengths は、URL、題名、内容のどれかが上限を超えていれば、エラーを返す。
+// checkPageLengths は、URL、タイトル、内容のどれかが上限を超えていれば、エラーを返す。
 func checkPageLengths(rawURL, title, content string) error {
 	if utf8.RuneCountInString(rawURL) > MaxURLLength {
 		return fmt.Errorf("url too long: %w", ErrInvalidInput)
@@ -95,7 +95,7 @@ func normalizeURL(rawURL string) (string, error) {
 	return u.String(), nil
 }
 
-// checkFormat は、format がプロンプトの対応している読み取り方でなければ、エラーを返す。
+// checkFormat は、format がプロンプトの対応している取得形式でなければ、エラーを返す。
 func checkFormat(format string) error {
 	if !slices.Contains(supportedFormats, format) {
 		return fmt.Errorf("unsupported format: %w", ErrInvalidInput)
@@ -103,30 +103,30 @@ func checkFormat(format string) error {
 	return nil
 }
 
-// URL は、オリジンとパスだけの URL を返す。
+// URL は、オリジンとパスのみの URL を返す。
 func (p Page) URL() string { return p.url }
 
-// Title は、画面の題を返す。
+// Title は、画面のタイトルを返す。
 func (p Page) Title() string { return p.title }
 
-// Format は、画面の読み取り方とそのバージョンを返す。
+// Format は、画面の取得形式とそのバージョンを返す。
 func (p Page) Format() string { return p.format }
 
-// Content は、読み取った画面の構造を返す。
+// Content は、取得した画面の構造を返す。
 func (p Page) Content() string { return p.content }
 
-// Targets は、画面にある番号を小さい順に返す。
+// Targets は、画面にある要素のインデックスを昇順に返す。
 func (p Page) Targets() []int {
 	return slices.Sorted(maps.Keys(p.targets))
 }
 
-// Has は、番号 target の要素が画面にあるかを返す。
+// Has は、インデックス target の要素が画面にあるかを返す。
 func (p Page) Has(target int) bool {
 	_, ok := p.targets[target]
 	return ok
 }
 
-// targetText は、番号 target の要素の文言を返す。
+// targetText は、インデックス target の要素の文言を返す。
 func (p Page) targetText(target int) string {
 	marker := "[" + strconv.Itoa(target) + "]<"
 	for line := range strings.Lines(p.content) {
