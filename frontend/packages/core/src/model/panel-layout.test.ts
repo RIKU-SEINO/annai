@@ -10,7 +10,7 @@ import {
   sizeLimits,
 } from "#/model/panel-layout.ts";
 
-// fakeStore は、保存した PanelLayout を saved に残し、load で initial を返す LayoutStore を返す。
+// fakeStore は、保存した PanelLayout を saved に記録し、load で initial を返す LayoutStore を返す。
 function fakeStore(initial?: PanelLayout): { store: LayoutStore; saved: PanelLayout[] } {
   const saved: PanelLayout[] = [];
   return {
@@ -39,7 +39,7 @@ describe("sizeLimits", () => {
       { width: 1600, height: 1000 },
       { minWidth: 360, minHeight: 240, maxWidth: 800, maxHeight: 900 },
     ],
-  ])("%sのとき、下限と上限を文字の大きさと画面から決める", (_name, emPx, viewport, expected) => {
+  ])("%sのとき、下限と上限を文字の大きさと表示領域から計算する", (_name, emPx, viewport, expected) => {
     // Act
     const limits = sizeLimits(emPx, viewport);
 
@@ -52,7 +52,7 @@ describe("clampSize", () => {
   const limits = { minWidth: 288, minHeight: 192, maxWidth: 640, maxHeight: 900 };
 
   it.each<[string, PanelSize, PanelSize]>([
-    ["範囲の中", { width: 400, height: 300 }, { width: 400, height: 300 }],
+    ["範囲内の", { width: 400, height: 300 }, { width: 400, height: 300 }],
     ["下限より小さい", { width: 100, height: 50 }, { width: 288, height: 192 }],
     ["上限より大きい", { width: 2000, height: 2000 }, { width: 640, height: 900 }],
   ])("大きさが%sとき、範囲に収めた大きさを返す", (_name, size, expected) => {
@@ -80,10 +80,10 @@ describe("clampPosition", () => {
   const viewport = { width: 1000, height: 800 };
 
   it.each<[string, PanelPosition, PanelPosition]>([
-    ["画面の中", { right: 100, bottom: 50 }, { right: 100, bottom: 50 }],
+    ["表示領域内の", { right: 100, bottom: 50 }, { right: 100, bottom: 50 }],
     ["右下にはみ出す", { right: -20, bottom: -10 }, { right: 0, bottom: 0 }],
     ["左上にはみ出す", { right: 900, bottom: 700 }, { right: 700, bottom: 600 }],
-  ])("位置が%sとき、画面に収めた位置を返す", (_name, position, expected) => {
+  ])("位置が%sとき、表示領域に収めた位置を返す", (_name, position, expected) => {
     // Act
     const clamped = clampPosition(position, size, viewport);
 
@@ -91,7 +91,7 @@ describe("clampPosition", () => {
     expect(clamped).toEqual(expected);
   });
 
-  it("パネルが画面より大きいとき、右下に寄せる", () => {
+  it("パネルが表示領域より大きいとき、右下に寄せる", () => {
     // Act
     const clamped = clampPosition({ right: 50, bottom: 50 }, { width: 1200, height: 900 }, viewport);
 
@@ -104,7 +104,7 @@ describe("createLayoutController", () => {
   it.each<[boolean, boolean]>([
     [false, true],
     [true, false],
-  ])("畳んでいるかが %s のとき toggle すると、%s にして保存する", (collapsed, expected) => {
+  ])("折りたたんでいるかが %s のとき、toggle すると %s にして保存する", (collapsed, expected) => {
     // Arrange
     const { store, saved } = fakeStore();
     const layout = createLayoutController(store);
@@ -118,7 +118,7 @@ describe("createLayoutController", () => {
     expect(saved.at(-1)).toEqual({ collapsed: expected });
   });
 
-  it("大きさを渡さずに置いたとき、いまの大きさを残す", () => {
+  it("大きさを渡さずに配置したとき、大きさを変えない", () => {
     // Arrange
     const { store } = fakeStore();
     const layout = createLayoutController(store);
@@ -135,7 +135,7 @@ describe("createLayoutController", () => {
     });
   });
 
-  it("保存したものがあるとき、restore するとその状態にする", async () => {
+  it("保存した状態があるとき、restore するとその状態にする", async () => {
     // Arrange
     const saved: PanelLayout = { collapsed: true, position: { right: 20, bottom: 30 } };
     const layout = createLayoutController(fakeStore(saved).store);
@@ -147,7 +147,7 @@ describe("createLayoutController", () => {
     expect(layout.getState()).toEqual(saved);
   });
 
-  it("読み込みを待つ間に畳んだとき、読み込んだものを使わない", async () => {
+  it("読み込みを待つ間に折りたたんだとき、読み込んだ状態を使わない", async () => {
     // Arrange
     const layout = createLayoutController(fakeStore({ collapsed: false, position: { right: 1, bottom: 1 } }).store);
     const restoring = layout.restore();
@@ -160,7 +160,7 @@ describe("createLayoutController", () => {
     expect(layout.getState()).toEqual({ collapsed: true });
   });
 
-  it("保存に失敗したとき、表示は変えた状態のままにする", async () => {
+  it("保存に失敗したとき、表示は変更した状態のままにする", async () => {
     // Arrange
     const layout = createLayoutController({
       load: async () => undefined,

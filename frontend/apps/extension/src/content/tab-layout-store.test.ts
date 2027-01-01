@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { createTabLayoutStore } from "#/content/tab-layout-store.ts";
 import type { StorageArea } from "#/content/tab-session-store.ts";
 
-// memoryArea は、値をメモリに持つ StorageArea と、その中身を返す。
+// memoryArea は、値をメモリに保持する StorageArea と、その中身を返す。
 function memoryArea(): { area: StorageArea; items: Map<string, unknown> } {
   const items = new Map<string, unknown>();
   return {
@@ -23,7 +23,7 @@ function memoryArea(): { area: StorageArea; items: Map<string, unknown> } {
 const layout: PanelLayout = { collapsed: true, position: { right: 16, bottom: 16 } };
 
 describe("createTabLayoutStore", () => {
-  it("保存したとき、同じタブでは読めて、別のタブでは読めない", async () => {
+  it("保存したとき、同じタブでは読み込めて、別のタブでは読み込めない", async () => {
     // arrange
     const { area, items } = memoryArea();
     const tab1 = createTabLayoutStore(area, 1);

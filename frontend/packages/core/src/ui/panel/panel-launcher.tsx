@@ -1,12 +1,12 @@
 import { messages } from "#/ui/messages.ts";
 
-// PanelLauncherProps は、PanelLauncher に渡すものを表す。
+// PanelLauncherProps は、PanelLauncher の props を表す。
 export type PanelLauncherProps = Readonly<{
-  // onExpand は、開くボタンが押されたことを受け取る。
+  // onExpand は、開くボタンのクリックを受け取る。
   onExpand: () => void;
 }>;
 
-// PanelLauncher は、畳んだパネルの代わりに右下に出す、パネルを開くボタンを返す。
+// PanelLauncher は、折りたたんだパネルの代わりに右下に表示する、パネルを開くボタンを返す。
 export function PanelLauncher({ onExpand }: PanelLauncherProps) {
   return (
     <button

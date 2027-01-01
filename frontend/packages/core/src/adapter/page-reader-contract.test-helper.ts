@@ -3,20 +3,20 @@ import type { PageReaderDeps } from "#/adapter/create-page-reader.ts";
 import { ElementIndex } from "#/adapter/element-index.ts";
 import type { PageReader } from "#/model/page-reader.ts";
 
-// PageReaderContract は、契約のテストに渡す、読み取り方ごとの違いを表す。
+// PageReaderContract は、契約のテストに渡す、PageReader の実装ごとの違いを表す。
 export type PageReaderContract = Readonly<{
   // format は、読み取った画面の format に入る値を表す。
   format: string;
   // create は、deps で読み取る PageReader を生成する。
   create: (deps: PageReaderDeps) => PageReader;
-  // indexOf は、content の中で text を持つ要素の番号を返す。
+  // indexOf は、content の中で text を含む要素のインデックスを返す。
   indexOf: (content: string, text: string) => number | undefined;
 }>;
 
-// ownUiText は、annai 自身の UI に置く文言を表す。
+// ownUiText は、annai 自身の UI に表示するテキストを表す。
 const ownUiText = "annai-own-ui";
 
-// setUp は、架空のページ html と annai 自身の UI を描き、読み取る部品を生成する。
+// setUp は、架空のページ html と annai 自身の UI を描画し、PageReader を生成する。
 function setUp(contract: PageReaderContract, html: string) {
   document.body.innerHTML = html;
   const host = document.createElement("div");
@@ -29,7 +29,7 @@ function setUp(contract: PageReaderContract, html: string) {
 }
 
 // stubLayout は、要素の大きさをすべて 100px 四方にし、元に戻す関数を返す。
-// happy-dom はレイアウトを計算しないので、見えない要素として読み飛ばされる。
+// happy-dom はレイアウトを計算しないため、スタブしないと要素が非表示とみなされ、読み取りから除外される。
 export function stubLayout(): () => void {
   const rect = new DOMRect(0, 0, 100, 100);
   const overrides: Record<string, PropertyDescriptor> = {
@@ -51,7 +51,7 @@ export function stubLayout(): () => void {
   };
 }
 
-// describePageReaderContract は、どの PageReader の実装も守る約束を確かめるテストを登録する。
+// describePageReaderContract は、どの PageReader の実装も満たす契約を検証するテストを登録する。
 export function describePageReaderContract(name: string, contract: PageReaderContract): void {
   describe(`${name}（PageReader の契約）`, () => {
     let restoreLayout: () => void = () => {};
@@ -60,7 +60,7 @@ export function describePageReaderContract(name: string, contract: PageReaderCon
     });
     afterAll(() => restoreLayout());
 
-    it("読み取ったとき、format に読み取り方とそのバージョンが入る", async () => {
+    it("読み取ったとき、format に取得形式が入る", async () => {
       // Arrange
       const { reader } = setUp(contract, `<button>送る</button>`);
 
@@ -93,7 +93,7 @@ export function describePageReaderContract(name: string, contract: PageReaderCon
       expect(page.content).toContain("送る");
     });
 
-    it("利用者が入力欄に打ったとき、その値が content に入らない", async () => {
+    it("利用者が入力欄に入力したとき、その値が content に入らない", async () => {
       // Arrange
       const { reader } = setUp(contract, `<input name="nm"><button>送る</button>`);
       const input = document.querySelector("input");
@@ -148,7 +148,7 @@ export function describePageReaderContract(name: string, contract: PageReaderCon
     it.each([
       ["リンク", `<a href="/kakuu">架空のリンク</a><button>架空のボタン</button>`, "架空のリンク"],
       ["ボタン", `<a href="/kakuu">架空のリンク</a><button>架空のボタン</button>`, "架空のボタン"],
-    ])("%s を読み取ったとき、content の番号からその要素を引ける", async (_name, html, text) => {
+    ])("%s を読み取ったとき、content のインデックスからその要素を引ける", async (_name, html, text) => {
       // Arrange
       const { reader, elements } = setUp(contract, html);
 

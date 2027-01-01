@@ -4,18 +4,18 @@ import type { FetchRequest } from "#/messages.ts";
 
 const baseUrl = "http://localhost:8080";
 
-// request は、url に送る FetchRequest を返す。
+// request は、url に送信する FetchRequest を返す。
 function request(url: string): FetchRequest {
   return { type: "annai/fetch", url, method: "POST", headers: { "content-type": "application/json" }, body: "{}" };
 }
 
 describe("isAllowedUrl", () => {
   it.each([
-    ["APIの下のパスのとき", "http://localhost:8080/runs", true],
-    ["APIの下の深いパスのとき", "http://localhost:8080/runs/abc/steps", true],
+    ["APIの配下のパスのとき", "http://localhost:8080/runs", true],
+    ["APIの配下の深い階層のパスのとき", "http://localhost:8080/runs/abc/steps", true],
     ["ポートが違うとき", "http://localhost:9000/runs", false],
     ["ほかのサイトのとき", "https://evil.example/runs", false],
-    ["URLとして読めないとき", "not a url", false],
+    ["URLとして解析できないとき", "not a url", false],
   ])("%s、%sを返す", (_, url, expected) => {
     // act
     const allowed = isAllowedUrl(url, baseUrl);
@@ -24,7 +24,7 @@ describe("isAllowedUrl", () => {
     expect(allowed).toBe(expected);
   });
 
-  it("APIのURLにパスがあるとき、その下だけを許す", () => {
+  it("APIのURLにパスがあるとき、その配下だけを許可する", () => {
     // act
     const results = [
       isAllowedUrl("https://api.example/annai/runs", "https://api.example/annai"),
@@ -37,7 +37,7 @@ describe("isAllowedUrl", () => {
 });
 
 describe("proxyFetch", () => {
-  it("APIの外のURLのとき、送らずにforbiddenを返す", async () => {
+  it("API以外のURLのとき、送信せずにforbiddenを返す", async () => {
     // arrange
     let calls = 0;
     const fetch = async (): Promise<Response> => {
@@ -53,7 +53,7 @@ describe("proxyFetch", () => {
     expect(calls).toBe(0);
   });
 
-  it("返答があるとき、ステータスと本文と、Content-TypeとRetry-Afterだけを返す", async () => {
+  it("レスポンスがあるとき、ステータスと本文と、Content-TypeとRetry-Afterだけを返す", async () => {
     // arrange
     const fetch = async (): Promise<Response> =>
       new Response('{"status":503}', {

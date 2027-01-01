@@ -1,4 +1,4 @@
-/* chat.css は、パネルの中のタイムラインと入力欄の見た目を表す。色は theme.css の変数で使う。 */
+/* chat.css は、パネルの中のタイムラインと入力欄のスタイルを表す。色は theme.css の変数で参照する。 */
 .annai-chat__log {
   display: flex;
   flex: 1;

@@ -13,33 +13,34 @@ import { App } from "#/ui/app.tsx";
 export type { PanelLayout, RawLayoutStore } from "#/model/panel-layout.ts";
 export type { RawSessionStore, Session } from "#/model/session-store.ts";
 
-// AnnaiOptions は、coreを動かす側が createAnnai に渡すものを表す。
+// AnnaiOptions は、core を組み込むアプリが createAnnai に渡す設定を表す。
 export type AnnaiOptions = Readonly<{
-  // container は、UI を描く要素を表す。annai の Shadow Root の中に置く。
+  // container は、UI を描画する要素を表す。annai の Shadow Root の中に配置する。
   container: Element;
   // apiBaseUrl は、annai API の URL を表す。
   apiBaseUrl: string;
-  // fetch は、annai API にリクエストを送る関数を表す。
+  // fetch は、annai API にリクエストを送信する関数を表す。
   fetch: typeof globalThis.fetch;
-  // sessionStore は、ページが変わっても Run を続けるための保存先を表す。
-  // 読んだ値は core が検証し、形が合わなければ消す。
+  // sessionStore は、ページが遷移しても Run を継続するための保存先を表す。
+  // 読み込んだ値は core が検証し、形式が合わなければ削除する。
   sessionStore: RawSessionStore;
-  // layoutStore は、ページが変わってもパネルを同じ位置、大きさ、開閉で出すための保存先を表す。
-  // 渡さなければ、ページが変わると既定の右下に戻る。読んだ値は core が検証する。
+  // layoutStore は、ページが遷移してもパネルの状態を維持するための保存先を表す。
+  // 渡さなければ、ページが遷移するとパネルは既定の状態に戻る。読み込んだ値は core が検証する。
   layoutStore?: RawLayoutStore;
   // newId は、Idempotency-Key に使う ID を生成する。
   newId?: () => string;
 }>;
 
-// Annai は、起動した annai を表す。
+// Annai は、起動した annai のインスタンスを表す。
 export type Annai = Readonly<{
-  // toggle は、パネルが開いていれば畳み、畳んでいれば開く。Run は続ける。
+  // toggle は、パネルが開いていれば折りたたみ、折りたたんでいれば開く。
+  // 折りたたんでも、Run は継続する。
   toggle: () => void;
-  // unmount は、annai の UI を消す。
+  // unmount は、annai の UI をアンマウントする。
   unmount: () => void;
 }>;
 
-// createAnnai は、依存を組み立ててUIを描き、保存した Run があれば続きから進める annai を生成する。
+// createAnnai は、依存を組み立てて UI を描画し、保存した Run があれば続きから進める Annai を生成する。
 export function createAnnai(options: AnnaiOptions): Annai {
   const { container } = options;
   const document = container.ownerDocument;
@@ -66,12 +67,12 @@ export function createAnnai(options: AnnaiOptions): Annai {
   return { toggle: () => layout.toggle(), unmount: () => render(null, container) };
 }
 
-// sleep は、window のタイマーで ms だけ待つ Promise を返す。
+// sleep は、window のタイマーで ms だけ待機する Promise を返す。
 function sleep(window: Window, ms: number): Promise<void> {
   return new Promise((resolve) => window.setTimeout(resolve, ms));
 }
 
-// memoryLayoutStore は、ページが変わると消える、メモリの中の RawLayoutStore を生成する。
+// memoryLayoutStore は、ページが遷移すると破棄される、メモリ上の RawLayoutStore を生成する。
 function memoryLayoutStore(): RawLayoutStore {
   let saved: PanelLayout | undefined;
   return {

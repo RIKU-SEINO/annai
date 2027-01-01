@@ -8,8 +8,8 @@ const click: Action = { type: "click", target: 1, label: "ここ", message: "押
 describe("acceptedInput", () => {
   it.each<[string, RunState, InputKind]>([
     ["idle", { phase: "idle" }, "goal"],
-    ["ask を示している", { phase: "showing", action: ask, timeline: [] }, "answer"],
-    ["click を示している", { phase: "showing", action: click, timeline: [] }, "none"],
+    ["ask の表示中", { phase: "showing", action: ask, timeline: [] }, "answer"],
+    ["click の表示中", { phase: "showing", action: click, timeline: [] }, "none"],
     ["sending", { phase: "sending", timeline: [] }, "none"],
     ["ended", { phase: "ended", action: { type: "finish", message: "m" }, timeline: [] }, "none"],
     ["failed", { phase: "failed", problem: "network", canRetry: true, timeline: [] }, "none"],

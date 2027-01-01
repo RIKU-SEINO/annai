@@ -17,7 +17,7 @@ const askAction: Action = { type: "ask", message: "どちら？", options: [{ la
 // Call は、フェイクの API が受け取った呼び出しを表す。
 type Call = Readonly<{ endpoint: "start" | "continue"; key: string; body: StartRunBody | ContinueRunBody }>;
 
-// fakeApi は、outcomes を順に返し、呼び出しを calls に残す RunApi を返す。
+// fakeApi は、outcomes を順に返し、呼び出しを calls に記録する RunApi を返す。
 function fakeApi(outcomes: Outcome<RunResponse>[]) {
   const calls: Call[] = [];
   const next = (): Outcome<RunResponse> => outcomes.shift() ?? ok(finishAction);
@@ -44,7 +44,7 @@ function failure(error: AnnaiError): Outcome<RunResponse> {
   return { ok: false, error };
 }
 
-// fakeReader は、page を返す PageReader を返す。page は後から差し替えられる。
+// fakeReader は、page を返す PageReader を返す。page はテストの途中で差し替えられる。
 function fakeReader(initial: Partial<RawPage> = {}) {
   const current: { page: RawPage } = {
     page: { url: "https://shop.example/mypage?x=1", title: "会員トップ", format: "test/1", content: "", ...initial },
@@ -53,7 +53,7 @@ function fakeReader(initial: Partial<RawPage> = {}) {
   return { reader, current };
 }
 
-// fakeExecutor は、result を返し、見張りの登録を残す ActionExecutor を返す。
+// fakeExecutor は、result を返し、監視の登録を記録する ActionExecutor を返す。
 function fakeExecutor(result: ExecutionResult = "done") {
   const executed: Action[] = [];
   const watchers: (() => void)[] = [];
@@ -70,7 +70,7 @@ function fakeExecutor(result: ExecutionResult = "done") {
   return { executor, executed, watchers };
 }
 
-// fakeStore は、メモリに Session を置く SessionStore を返す。
+// fakeStore は、メモリに Session を保存する SessionStore を返す。
 function fakeStore(initial?: Session) {
   const box: { session: Session | undefined } = { session: initial };
   const store: SessionStore = {
@@ -113,13 +113,13 @@ function setUp(
   return { controller, api, reader, executor, store, waits };
 }
 
-// flush は、待っている非同期の処理を進める。
+// flush は、待機中の非同期の処理を進める。
 async function flush(): Promise<void> {
   await new Promise((resolve) => setTimeout(resolve, 0));
 }
 
 describe("createRunController", () => {
-  it("Run を始めたとき、クエリを除いた画面を送り、返った操作を出して保存する", async () => {
+  it("Run を開始したとき、クエリを除いた画面を送信し、返った操作を表示して保存する", async () => {
     // Arrange
     const { controller, api, store } = setUp({ outcomes: [ok(clickAction)] });
 
@@ -146,7 +146,7 @@ describe("createRunController", () => {
   });
 
   it.each<Action>([finishAction, { type: "unable", message: "できません" }])(
-    "Run を終える操作 %o が返ったとき、ended になる",
+    "Run を終了する操作 %o が返ったとき、ended になる",
     async (action) => {
       // Arrange
       const { controller } = setUp({ outcomes: [ok(action)] });
@@ -164,7 +164,7 @@ describe("createRunController", () => {
     },
   );
 
-  it("状態が変わったとき、登録した関数に知らせる", async () => {
+  it("状態が変わったとき、登録した関数に通知する", async () => {
     // Arrange
     const { controller } = setUp({ outcomes: [ok(clickAction)] });
     const phases: string[] = [];
@@ -182,7 +182,7 @@ describe("createRunController", () => {
     [{ kind: "retryable" }, 1000],
     [{ kind: "network" }, 1000],
     [{ kind: "busy", retryAfterSeconds: 7 }, 7000],
-  ])("%o で失敗した後に成功したとき、同じキーで送り直す", async (error, firstWait) => {
+  ])("%o で失敗した後に成功したとき、同じキーで再送する", async (error, firstWait) => {
     // Arrange
     const { controller, api, waits } = setUp({ outcomes: [failure(error), failure(error), ok(clickAction)] });
 
@@ -195,7 +195,7 @@ describe("createRunController", () => {
     expect(controller.getState().phase).toBe("showing");
   });
 
-  it("送り直しても失敗し続けたとき、3回で止め、送り直せる failed になる", async () => {
+  it("再送しても失敗し続けたとき、3回で停止し、再送できる failed になる", async () => {
     // Arrange
     const errors = Array.from({ length: 5 }, () => failure({ kind: "network" }));
     const { controller, api } = setUp({ outcomes: errors });
@@ -214,7 +214,7 @@ describe("createRunController", () => {
     });
   });
 
-  it("送り直せる failed で retry したとき、同じキーで送る", async () => {
+  it("再送できる failed で retry したとき、同じキーで送信する", async () => {
     // Arrange
     const errors = Array.from({ length: 4 }, () => failure({ kind: "network" }));
     const { controller, api } = setUp({ outcomes: [...errors, ok(clickAction)] });
@@ -229,7 +229,7 @@ describe("createRunController", () => {
   });
 
   it.each<AnnaiError>([{ kind: "too-large" }, { kind: "not-found" }, { kind: "limit" }, { kind: "unavailable" }])(
-    "%o で失敗したとき、送り直さず、保存を消す",
+    "%o で失敗したとき、再送せずに保存した Run を削除する",
     async (error) => {
       // Arrange
       const { controller, api, store } = setUp({ outcomes: [failure(error)] });
@@ -250,7 +250,7 @@ describe("createRunController", () => {
     },
   );
 
-  it("画面にパスワード欄が残っているとき、送らずに failed になる", async () => {
+  it("画面にパスワード欄が残っているとき、送信せずに failed になる", async () => {
     // Arrange
     const { controller, api } = setUp({ page: { content: "[0]<input type=password />" } });
 
@@ -271,7 +271,7 @@ describe("createRunController", () => {
   it.each<[ExecutionResult, string]>([
     ["done", "done"],
     ["failed", "failed"],
-  ])("代行の結果が %s のとき、result を %s にして新しいキーで続ける", async (executorResult, result) => {
+  ])("代行の結果が %s のとき、result を %s にして新しいキーで継続する", async (executorResult, result) => {
     // Arrange
     const { controller, api, executor } = setUp({ outcomes: [ok(clickAction)], executorResult });
     await controller.start("架空の目的");
@@ -284,7 +284,7 @@ describe("createRunController", () => {
     expect(api.calls[1]).toMatchObject({ endpoint: "continue", key: "key-2", body: { result } });
   });
 
-  it("飛ばしたとき、skipped で続ける", async () => {
+  it("スキップしたとき、skipped で継続する", async () => {
     // Arrange
     const { controller, api } = setUp({ outcomes: [ok(clickAction)] });
     await controller.start("架空の目的");
@@ -296,7 +296,7 @@ describe("createRunController", () => {
     expect(api.calls[1]?.body).toMatchObject({ result: "skipped" });
   });
 
-  it("ask に答えたとき、done と答えを送る", async () => {
+  it("ask に回答したとき、done と回答を送信する", async () => {
     // Arrange
     const { controller, api } = setUp({ outcomes: [ok(askAction)] });
     await controller.start("架空の目的");
@@ -308,7 +308,7 @@ describe("createRunController", () => {
     expect(api.calls[1]?.body).toMatchObject({ result: "done", answer: { option: 1 } });
   });
 
-  it("ask でないときに答えたとき、送らない", async () => {
+  it("ask でないときに回答したとき、送信しない", async () => {
     // Arrange
     const { controller, api } = setUp({ outcomes: [ok(clickAction)] });
     await controller.start("架空の目的");
@@ -320,7 +320,7 @@ describe("createRunController", () => {
     expect(api.calls).toHaveLength(1);
   });
 
-  it("示した要素を利用者が押したとき、done で続ける", async () => {
+  it("表示した要素を利用者がクリックしたとき、done で継続する", async () => {
     // Arrange
     const { controller, api, executor } = setUp({ outcomes: [ok(clickAction)] });
     await controller.start("架空の目的");
@@ -333,7 +333,7 @@ describe("createRunController", () => {
     expect(api.calls[1]?.body).toMatchObject({ result: "done" });
   });
 
-  it("送信中にページが変わったとき、次のページで同じキーで送り直す", async () => {
+  it("送信中にページが遷移したとき、遷移先のページで同じキーで再送する", async () => {
     // Arrange
     const page = toSendablePage({ url: "https://shop.example/", title: "架空商店", format: "test/1", content: "" });
     const session: Session = {
@@ -350,10 +350,15 @@ describe("createRunController", () => {
   });
 
   it.each<[string, Action, string, string]>([
-    ["示した要素が押されずにページが変わった", clickAction, "https://shop.example/other", "skipped"],
-    ["戻る操作の後にページが変わった", { type: "back", message: "戻って" }, "https://shop.example/prev", "done"],
-    ["戻る操作でページが変わらなかった", { type: "back", message: "戻って" }, "https://shop.example/mypage", "skipped"],
-  ])("%sとき、result を %s にして続ける", async (_name, action, url, result) => {
+    ["表示した要素がクリックされずにページが遷移した", clickAction, "https://shop.example/other", "skipped"],
+    ["back の操作の後にページが遷移した", { type: "back", message: "戻って" }, "https://shop.example/prev", "done"],
+    [
+      "back の操作でページが遷移しなかった",
+      { type: "back", message: "戻って" },
+      "https://shop.example/mypage",
+      "skipped",
+    ],
+  ])("%sとき、result を %s にして継続する", async (_name, action, url, result) => {
     // Arrange
     const session: Session = { runId, step: { kind: "showing", action, url: "https://shop.example/mypage" } };
     const { controller, api } = setUp({ session, page: { url } });
@@ -365,7 +370,7 @@ describe("createRunController", () => {
     expect(api.calls[0]).toMatchObject({ endpoint: "continue", body: { result } });
   });
 
-  it("頼む操作を出している間にページが変わったとき、番号を外して出し直す", async () => {
+  it("request の操作を表示している間にページが遷移したとき、要素のインデックスを除いて再表示する", async () => {
     // Arrange
     const request: Action = { type: "request", target: 5, message: "選んでください" };
     const session: Session = { runId, step: { kind: "showing", action: request, url: "https://shop.example/mypage" } };
@@ -383,7 +388,7 @@ describe("createRunController", () => {
     });
   });
 
-  it("操作の後にページが変わったとき、保存した結果で続ける", async () => {
+  it("操作の後にページが遷移したとき、保存した結果で継続する", async () => {
     // Arrange
     const session: Session = { runId, step: { kind: "settling", result: "done" } };
     const { controller, api } = setUp({ session });
@@ -395,7 +400,7 @@ describe("createRunController", () => {
     expect(api.calls[0]).toMatchObject({ endpoint: "continue", key: "key-1", body: { result: "done" } });
   });
 
-  it("目的を保存した Run から続けたとき、目的を状態に戻す", async () => {
+  it("目的を保存した Run から継続したとき、目的を状態に復元する", async () => {
     // Arrange
     const session: Session = { runId, goal: "送付先を変えたい", step: { kind: "ended", action: finishAction } };
     const { controller } = setUp({ session });
@@ -412,7 +417,7 @@ describe("createRunController", () => {
     });
   });
 
-  it("保存がないとき、resume しても idle のまま", async () => {
+  it("保存した Run がないとき、resume しても idle のままにする", async () => {
     // Arrange
     const { controller, api } = setUp();
 
@@ -426,7 +431,7 @@ describe("createRunController", () => {
 
   it.each<[string, (controller: ReturnType<typeof setUp>["controller"]) => Promise<void>, ExecutionResult, Timeline]>([
     [
-      "飛ばした",
+      "スキップした",
       (c) => c.skip(),
       "done",
       [
@@ -435,7 +440,7 @@ describe("createRunController", () => {
       ],
     ],
     [
-      "代行が効かなかった",
+      "代行が失敗した",
       (c) => c.delegate(),
       "failed",
       [
@@ -444,7 +449,7 @@ describe("createRunController", () => {
       ],
     ],
     [
-      "終えたと伝えた",
+      "利用者が完了を報告した",
       (c) => c.proceed(),
       "done",
       [
@@ -452,7 +457,7 @@ describe("createRunController", () => {
         { kind: "action", action: finishAction, status: "done" },
       ],
     ],
-  ])("%sとき、タイムラインの操作をその結果にして、次の操作を足す", async (_name, act, executorResult, want) => {
+  ])("%sとき、タイムラインの操作をその結果にして、次の操作を追加する", async (_name, act, executorResult, want) => {
     // Arrange
     const { controller, store } = setUp({ outcomes: [ok(clickAction), ok(finishAction)], executorResult });
     await controller.start("架空の目的");
@@ -465,7 +470,7 @@ describe("createRunController", () => {
     expect(store.box.session?.timeline).toEqual(want);
   });
 
-  it("ask に答えたとき、タイムラインに答えの文を足す", async () => {
+  it("ask に回答したとき、タイムラインに回答の文を追加する", async () => {
     // Arrange
     const { controller } = setUp({ outcomes: [ok(askAction), ok(finishAction)] });
     await controller.start("架空の目的");
@@ -483,7 +488,7 @@ describe("createRunController", () => {
     });
   });
 
-  it("代行中にページが変わったとき、次のページでタイムラインの操作を保存した結果にする", async () => {
+  it("代行中にページが遷移したとき、遷移先のページでタイムラインの操作を保存した結果にする", async () => {
     // Arrange
     const timeline: Timeline = [{ kind: "action", action: clickAction, status: "current" }];
     const session: Session = { runId, timeline, step: { kind: "settling", result: "done" } };
@@ -501,7 +506,7 @@ describe("createRunController", () => {
     });
   });
 
-  it("reset したとき、保存を消して idle になる", async () => {
+  it("reset したとき、保存した Run を削除して idle になる", async () => {
     // Arrange
     const { controller, store } = setUp({ outcomes: [ok(clickAction)] });
     await controller.start("架空の目的");

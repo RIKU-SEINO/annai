@@ -1,9 +1,9 @@
-// sessionKeyPrefix と layoutKeyPrefix は、Session とパネルの状態を保存するキーの先頭を表す。
+// sessionKeyPrefix と layoutKeyPrefix は、Session とパネルの状態を保存するキーの接頭辞を表す。
 const sessionKeyPrefix = "annai:session:";
 const layoutKeyPrefix = "annai:layout:";
 
 // sessionKey は、タブ tabId の Session を保存するキーを返す。
-// タブごとに分け、別のタブで同じ Run を続けないようにする。
+// 別のタブで同じ Run を継続しないように、タブごとにキーを分ける。
 export function sessionKey(tabId: number): string {
   return `${sessionKeyPrefix}${tabId}`;
 }

@@ -1,10 +1,10 @@
 import type { RefObject } from "preact";
 import { useLayoutEffect, useRef } from "preact/hooks";
 
-// stickThresholdPx は、最後までの残りがこれより短ければ、最後まで見ているとみなす長さを表す。
+// stickThresholdPx は、末尾までの残りがこれより短ければ、末尾までスクロールしているとみなす長さを表す。
 const stickThresholdPx = 24;
 
-// useAutoScroll は、change が変わるたびに、利用者が上に戻していなければ、list を最後まで送る。
+// useAutoScroll は、change が変わるたびに、利用者が上にスクロールしていなければ、list を末尾までスクロールする。
 // 返す関数は、list の scroll イベントに付ける。
 export function useAutoScroll(list: RefObject<HTMLElement | null>, change: unknown): () => void {
   const atEnd = useRef(true);

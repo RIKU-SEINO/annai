@@ -12,11 +12,11 @@ import { PanelLauncher } from "#/ui/panel/panel-launcher.tsx";
 import { usePanelFrame } from "#/ui/panel/use-panel-frame.ts";
 import { usePanelLayout } from "#/ui/panel/use-panel-layout.ts";
 
-// PanelProps は、Panel に渡すものを表す。
+// PanelProps は、Panel の props を表す。
 export type PanelProps = Readonly<{ state: RunState; controller: RunController; layout: LayoutController }>;
 
-// Panel は、動かせて大きさを変えられる枠の中に、やりとりのタイムラインと入力欄を出すパネルを返す。
-// 畳んでいる間は、書きかけの文を残すため、パネルを消さずに隠し、開くボタンを出す。
+// Panel は、移動とリサイズができる、タイムラインと入力欄のパネルを返す。
+// 折りたたんでいる間は、入力中の文を保持するため、パネルをアンマウントせずに非表示にし、開くボタンを表示する。
 export function Panel({ state, controller, layout }: PanelProps) {
   const current = usePanelLayout(layout);
   const panel = useRef<HTMLElement>(null);

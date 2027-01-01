@@ -6,15 +6,15 @@ import type { paths } from "#/api-types/openapi.ts";
 import type { AnnaiError, Outcome } from "#/model/annai-error.ts";
 import type { RunApi, RunResponse } from "#/model/run-api.ts";
 
-// HttpRunApiOptions は、HTTP で annai API を呼ぶ部品の設定を表す。
+// HttpRunApiOptions は、createHttpRunApi の設定を表す。
 export type HttpRunApiOptions = Readonly<{
   // baseUrl は、annai API の URL を表す。
   baseUrl: string;
-  // fetch は、リクエストを送る関数を表す。
+  // fetch は、リクエストを送信する関数を表す。
   fetch: typeof globalThis.fetch;
 }>;
 
-// SentResponse は、openapi-fetch が返す結果のうち、使う部分を表す。
+// SentResponse は、openapi-fetch が返す結果のうち、使う項目を表す。
 type SentResponse = Readonly<{ data?: unknown; error?: unknown; response: Response }>;
 
 // createHttpRunApi は、HTTP で annai API を呼ぶ RunApi を生成する。
@@ -32,7 +32,7 @@ export function createHttpRunApi(options: HttpRunApiOptions): RunApi {
   };
 }
 
-// send は、request を送り、返答を検証した結果を返す。
+// send は、request を送信し、レスポンスを検証した結果を返す。
 async function send(request: () => Promise<SentResponse>): Promise<Outcome<RunResponse>> {
   let sent: SentResponse;
   try {

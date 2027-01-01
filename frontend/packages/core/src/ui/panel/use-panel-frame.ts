@@ -12,17 +12,17 @@ import {
 } from "#/model/panel-layout.ts";
 import { type DragHandleProps, usePointerDrag } from "#/ui/panel/use-pointer-drag.ts";
 
-// fallbackEmPx は、文字の大きさを読めなかったときに使う 1em の px を表す。
+// fallbackEmPx は、文字の大きさを取得できなかったときに使う 1em の px を表す。
 const fallbackEmPx = 16;
 
-// Measured は、つかみ始めたときのパネルの位置と大きさと、表示領域を表す。
+// Measured は、ドラッグを開始したときのパネルの位置と大きさと、表示領域を表す。
 type Measured = Readonly<{ frame: Required<PanelFrame>; viewport: Viewport; emPx: number }>;
 
-// PanelFrameStyle は、パネルの要素に付ける位置と大きさを表す。
+// PanelFrameStyle は、パネルの要素に付ける位置と大きさの style を表す。
 export type PanelFrameStyle = Readonly<Partial<Record<"right" | "bottom" | "width" | "height", string>>>;
 
-// usePanelFrame は、パネルの位置と大きさの style と、動かす部分と大きさを変える部分に付けるイベントを返す。
-// つかんでいる間はこの hook の中だけで位置を変え、放したときに layout に置く。
+// usePanelFrame は、パネルの位置と大きさの style と、移動とリサイズのドラッグハンドルに付けるイベントハンドラーを返す。
+// ドラッグ中はこの hook の中だけで位置を変え、ドラッグの終了時に layout に反映する。
 export function usePanelFrame(
   layout: LayoutController,
   current: PanelLayout,
@@ -32,16 +32,16 @@ export function usePanelFrame(
   const draftRef = useRef<PanelFrame | undefined>(undefined);
   const measured = useRef<Measured | undefined>(undefined);
 
-  // change は、つかんでいる間の位置と大きさを next にする。
+  // change は、ドラッグ中の位置と大きさを next にする。
   const change = (next: PanelFrame | undefined): void => {
     draftRef.current = next;
     setDraft(next);
   };
-  // start は、つかみ始めたときのパネルを測る。
+  // start は、ドラッグを開始したときのパネルの位置と大きさを計測する。
   const start = (): void => {
     measured.current = measure(panel.current);
   };
-  // commit は、つかんでいる間の位置と大きさを layout に置く。
+  // commit は、ドラッグ中の位置と大きさを layout に反映する。
   const commit = (): void => {
     const next = draftRef.current;
     measured.current = undefined;
@@ -74,7 +74,7 @@ export function usePanelFrame(
   return { style: toStyle(frame.position, frame.size), moveProps, resizeProps };
 }
 
-// measure は、パネルの要素 element の位置と大きさと表示領域を返す。要素がなければ返さない。
+// measure は、パネルの要素 element の位置と大きさと、表示領域を返す。
 function measure(element: HTMLElement | null): Measured | undefined {
   const window = element?.ownerDocument.defaultView;
   if (element === null || window === null || window === undefined) return undefined;
@@ -91,12 +91,12 @@ function measure(element: HTMLElement | null): Measured | undefined {
   };
 }
 
-// sizePart は、size があれば PanelFrame の size に入れるものを返す。
+// sizePart は、size があれば、PanelFrame に含める size の項目を返す。
 function sizePart(size: PanelSize | undefined): { size?: PanelSize } {
   return size === undefined ? {} : { size };
 }
 
-// toStyle は、position と size を、パネルの要素に付ける style にして返す。
+// toStyle は、position と size を、パネルの要素に付ける style に変換して返す。
 function toStyle(position: PanelFrame["position"] | undefined, size: PanelSize | undefined): PanelFrameStyle {
   return {
     ...(position === undefined ? {} : { right: `${position.right}px`, bottom: `${position.bottom}px` }),

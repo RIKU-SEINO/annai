@@ -50,7 +50,8 @@ const TimelineEntrySchema = v.variant("kind", [
 
 const TimelineSchema = v.pipe(v.array(TimelineEntrySchema), v.maxLength(maxTimelineEntries));
 
-// SessionSchema は、保存した Session を検証する。画面は toSendablePage を通し直す。
+// SessionSchema は、保存した Session を検証する。
+// 保存した画面も、送信する前と同じく toSendablePage で検証する。
 const SessionSchema = v.object({
   runId: v.exactOptional(v.string()),
   goal: v.exactOptional(v.string()),
@@ -58,7 +59,7 @@ const SessionSchema = v.object({
   step: SessionStepSchema,
 });
 
-// parseSession は、保存した値 value を検証した Session を返す。形が合わなければ undefined を返す。
+// parseSession は、保存した値 value を検証した Session を返す。形式が合わなければ undefined を返す。
 export function parseSession(value: unknown): Session | undefined {
   try {
     const result = v.safeParse(SessionSchema, value);
@@ -68,7 +69,7 @@ export function parseSession(value: unknown): Session | undefined {
   }
 }
 
-// createValidatingSessionStore は、raw から読んだ値を検証し、形が合わない値を消す SessionStore を生成する。
+// createValidatingSessionStore は、raw から読み込んだ値を検証し、形式が合わない値を削除する SessionStore を生成する。
 export function createValidatingSessionStore(raw: RawSessionStore): SessionStore {
   return {
     load: async () => {

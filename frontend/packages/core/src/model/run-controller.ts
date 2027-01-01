@@ -8,43 +8,43 @@ import { type SendablePage, toSendablePage } from "#/model/sendable-page.ts";
 import type { PendingRequest, Session, SessionStore } from "#/model/session-store.ts";
 import { answerText, appendAction, appendAnswer, settleCurrent, type Timeline } from "#/model/timeline.ts";
 
-// maxRetries は、送り直す回数の上限を表す。
+// maxRetries は、再送する回数の上限を表す。
 const maxRetries = 3;
 
-// retryIntervalMs は、送り直すまでに待つ時間の単位を表す。回を重ねるごとに長くする。
+// retryIntervalMs は、再送するまでに待機する時間の単位を表す。再送の回数に比例して長くする。
 const retryIntervalMs = 1000;
 
-// settleMs は、操作の後に画面が変わるのを待つ時間を表す。
+// settleMs は、操作の後に画面の変化を待機する時間を表す。
 const settleMs = 800;
 
-// PhaseState は、目的とタイムラインを添える前の Run の状態を表す。
+// PhaseState は、目的とタイムラインを付加する前の Run の状態を表す。
 type PhaseState = RunState extends infer S ? (S extends unknown ? Omit<S, "goal" | "timeline"> : never) : never;
 
-// RunController は、Run を進める順番を表す。
+// RunController は、Run を進める処理を表す。
 export interface RunController {
-  // getState は、いまの Run の状態を返す。
+  // getState は、Run の状態を返す。
   getState(): RunState;
-  // subscribe は、状態が変わるたびに listener を呼び、呼ぶのをやめる関数を返す。
+  // subscribe は、状態が変わるたびに listener を呼ぶように登録し、登録を解除する関数を返す。
   subscribe(listener: () => void): () => void;
-  // resume は、保存した Run があれば、ページが変わった後に続きから進める。
+  // resume は、保存した Run があれば、ページの遷移後に続きから進める。
   resume(): Promise<void>;
-  // start は、目的 goal と今の画面で Run を始める。
+  // start は、目的 goal と読み取った画面で Run を開始する。
   start(goal: string): Promise<void>;
-  // proceed は、利用者が示した操作か、頼まれた操作を終えたことを伝える。
+  // proceed は、利用者が、表示した操作か依頼した操作を完了したことを API に送信する。
   proceed(): Promise<void>;
-  // delegate は、示している操作を annai が代わりに行い、結果を伝える。
+  // delegate は、表示中の操作を annai が代行し、その結果を API に送信する。
   delegate(): Promise<void>;
-  // skip は、示している操作をしなかったことを伝える。
+  // skip は、表示中の操作をスキップしたことを API に送信する。
   skip(): Promise<void>;
-  // answer は、質問への答え answer を伝える。
+  // answer は、質問への回答 answer を API に送信する。
   answer(answer: Answer): Promise<void>;
-  // retry は、失敗したリクエストを同じキーで送り直す。
+  // retry は、失敗したリクエストを同じキーで再送する。
   retry(): Promise<void>;
-  // reset は、Run をやめて、目的を入れる前の状態に戻す。
+  // reset は、Run を中止し、目的を入力する前の状態に戻す。
   reset(): Promise<void>;
 }
 
-// RunControllerDeps は、RunController が使う部品を表す。
+// RunControllerDeps は、RunController が使う依存を表す。
 export type RunControllerDeps = Readonly<{
   pageReader: PageReader;
   runApi: RunApi;
@@ -52,11 +52,11 @@ export type RunControllerDeps = Readonly<{
   sessionStore: SessionStore;
   // newId は、Idempotency-Key に使う ID を生成する。
   newId: () => string;
-  // wait は、ms だけ待つ Promise を返す。
+  // wait は、ms だけ待機する Promise を返す。
   wait: (ms: number) => Promise<void>;
 }>;
 
-// retryableKinds は、同じキーで送り直す失敗の種類を表す。
+// retryableKinds は、同じキーで再送する失敗の種類を表す。
 const retryableKinds: ReadonlySet<AnnaiError["kind"]> = new Set(["conflict", "retryable", "network", "busy"]);
 
 // createRunController は、deps を使って Run を進める RunController を生成する。
@@ -68,13 +68,13 @@ export function createRunController(deps: RunControllerDeps): RunController {
   let stopWatching: (() => void) | undefined;
   const listeners = new Set<() => void>();
 
-  // setState は、状態を next に目的とタイムラインを添えたものにし、購読している listener に知らせる。
+  // setState は、状態を、next に目的とタイムラインを付加した値にし、登録した listener に通知する。
   const setState = (next: PhaseState): void => {
     state = next.phase === "idle" ? next : { ...next, timeline, ...(goal === undefined ? {} : { goal }) };
     for (const listener of listeners) listener();
   };
 
-  // persist は、next に目的とタイムラインを添えて保存する。undefined なら保存した Run を消す。
+  // persist は、next に目的とタイムラインを付加して保存する。undefined なら保存した Run を削除する。
   const persist = async (next: Session | undefined): Promise<void> => {
     session = next === undefined ? next : { ...next, timeline, ...(goal === undefined ? {} : { goal }) };
     if (session === undefined) {
@@ -84,19 +84,19 @@ export function createRunController(deps: RunControllerDeps): RunController {
     }
   };
 
-  // unwatch は、利用者の操作の見張りをやめる。
+  // unwatch は、利用者の操作の監視を解除する。
   const unwatch = (): void => {
     stopWatching?.();
     stopWatching = undefined;
   };
 
-  // runIdPart は、保存する Session に入れる run_id を返す。
+  // runIdPart は、保存する Session に含める run_id を返す。
   const runIdPart = (): { runId?: string } => (session?.runId === undefined ? {} : { runId: session.runId });
 
-  // readPage は、いまの画面を読み取り、送ってよい画面にして返す。
+  // readPage は、画面を読み取り、送信してよいと検証した画面を返す。
   const readPage = async (): Promise<SendablePage> => toSendablePage(await deps.pageReader.read());
 
-  // show は、action を示している状態にして保存し、利用者が要素を操作するのを見張る。
+  // show は、action を表示中の状態にして保存し、利用者による要素の操作を監視する。
   const show = async (action: Action, url: string, runId: string | undefined): Promise<void> => {
     await persist({ ...(runId === undefined ? {} : { runId }), step: { kind: "showing", action, url } });
     setState({ phase: "showing", action });
@@ -107,7 +107,7 @@ export function createRunController(deps: RunControllerDeps): RunController {
     }
   };
 
-  // receive は、返答の操作を、終わる操作なら終わった状態に、それ以外なら示している状態にする。
+  // receive は、レスポンスの操作が Run を終了する操作なら終了した状態にし、それ以外なら表示中の状態にする。
   const receive = async (response: RunResponse, url: string): Promise<void> => {
     timeline = appendAction(timeline, response.action);
     if (isEnding(response.action.type)) {
@@ -118,13 +118,13 @@ export function createRunController(deps: RunControllerDeps): RunController {
     await show(response.action, url, response.run_id);
   };
 
-  // fail は、problem で止まった状態にする。送り直せないなら保存した Run を消す。
+  // fail は、problem で停止した状態にする。再送できないなら保存した Run を削除する。
   const fail = async (problem: Problem, canRetry: boolean): Promise<void> => {
     if (!canRetry) await persist(undefined);
     setState({ phase: "failed", problem, canRetry });
   };
 
-  // send は、request を保存してから送り、返答か失敗に合わせて状態を変える。
+  // send は、request を保存してから送信し、レスポンスか失敗に応じて状態を変える。
   const send = async (request: PendingRequest): Promise<void> => {
     await persist({ ...runIdPart(), step: { kind: "sending", request } });
     setState({ phase: "sending" });
@@ -136,7 +136,7 @@ export function createRunController(deps: RunControllerDeps): RunController {
     await receive(outcome.value, request.body.page.url);
   };
 
-  // continueWith は、result と answer と画面 page で Run を続ける。page がなければ読み取る。
+  // continueWith は、result と answer と画面 page で Run を継続する。page がなければ画面を読み取る。
   const continueWith = async (result: StepResult, answer?: Answer, page?: SendablePage): Promise<void> => {
     const runId = session?.runId;
     if (runId === undefined) throw new Error("no run to continue");
@@ -144,8 +144,8 @@ export function createRunController(deps: RunControllerDeps): RunController {
     await send({ endpoint: "continue", key: deps.newId(), runId, body });
   };
 
-  // finishStep は、操作が終わったことを保存し、画面が変わるのを待ってから続ける。
-  // 画面が移るとこのページの処理は止まるので、次のページの resume が保存から続ける。
+  // finishStep は、操作の完了を保存し、画面の変化を待機してから Run を継続する。
+  // ページが遷移するとこのページの処理は停止するため、遷移先のページの resume が保存した状態から継続する。
   const finishStep = async (result: StepResult, answer?: Answer): Promise<void> => {
     unwatch();
     timeline = settleCurrent(timeline, result);
@@ -157,7 +157,7 @@ export function createRunController(deps: RunControllerDeps): RunController {
     await continueWith(result, answer);
   };
 
-  // guarded は、想定していない誤りを、パネルに出せる状態に変える。
+  // guarded は、想定していないエラーを、パネルに表示できる状態に変換する。
   const guarded = async (task: () => Promise<void>): Promise<void> => {
     try {
       await task();
@@ -167,10 +167,10 @@ export function createRunController(deps: RunControllerDeps): RunController {
     }
   };
 
-  // showingAction は、示している操作を返す。示していなければ返さない。
+  // showingAction は、表示中の操作を返す。
   const showingAction = (): Action | undefined => (state.phase === "showing" ? state.action : undefined);
 
-  // resumeShowing は、ページが変わる前に示していた action の結果を、新しい画面から決めて続ける。
+  // resumeShowing は、ページが遷移する前に表示していた action の結果を、遷移先の画面から判定して Run を継続する。
   const resumeShowing = async (action: Action, url: string): Promise<void> => {
     const page = await readPage();
     if (action.type === "click" || action.type === "input") {
@@ -280,14 +280,14 @@ export function createRunController(deps: RunControllerDeps): RunController {
   };
 }
 
-// callApi は、request を runApi で送った結果を返す。
+// callApi は、request を runApi で送信した結果を返す。
 function callApi(runApi: RunApi, request: PendingRequest): Promise<Outcome<RunResponse>> {
   return request.endpoint === "start"
     ? runApi.startRun(request.body, request.key)
     : runApi.continueRun(request.runId, request.body, request.key);
 }
 
-// callWithRetry は、request を送り、送り直せる失敗なら同じキーで送り直した最後の結果を返す。
+// callWithRetry は、request を送信し、再送できる失敗なら同じキーで再送した最後の結果を返す。
 async function callWithRetry(
   deps: Pick<RunControllerDeps, "runApi" | "wait">,
   request: PendingRequest,
@@ -302,7 +302,7 @@ async function callWithRetry(
   return outcome;
 }
 
-// withoutTarget は、番号を除いた action を返す。
+// withoutTarget は、要素のインデックスを除いた action を返す。
 function withoutTarget(action: Action): Action {
   const { target, ...rest } = action;
   return target === undefined ? action : rest;

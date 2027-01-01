@@ -2,10 +2,10 @@ import { type Action, isDelegable } from "#/model/action.ts";
 import type { RunController } from "#/model/run-controller.ts";
 import { messages } from "#/ui/messages.ts";
 
-// ActionButtonsProps は、ActionButtons に渡すものを表す。
+// ActionButtonsProps は、ActionButtons の props を表す。
 export type ActionButtonsProps = Readonly<{ action: Action; controller: RunController }>;
 
-// ActionButtons は、示した操作を終えた、代わりに操作する、飛ばす、のボタンを返す。
+// ActionButtons は、表示した操作に対する、完了、代行、スキップのボタンを返す。
 export function ActionButtons({ action, controller }: ActionButtonsProps) {
   return (
     <div class="annai-panel__actions">
