@@ -74,6 +74,7 @@ Runは、利用者が1つの目的を達成するまでの一連のやり取り�
 | 知りたいこと | 文書 |
 |---|---|
 | annaiが対応する場面（操作の種類を変えるときに、漏れを確認する） | [user-stories.md](user-stories.md) |
+| annaiが目的の依頼から結果の伝達までを繰り返す流れと、ステップごとのパネルとページの表示、エッジケースの扱い | [agent-workflow/README.md](agent-workflow/README.md) |
 | ブラウザとAPIのやり取りの形、操作（action）の種類、エラー | [api.md](api.md) |
 | 画面の取得方法と、案内の表示方法 | [frontend/README.md](frontend/README.md) |
 | Runの履歴の保持方法、LLMの返答の検証、サービスの分け方 | [backend/README.md](backend/README.md) |
