@@ -11,17 +11,38 @@ namespace AnnaiNavigator;
 
 @extension("additionalProperties", false)
 model NavigatorAnswer {
-  type: "click" | "input" | "back" | "request" | "ask" | "finish" | "unable";
-  target: integer | null;
-  value: string | null;
+  type: "operate" | "request" | "ask" | "finish";
+
+  /** operate のときのみ操作を含める。ほかの種類では null にする */
+  operation: NavigatorOperation | null;
+
+  /** request のときのみ、枠で囲む要素のインデックスを含める。ほかの種類と、囲む要素がないときは空の配列にする */
+  targets: integer[];
+
   label: string | null;
   message: string;
 
   /** ask のときのみ選択肢を含める。ほかの種類では空の配列にする */
   options: NavigatorOption[];
 
+  /** finish のときのみ結果を含める。ほかの種類では null にする */
+  outcome: "achieved" | "partially-achieved" | "unachievable" | null;
+
+  /** outcome が partially-achieved か unachievable のときのみ原因を含める。ほかのときは null にする */
+  reason: "not-offered" | "not-eligible" | "not-found" | "unclear-goal" | "unrelated-goal" | "prohibited" | "unknown" | null;
+
+  /** 最後に表示した操作が request のときのみ、その依頼が済んだかを含める。ほかのときは null にする */
+  previous_done: boolean | null;
+
   /** この画面から得た、目的の達成に必要な情報。なければ空の文字列にする */
   note: string;
+}
+
+@extension("additionalProperties", false)
+model NavigatorOperation {
+  kind: "click" | "input" | "back" | "forward";
+  target: integer | null;
+  value: string | null;
 }
 
 @extension("additionalProperties", false)

@@ -8,29 +8,74 @@ using Http;
 @service(#{ title: "annai API" })
 namespace Annai;
 
-/** 次の操作の種類。finish と unable で Run が終了する */
+/** 次の操作の種類。どの種類でも Run は終了しない */
 enum ActionType {
-  click,
-  input,
-  back,
-  /** 利用者に操作を依頼する。代行の実行モードであっても annai は操作しない。利用者が操作を完了すると続ける */
+  /** 元に戻せる操作を、annai が利用者の承認なしに実行する */
+  operate,
+  /** annai が自動で操作すべきでない操作を、利用者に依頼する */
   request,
-  /** 利用者に質問する。回答を受け取ると続ける */
+  /** 利用者に質問する */
   ask,
-  /** 目的を達成した。手続きが完了したか、利用者が知りたい情報に回答した */
+  /** 目的について結果を伝え、次の目的を待つ */
   finish,
-  /** このサイトでは目的を達成できない */
-  unable,
 }
 
-/** 前の操作の結果 */
-enum StepResult {
-  /** 操作を完了した。request では利用者が操作を完了し、ask では利用者が回答した */
-  done,
-  /** 提示した操作を利用者が実行しなかった */
+/** annai がページに対して実行する操作の種類 */
+enum OperationKind {
+  /** 要素をクリックする */
+  click,
+  /** 要素の値を value にする */
+  input,
+  /** ブラウザの履歴で前のページに戻る */
+  back,
+  /** ブラウザの履歴で次のページに進む */
+  forward,
+}
+
+/** finish で伝える結果 */
+enum Outcome {
+  /** 目的を達成した */
+  achieved,
+  /** 目的の一部のみを達成した */
+  `partially-achieved`,
+  /** 目的を達成できない。原因は reason で表す */
+  unachievable,
+}
+
+/** 目的の全体か一部を達成できなかった原因 */
+enum Reason {
+  /** サイトが、その手続きを受け付けていない */
+  `not-offered`,
+  /** 条件により、利用者はその手続きができない */
+  `not-eligible`,
+  /** 探索しても、目的のページが見つからない */
+  `not-found`,
+  /** 目的の文から、何をすればよいかを決められない */
+  `unclear-goal`,
+  /** 目的が、開いているサイトと関係がない */
+  `unrelated-goal`,
+  /** 目的が、不正や規約の違反に該当する */
+  prohibited,
+  /** 原因を1つに決められない */
+  `unknown`,
+}
+
+/** 前の応答の後に起きた出来事の種類 */
+enum EventType {
+  /** annai が operate を実行した */
+  operated,
+  /** 利用者が「この操作を中止」を押した */
+  cancelled,
+  /** annai の操作以外で、組み立て直す条件に当てはまるページの変化を検知した */
+  changed,
+  /** 利用者が「完了」を押した */
+  completed,
+  /** 利用者が「この操作をスキップ」か「この質問をスキップ」を押した */
   skipped,
-  /** 代行した操作が失敗した */
-  failed,
+  /** 利用者が質問に回答した */
+  answered,
+  /** 利用者が新しい目的を送った */
+  goal,
 }
 
 /** 画面。入力欄の値は含まない */
@@ -50,22 +95,34 @@ model Page {
   content: string;
 }
 
-/** 次の1つの操作 */
-model Action {
-  type: ActionType;
+/** annai がページに対して実行する操作 */
+model Operation {
+  kind: OperationKind;
 
-  /** 操作する要素のインデックス。click と input では必須で、request ではハイライトできる要素があるときのみ含む */
+  /** 操作する要素のインデックス。click と input のときのみ含む */
   target?: int32;
 
   /** 入力する内容。input のときのみ含む */
   @maxLength(500)
   value?: string;
+}
 
-  /** 操作を表す短い文言。ハイライトした要素の横とパネルに表示する。click と input では含み、request では含むことがある */
+/** 次の1つの操作 */
+model Action {
+  type: ActionType;
+
+  /** 実行する操作。operate のときのみ含む */
+  operation?: Operation;
+
+  /** 枠で囲む要素のインデックス。request のときのみ、囲む要素があれば含む */
+  @maxItems(20)
+  targets?: int32[];
+
+  /** 操作を表す短い文言。操作の行に表示する。operate では含み、request では含むことがある */
   @maxLength(100)
   label?: string;
 
-  /** パネルに表示する説明。request では依頼の内容を、ask では質問を書く */
+  /** パネルに表示する説明。request では依頼の内容を、ask では質問を、finish では結果を書く */
   @maxLength(1000)
   message: string;
 
@@ -73,6 +130,12 @@ model Action {
   @minItems(2)
   @maxItems(4)
   options?: Option[];
+
+  /** 伝える結果。finish のときのみ含む */
+  outcome?: Outcome;
+
+  /** 目的の全体か一部を達成できなかった原因。outcome が partially-achieved か unachievable のときのみ含む */
+  reason?: Reason;
 }
 
 /** 質問の選択肢 */
@@ -101,18 +164,39 @@ model StartRunRequest {
   page: Page;
 }
 
-model ContinueRunRequest {
-  result: StepResult;
+/** 前の応答の後に起きた出来事 */
+model Event {
+  type: EventType;
 
-  /** 前の操作が ask のときのみ含められる */
+  /** 操作に成功したか。operated のときのみ含める */
+  succeeded?: boolean;
+
+  /** 質問への回答。answered のときのみ含める */
   answer?: Answer;
 
+  /** 新しい目的。goal のときのみ含める */
+  @maxLength(500)
+  goal?: string;
+}
+
+model ContinueRunRequest {
+  /** クライアントが最後に表示したステップの番号（1 から） */
+  base_step: int32;
+
+  event: Event;
   page: Page;
 }
 
 model RunResponse {
   @format("uuid") run_id: string;
+
+  /** この応答のステップの番号（1 から）。次に続けるときの base_step に使う */
+  step: int32;
+
   action: Action;
+
+  /** 前の依頼が済んだと判断したか。最後に表示した操作が request のときのみ含む */
+  previous_done?: boolean;
 }
 
 /** RFC 9457 の本文 */
@@ -201,7 +285,7 @@ interface Runs {
     @body body: RunResponse;
   } | Problems;
 
-  /** 前の操作の結果と新しい画面を受け取り、次の操作を返す */
+  /** 前の応答の後に起きた出来事と新しい画面を受け取り、次の操作を返す */
   @post
   @route("/{run_id}/steps")
   continueRun(

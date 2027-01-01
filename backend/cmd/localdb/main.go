@@ -30,5 +30,5 @@ func run(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
-	return ddb.CreateTables(ctx, client, cfg.RunsTable, cfg.IdempotencyTable)
+	return ddb.CreateTables(ctx, client, ddb.Tables{Runs: cfg.RunsTable, Steps: cfg.StepsTable, Idempotency: cfg.IdempotencyTable})
 }

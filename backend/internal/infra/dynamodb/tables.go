@@ -17,20 +17,43 @@ const ttlAttribute = "expires_at"
 // tableWaitTimeout は、作成したテーブルが利用可能になるまで待つ時間の上限を表す。
 const tableWaitTimeout = 30 * time.Second
 
-// CreateTables は、ローカルの開発環境とテストで使うテーブルを作成する。
-func CreateTables(ctx context.Context, client *dynamodb.Client, runsTable, idempotencyTable string) error {
-	if err := createTable(ctx, client, runsTable, "id"); err != nil {
-		return err
-	}
-	return createTable(ctx, client, idempotencyTable, "key")
+// Tables は、テーブルの名前を表す。
+type Tables struct {
+	Runs        string
+	Steps       string
+	Idempotency string
 }
 
-// createTable は、key を主キーにしたテーブル name を作成し、TTL を有効にする。
-func createTable(ctx context.Context, client *dynamodb.Client, name, key string) error {
+// keyAttribute は、主キーの属性を表す。
+type keyAttribute struct {
+	name string
+	typ  types.ScalarAttributeType
+}
+
+// CreateTables は、ローカルの開発環境とテストで使うテーブルを作成する。
+func CreateTables(ctx context.Context, client *dynamodb.Client, tables Tables) error {
+	if err := createTable(ctx, client, tables.Runs, keyAttribute{"id", types.ScalarAttributeTypeS}, nil); err != nil {
+		return err
+	}
+	stepKey := keyAttribute{stepNumberAttribute, types.ScalarAttributeTypeN}
+	if err := createTable(ctx, client, tables.Steps, keyAttribute{stepRunIDAttribute, types.ScalarAttributeTypeS}, &stepKey); err != nil {
+		return err
+	}
+	return createTable(ctx, client, tables.Idempotency, keyAttribute{"key", types.ScalarAttributeTypeS}, nil)
+}
+
+// createTable は、パーティションキー hash と、あればソートキー sort を主キーにしたテーブル name を作成し、TTL を有効にする。
+func createTable(ctx context.Context, client *dynamodb.Client, name string, hash keyAttribute, sort *keyAttribute) error {
+	attrs := []types.AttributeDefinition{{AttributeName: aws.String(hash.name), AttributeType: hash.typ}}
+	keys := []types.KeySchemaElement{{AttributeName: aws.String(hash.name), KeyType: types.KeyTypeHash}}
+	if sort != nil {
+		attrs = append(attrs, types.AttributeDefinition{AttributeName: aws.String(sort.name), AttributeType: sort.typ})
+		keys = append(keys, types.KeySchemaElement{AttributeName: aws.String(sort.name), KeyType: types.KeyTypeRange})
+	}
 	_, err := client.CreateTable(ctx, &dynamodb.CreateTableInput{
 		TableName:            aws.String(name),
-		AttributeDefinitions: []types.AttributeDefinition{{AttributeName: aws.String(key), AttributeType: types.ScalarAttributeTypeS}},
-		KeySchema:            []types.KeySchemaElement{{AttributeName: aws.String(key), KeyType: types.KeyTypeHash}},
+		AttributeDefinitions: attrs,
+		KeySchema:            keys,
 		BillingMode:          types.BillingModePayPerRequest,
 	})
 	if _, exists := errors.AsType[*types.ResourceInUseException](err); err != nil && !exists {

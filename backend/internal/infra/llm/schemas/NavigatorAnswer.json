@@ -5,15 +5,7 @@
       "anyOf": [
         {
           "type": "string",
-          "const": "click"
-        },
-        {
-          "type": "string",
-          "const": "input"
-        },
-        {
-          "type": "string",
-          "const": "back"
+          "const": "operate"
         },
         {
           "type": "string",
@@ -26,24 +18,66 @@
         {
           "type": "string",
           "const": "finish"
-        },
-        {
-          "type": "string",
-          "const": "unable"
         }
       ]
     },
-    "target": {
-      "type": [
-        "integer",
-        "null"
-      ]
+    "operation": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "const": "click"
+                },
+                {
+                  "type": "string",
+                  "const": "input"
+                },
+                {
+                  "type": "string",
+                  "const": "back"
+                },
+                {
+                  "type": "string",
+                  "const": "forward"
+                }
+              ]
+            },
+            "target": {
+              "type": [
+                "integer",
+                "null"
+              ]
+            },
+            "value": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          "required": [
+            "kind",
+            "target",
+            "value"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "operate のときのみ操作を含める。ほかの種類では null にする"
     },
-    "value": {
-      "type": [
-        "string",
-        "null"
-      ]
+    "targets": {
+      "type": "array",
+      "items": {
+        "type": "integer"
+      },
+      "description": "request のときのみ、枠で囲む要素のインデックスを含める。ほかの種類と、囲む要素がないときは空の配列にする"
     },
     "label": {
       "type": [
@@ -75,6 +109,69 @@
       },
       "description": "ask のときのみ選択肢を含める。ほかの種類では空の配列にする"
     },
+    "outcome": {
+      "anyOf": [
+        {
+          "type": "string",
+          "const": "achieved"
+        },
+        {
+          "type": "string",
+          "const": "partially-achieved"
+        },
+        {
+          "type": "string",
+          "const": "unachievable"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "finish のときのみ結果を含める。ほかの種類では null にする"
+    },
+    "reason": {
+      "anyOf": [
+        {
+          "type": "string",
+          "const": "not-offered"
+        },
+        {
+          "type": "string",
+          "const": "not-eligible"
+        },
+        {
+          "type": "string",
+          "const": "not-found"
+        },
+        {
+          "type": "string",
+          "const": "unclear-goal"
+        },
+        {
+          "type": "string",
+          "const": "unrelated-goal"
+        },
+        {
+          "type": "string",
+          "const": "prohibited"
+        },
+        {
+          "type": "string",
+          "const": "unknown"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "outcome が partially-achieved か unachievable のときのみ原因を含める。ほかのときは null にする"
+    },
+    "previous_done": {
+      "type": [
+        "boolean",
+        "null"
+      ],
+      "description": "最後に表示した操作が request のときのみ、その依頼が済んだかを含める。ほかのときは null にする"
+    },
     "note": {
       "type": "string",
       "description": "この画面から得た、目的の達成に必要な情報。なければ空の文字列にする"
@@ -82,11 +179,14 @@
   },
   "required": [
     "type",
-    "target",
-    "value",
+    "operation",
+    "targets",
     "label",
     "message",
     "options",
+    "outcome",
+    "reason",
+    "previous_done",
     "note"
   ],
   "additionalProperties": false

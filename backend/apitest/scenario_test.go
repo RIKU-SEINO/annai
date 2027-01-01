@@ -40,6 +40,7 @@ type scenario struct {
 	server    http.Handler
 	pages     map[string]oapi.Page
 	runID     string
+	step      int32
 	last      request
 	response  *httptest.ResponseRecorder
 	previous  *httptest.ResponseRecorder
@@ -62,29 +63,40 @@ func (s *scenario) register(sc *godog.ScenarioContext) {
 	sc.Step(`^LLMは次の操作を順に返す:$`, s.scriptActions)
 	sc.Step(`^LLMは何度でも要素のインデックス(\d+)をクリックする操作を返す$`, s.repeatClick)
 
-	sc.Step(`^目的"([^"]*)"で画面"([^"]+)"から案内を始める$`, s.start)
-	sc.Step(`^キー"([^"]*)"を付けて、目的"([^"]*)"で画面"([^"]+)"から案内を始める$`, s.startWithKey)
-	sc.Step(`^同じキーで、目的"([^"]*)"で画面"([^"]+)"から案内を始める$`, s.startWithSameKey)
-	sc.Step(`^目的"([^"]*)"で、内容が(\d+)文字の画面から案内を始める$`, s.startWithLongContent)
-	sc.Step(`^結果"([^"]+)"で画面"([^"]+)"に進む$`, s.continueRun)
-	sc.Step(`^結果"([^"]+)"で画面"([^"]+)"に(\d+)回進む$`, s.continueRunTimes)
+	sc.Step(`^目的"([^"]*)"で画面"([^"]+)"から始める$`, s.start)
+	sc.Step(`^キー"([^"]*)"を付けて、目的"([^"]*)"で画面"([^"]+)"から始める$`, s.startWithKey)
+	sc.Step(`^同じキーで、目的"([^"]*)"で画面"([^"]+)"から始める$`, s.startWithSameKey)
+	sc.Step(`^目的"([^"]*)"で、内容が(\d+)文字の画面から始める$`, s.startWithLongContent)
+	sc.Step(`^出来事"([^"]+)"で画面"([^"]+)"に進む$`, s.continueWithEvent)
+	sc.Step(`^ステップ(\d+)を最後に表示したものとして、出来事"([^"]+)"で画面"([^"]+)"に進む$`, s.continueFromStep)
+	sc.Step(`^操作に(成功|失敗)して、画面"([^"]+)"に進む$`, s.continueOperated)
+	sc.Step(`^操作に成功して、画面"([^"]+)"に(\d+)回進む$`, s.continueOperatedTimes)
 	sc.Step(`^選択肢(\d+)を回答にして、画面"([^"]+)"に進む$`, s.answerOption)
 	sc.Step(`^回答"([^"]+)"を自由記述で送って、画面"([^"]+)"に進む$`, s.answerText)
-	sc.Step(`^run_id"([^"]+)"の案内を、画面"([^"]+)"で続ける$`, s.continueOther)
+	sc.Step(`^新しい目的"([^"]+)"を送って、画面"([^"]+)"に進む$`, s.sendGoal)
+	sc.Step(`^run_id"([^"]+)"のやり取りを、画面"([^"]+)"で続ける$`, s.continueOther)
 	sc.Step(`^同じリクエストを再送する$`, s.resend)
 	sc.Step(`^パス"([^"]+)"にPOSTする$`, s.postToPath)
 
 	sc.Step(`^ステータスが(\d+)である$`, s.statusIs)
 	sc.Step(`^problemのtypeが"([^"]+)"である$`, s.problemTypeIs)
+	sc.Step(`^ステップの番号が(\d+)である$`, s.stepIs)
 	sc.Step(`^操作の種類が"([^"]+)"である$`, s.actionTypeIs)
-	sc.Step(`^操作の要素のインデックスが(\d+)である$`, s.actionTargetIs)
-	sc.Step(`^操作に要素のインデックスがない$`, s.actionHasNoTarget)
+	sc.Step(`^ページに対する操作が"([^"]+)"で、要素のインデックスが(\d+)である$`, s.operationIs)
+	sc.Step(`^枠で囲む要素が"([^"]*)"である$`, s.actionTargetsAre)
 	sc.Step(`^操作の選択肢が"([^"]+)"である$`, s.actionOptionsAre)
+	sc.Step(`^結果が"([^"]+)"で、原因が"([^"]*)"である$`, s.outcomeIs)
+	sc.Step(`^前の依頼が済んだと返る$`, s.previousDoneIsTrue)
+	sc.Step(`^前の依頼が済んだかは返らない$`, s.previousDoneIsAbsent)
 	sc.Step(`^run_idがUUIDである$`, s.runIDIsUUID)
 	sc.Step(`^レスポンスにメモが含まれない$`, s.responseHasNoNote)
 	sc.Step(`^レスポンスが前のレスポンスと同じである$`, s.responseIsSame)
 	sc.Step(`^LLMが(\d+)回呼ばれた$`, s.navigatorCalled)
-	sc.Step(`^最後にLLMへ渡した履歴の(\d+)ステップ目の(タイトル|種類|要素の文言|結果|メモ|質問|依頼の内容|回答)が"([^"]*)"である$`, s.historyFieldIs)
+	sc.Step(`^最後にLLMへ渡した目的が"([^"]+)"である$`, s.goalIs)
+	sc.Step(`^最後にLLMへ渡した出来事が"([^"]+)"である$`, s.latestEventIs)
+	sc.Step(`^最後にLLMへ渡した出来事の回答が"([^"]+)"である$`, s.latestAnswerIs)
+	sc.Step(`^最後にLLMへ渡した履歴の(\d+)ステップ目の(タイトル|種類|要素の文言|出来事|回答|目的|メモ|質問|依頼の内容|結果)が"([^"]*)"である$`, s.historyFieldIs)
+	sc.Step(`^最後にLLMへ渡した履歴の(\d+)ステップ目の判断が表示されなかったものになっている$`, s.historyStepIsHidden)
 }
 
 // definePages は、表の画面を、名前をキーにして保持する。
@@ -117,7 +129,9 @@ func (s *scenario) scriptActions(table *godog.Table) error {
 
 // repeatClick は、キューの操作がなくなった後に、要素のインデックス target をクリックする操作を返し続けるよう設定する。
 func (s *scenario) repeatClick(target int) error {
-	action, err := run.NewAction(run.ActionSpec{Type: run.Click, Target: &target, Label: "ここ", Message: "ここを押します"})
+	action, err := run.NewAction(run.ActionSpec{
+		Type: run.Operate, Operation: &run.OperationSpec{Kind: run.Click, Target: &target}, Label: "ここ", Message: "ここを押します",
+	})
 	if err != nil {
 		return err
 	}
@@ -146,13 +160,22 @@ func (s *scenario) startWithLongContent(goal string, length int) error {
 	return post(s, "/runs", uuid.NewString(), oapi.StartRunRequest{Goal: goal, Page: page})
 }
 
-func (s *scenario) continueRun(result, pageName string) error {
-	return s.continueWith(s.runID, result, nil, pageName)
+func (s *scenario) continueWithEvent(eventType, pageName string) error {
+	return s.continueWith(s.runID, s.step, oapi.Event{Type: oapi.EventType(eventType)}, pageName)
 }
 
-func (s *scenario) continueRunTimes(result, pageName string, times int) error {
+func (s *scenario) continueFromStep(base int, eventType, pageName string) error {
+	return s.continueWith(s.runID, int32(base), oapi.Event{Type: oapi.EventType(eventType)}, pageName) //nolint:gosec // シナリオのステップの番号は小さい
+}
+
+func (s *scenario) continueOperated(outcome, pageName string) error {
+	succeeded := outcome == "成功"
+	return s.continueWith(s.runID, s.step, oapi.Event{Type: oapi.Operated, Succeeded: &succeeded}, pageName)
+}
+
+func (s *scenario) continueOperatedTimes(pageName string, times int) error {
 	for i := range times {
-		if err := s.continueRun(result, pageName); err != nil {
+		if err := s.continueOperated("成功", pageName); err != nil {
 			return err
 		}
 		if s.response.Code != http.StatusOK {
@@ -164,24 +187,29 @@ func (s *scenario) continueRunTimes(result, pageName string, times int) error {
 
 func (s *scenario) answerOption(option int, pageName string) error {
 	n := int32(option) //nolint:gosec // シナリオの選択肢の番号は小さい
-	return s.continueWith(s.runID, string(run.Done), &oapi.Answer{Option: &n}, pageName)
+	return s.continueWith(s.runID, s.step, oapi.Event{Type: oapi.Answered, Answer: &oapi.Answer{Option: &n}}, pageName)
 }
 
 func (s *scenario) answerText(text, pageName string) error {
-	return s.continueWith(s.runID, string(run.Done), &oapi.Answer{Text: &text}, pageName)
+	return s.continueWith(s.runID, s.step, oapi.Event{Type: oapi.Answered, Answer: &oapi.Answer{Text: &text}}, pageName)
+}
+
+func (s *scenario) sendGoal(goal, pageName string) error {
+	return s.continueWith(s.runID, s.step, oapi.Event{Type: oapi.Goal, Goal: &goal}, pageName)
 }
 
 func (s *scenario) continueOther(runID, pageName string) error {
-	return s.continueWith(runID, string(run.Done), nil, pageName)
+	goal := "住所を変えたい"
+	return s.continueWith(runID, 1, oapi.Event{Type: oapi.Goal, Goal: &goal}, pageName)
 }
 
-// continueWith は、runID の Run を、result、answer、画面 pageName で続けるリクエストを送信する。
-func (s *scenario) continueWith(runID, result string, answer *oapi.Answer, pageName string) error {
+// continueWith は、runID の Run を、最後に表示したステップの番号 base、出来事 event、画面 pageName で続けるリクエストを送信する。
+func (s *scenario) continueWith(runID string, base int32, event oapi.Event, pageName string) error {
 	page, err := s.page(pageName)
 	if err != nil {
 		return err
 	}
-	body := oapi.ContinueRunRequest{Result: oapi.StepResult(result), Answer: answer, Page: page}
+	body := oapi.ContinueRunRequest{BaseStep: base, Event: event, Page: page}
 	return post(s, "/runs/"+runID+"/steps", uuid.NewString(), body)
 }
 
@@ -214,13 +242,14 @@ func (s *scenario) postRaw(path, key string, raw []byte) error {
 	s.last = request{path: path, key: key, body: raw}
 	s.previous = s.response
 	s.response = s.send(s.last)
-	if path == "/runs" && s.response.Code == http.StatusOK {
-		var resp oapi.RunResponse
-		if err := json.Unmarshal(s.response.Body.Bytes(), &resp); err != nil {
-			return err
-		}
-		s.runID = resp.RunId.String()
+	if s.response.Code != http.StatusOK || !strings.HasPrefix(path, "/runs") {
+		return nil
 	}
+	var resp oapi.RunResponse
+	if err := json.Unmarshal(s.response.Body.Bytes(), &resp); err != nil {
+		return err
+	}
+	s.runID, s.step = resp.RunId.String(), resp.Step
 	return nil
 }
 
@@ -265,24 +294,78 @@ func (s *scenario) actionTypeIs(want string) error {
 	return nil
 }
 
-func (s *scenario) actionTargetIs(want int) error {
-	action, err := s.action()
+func (s *scenario) stepIs(want int) error {
+	resp, err := s.runResponse()
 	if err != nil {
 		return err
 	}
-	if action.Target == nil || int(*action.Target) != want {
-		return fmt.Errorf("target = %v, want %d", action.Target, want)
+	if int(resp.Step) != want {
+		return fmt.Errorf("step = %d, want %d", resp.Step, want)
 	}
 	return nil
 }
 
-func (s *scenario) actionHasNoTarget() error {
+func (s *scenario) operationIs(kind string, target int) error {
 	action, err := s.action()
 	if err != nil {
 		return err
 	}
-	if action.Target != nil {
-		return fmt.Errorf("target = %d, want none", *action.Target)
+	op := action.Operation
+	if op == nil || string(op.Kind) != kind || op.Target == nil || int(*op.Target) != target {
+		return fmt.Errorf("operation = %+v, want %s %d", op, kind, target)
+	}
+	return nil
+}
+
+func (s *scenario) actionTargetsAre(want string) error {
+	action, err := s.action()
+	if err != nil {
+		return err
+	}
+	var got []string
+	if action.Targets != nil {
+		for _, t := range *action.Targets {
+			got = append(got, strconv.Itoa(int(t)))
+		}
+	}
+	if strings.Join(got, "/") != want {
+		return fmt.Errorf("targets = %q, want %q", strings.Join(got, "/"), want)
+	}
+	return nil
+}
+
+func (s *scenario) outcomeIs(outcome, reason string) error {
+	action, err := s.action()
+	if err != nil {
+		return err
+	}
+	gotOutcome, gotReason := "", ""
+	if action.Outcome != nil {
+		gotOutcome = string(*action.Outcome)
+	}
+	if action.Reason != nil {
+		gotReason = string(*action.Reason)
+	}
+	if gotOutcome != outcome || gotReason != reason {
+		return fmt.Errorf("outcome = %q, reason = %q, want %q, %q", gotOutcome, gotReason, outcome, reason)
+	}
+	return nil
+}
+
+func (s *scenario) previousDoneIsTrue() error {
+	resp, err := s.runResponse()
+	if err != nil {
+		return err
+	}
+	if resp.PreviousDone == nil || !*resp.PreviousDone {
+		return fmt.Errorf("previous_done = %v, want true", resp.PreviousDone)
+	}
+	return nil
+}
+
+func (s *scenario) previousDoneIsAbsent() error {
+	if strings.Contains(s.response.Body.String(), `"previous_done"`) {
+		return fmt.Errorf("返答に previous_done がある: %s", s.response.Body.String())
 	}
 	return nil
 }
@@ -335,18 +418,49 @@ func (s *scenario) navigatorCalled(want int) error {
 	return nil
 }
 
-func (s *scenario) historyFieldIs(index int, field, want string) error {
+func (s *scenario) goalIs(want string) error {
 	input, ok := s.navigator.lastInput()
 	if !ok {
 		return errors.New("LLM が呼ばれていない")
 	}
-	if index < 1 || index > len(input.History) {
-		return fmt.Errorf("履歴は %dステップしかない", len(input.History))
+	if input.Goal != want {
+		return fmt.Errorf("goal = %q, want %q", input.Goal, want)
 	}
-	item := input.History[index-1]
+	return nil
+}
+
+func (s *scenario) latestEventIs(want string) error {
+	input, ok := s.navigator.lastInput()
+	if !ok {
+		return errors.New("LLM が呼ばれていない")
+	}
+	if got := eventName(input.Event); got != want {
+		return fmt.Errorf("event = %q, want %q", got, want)
+	}
+	return nil
+}
+
+func (s *scenario) latestAnswerIs(want string) error {
+	input, ok := s.navigator.lastInput()
+	if !ok {
+		return errors.New("LLM が呼ばれていない")
+	}
+	if input.Event.Answer != want {
+		return fmt.Errorf("answer = %q, want %q", input.Event.Answer, want)
+	}
+	return nil
+}
+
+func (s *scenario) historyFieldIs(index int, field, want string) error {
+	item, err := s.historyItem(index)
+	if err != nil {
+		return err
+	}
+	message := item.Message
 	got := map[string]string{
-		"タイトル": item.Title, "種類": string(item.ActionType), "要素の文言": item.TargetText, "結果": string(item.Result),
-		"メモ": item.Note, "質問": item.Message, "依頼の内容": item.Message, "回答": item.Answer,
+		"タイトル": item.Title, "種類": string(item.ActionType), "要素の文言": strings.Join(item.TargetTexts, "/"),
+		"出来事": eventName(item.Event), "回答": item.Event.Answer, "目的": item.Event.Goal, "メモ": item.Note,
+		"質問": message, "依頼の内容": message, "結果": string(item.Outcome),
 	}[field]
 	if got != want {
 		return fmt.Errorf("%s = %q, want %q", field, got, want)
@@ -354,13 +468,51 @@ func (s *scenario) historyFieldIs(index int, field, want string) error {
 	return nil
 }
 
-// action は、最後の返答の操作を返す。
-func (s *scenario) action() (oapi.Action, error) {
+func (s *scenario) historyStepIsHidden(index int) error {
+	item, err := s.historyItem(index)
+	if err != nil {
+		return err
+	}
+	if !item.Hidden || item.ActionType != "" {
+		return fmt.Errorf("hidden = %v, action type = %q, want hidden without action", item.Hidden, item.ActionType)
+	}
+	return nil
+}
+
+// historyItem は、最後に LLM へ渡した履歴の index ステップ目（1 から）を返す。
+func (s *scenario) historyItem(index int) (run.HistoryItem, error) {
+	input, ok := s.navigator.lastInput()
+	if !ok {
+		return run.HistoryItem{}, errors.New("LLM が呼ばれていない")
+	}
+	if index < 1 || index > len(input.History) {
+		return run.HistoryItem{}, fmt.Errorf("履歴は %dステップしかない", len(input.History))
+	}
+	return input.History[index-1], nil
+}
+
+// eventName は、出来事の種類を、シナリオで使う名前に変換して返す。
+// operated は、成功したかを付けて operated（失敗）のように返す。
+func eventName(e run.HistoryEvent) string {
+	if e.Type == run.Operated && !e.Succeeded {
+		return "operated（失敗）"
+	}
+	return string(e.Type)
+}
+
+// runResponse は、最後の返答を返す。
+func (s *scenario) runResponse() (oapi.RunResponse, error) {
 	var resp oapi.RunResponse
 	if err := json.Unmarshal(s.response.Body.Bytes(), &resp); err != nil {
-		return oapi.Action{}, fmt.Errorf("返答をパースできない: %w (body = %s)", err, s.response.Body.String())
+		return oapi.RunResponse{}, fmt.Errorf("返答をパースできない: %w (body = %s)", err, s.response.Body.String())
 	}
-	return resp.Action, nil
+	return resp, nil
+}
+
+// action は、最後の返答の操作を返す。
+func (s *scenario) action() (oapi.Action, error) {
+	resp, err := s.runResponse()
+	return resp.Action, err
 }
 
 // page は、名前 name の画面を返す。
@@ -390,15 +542,25 @@ func tableRows(table *godog.Table) ([]map[string]string, error) {
 }
 
 // decisionOf は、表の1行から Decision を生成する。
-// 選択肢は「/」で区切る。
+// 要素のインデックスと選択肢は「/」で区切る。要素のインデックスは、operate では操作する要素、request では枠で囲む要素を表す。
 func decisionOf(row map[string]string) (run.Decision, error) {
-	spec := run.ActionSpec{Type: run.ActionType(row["種類"]), Value: row["値"], Label: row["文言"], Message: row["説明"]}
-	if t := row["要素のインデックス"]; t != "" {
-		n, err := strconv.Atoi(t)
-		if err != nil {
-			return run.Decision{}, fmt.Errorf("要素のインデックス %q: %w", t, err)
+	spec := run.ActionSpec{
+		Type: run.ActionType(row["種類"]), Label: row["文言"], Message: row["説明"],
+		Outcome: run.Outcome(row["結果"]), Reason: run.Reason(row["原因"]),
+	}
+	targets, err := parseTargets(row["要素のインデックス"])
+	if err != nil {
+		return run.Decision{}, err
+	}
+	switch spec.Type {
+	case run.Operate:
+		op := &run.OperationSpec{Kind: run.OperationKind(row["操作"]), Value: row["値"]}
+		if len(targets) > 0 {
+			op.Target = &targets[0]
 		}
-		spec.Target = &n
+		spec.Operation = op
+	case run.Request:
+		spec.Targets = targets
 	}
 	if o := row["選択肢"]; o != "" {
 		for label := range strings.SplitSeq(o, "/") {
@@ -409,7 +571,27 @@ func decisionOf(row map[string]string) (run.Decision, error) {
 	if err != nil {
 		return run.Decision{}, err
 	}
-	return run.Decision{Action: action, Note: row["メモ"]}, nil
+	decision := run.Decision{Action: action, Note: row["メモ"]}
+	if row["済んだ"] == "はい" {
+		decision.PreviousDone = new(true)
+	}
+	return decision, nil
+}
+
+// parseTargets は、「/」で区切った要素のインデックスの文字列 s をパースして返す。
+func parseTargets(s string) ([]int, error) {
+	if s == "" {
+		return nil, nil
+	}
+	var targets []int
+	for t := range strings.SplitSeq(s, "/") {
+		n, err := strconv.Atoi(t)
+		if err != nil {
+			return nil, fmt.Errorf("要素のインデックス %q: %w", t, err)
+		}
+		targets = append(targets, n)
+	}
+	return targets, nil
 }
 
 // scriptedNavigator は、シナリオで定義した順に操作を返す run.Navigator を表す。

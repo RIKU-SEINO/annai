@@ -10,14 +10,15 @@ import (
 	"github.com/RIKU-SEINO/annai/backend/internal/domain/run"
 	"github.com/RIKU-SEINO/annai/backend/internal/handler/oapi"
 	"github.com/RIKU-SEINO/annai/backend/internal/logctx"
+	"github.com/RIKU-SEINO/annai/backend/internal/usecase"
 )
 
 // RunUsecase は、handler が呼び出すユースケースを表す。
 type RunUsecase interface {
-	// StartRun は、Run を開始し、run_id と最初の操作を返す。
-	StartRun(ctx context.Context, goal string, page run.Page) (run.ID, run.Action, error)
-	// ContinueRun は、Run を続け、次の操作を返す。
-	ContinueRun(ctx context.Context, id run.ID, result run.StepResult, answer run.Answer, page run.Page) (run.Action, error)
+	// StartRun は、Run を開始し、最初のステップを返す。
+	StartRun(ctx context.Context, goal string, page run.Page) (usecase.StepResult, error)
+	// ContinueRun は、Run を続け、次のステップを返す。
+	ContinueRun(ctx context.Context, id run.ID, base int, event run.Event, page run.Page) (usecase.StepResult, error)
 }
 
 // Server は、API のエンドポイントの処理を表す。
@@ -38,26 +39,22 @@ func (s *Server) RunsStartRun(ctx context.Context, req oapi.RunsStartRunRequestO
 	if err != nil {
 		return errorResponse(ctx, err), nil
 	}
-	id, action, err := s.runUsecase.StartRun(ctx, req.Body.Goal, page)
+	result, err := s.runUsecase.StartRun(ctx, req.Body.Goal, page)
 	if err != nil {
 		return errorResponse(ctx, err), nil
 	}
-	runID, err := uuid.Parse(string(id))
+	resp, err := toResponse(result)
 	if err != nil {
-		return errorResponse(ctx, fmt.Errorf("parse run id: %w", err)), nil
+		return errorResponse(ctx, err), nil
 	}
-	return oapi.RunsStartRun200JSONResponse{RunId: runID, Action: fromAction(action)}, nil
+	return oapi.RunsStartRun200JSONResponse(resp), nil
 }
 
 // RunsContinueRun は、POST /runs/{run_id}/steps を処理する。
 func (s *Server) RunsContinueRun(ctx context.Context, req oapi.RunsContinueRunRequestObject) (oapi.RunsContinueRunResponseObject, error) {
 	id := run.ID(req.RunId.String())
 	ctx = logctx.WithRunID(ctx, string(id))
-	result, err := run.ParseStepResult(string(req.Body.Result))
-	if err != nil {
-		return errorResponse(ctx, err), nil
-	}
-	answer, err := toDomainAnswer(req.Body.Answer)
+	event, err := toDomainEvent(req.Body.Event)
 	if err != nil {
 		return errorResponse(ctx, err), nil
 	}
@@ -65,11 +62,29 @@ func (s *Server) RunsContinueRun(ctx context.Context, req oapi.RunsContinueRunRe
 	if err != nil {
 		return errorResponse(ctx, err), nil
 	}
-	action, err := s.runUsecase.ContinueRun(ctx, id, result, answer, page)
+	result, err := s.runUsecase.ContinueRun(ctx, id, int(req.Body.BaseStep), event, page)
 	if err != nil {
 		return errorResponse(ctx, err), nil
 	}
-	return oapi.RunsContinueRun200JSONResponse{RunId: req.RunId, Action: fromAction(action)}, nil
+	resp, err := toResponse(result)
+	if err != nil {
+		return errorResponse(ctx, err), nil
+	}
+	return oapi.RunsContinueRun200JSONResponse(resp), nil
+}
+
+// toResponse は、ユースケースの結果から API の RunResponse を生成する。
+func toResponse(result usecase.StepResult) (oapi.RunResponse, error) {
+	runID, err := uuid.Parse(string(result.RunID))
+	if err != nil {
+		return oapi.RunResponse{}, fmt.Errorf("parse run id: %w", err)
+	}
+	return oapi.RunResponse{
+		RunId:        runID,
+		Step:         int32(result.Step), //nolint:gosec // run.MaxSteps がステップの番号を99までに制限している
+		Action:       fromAction(result.Decision.Action),
+		PreviousDone: result.Decision.PreviousDone,
+	}, nil
 }
 
 // toDomainPage は、API の Page から run.Page を生成する。
@@ -79,6 +94,23 @@ func toDomainPage(p oapi.Page) (run.Page, error) {
 		return run.Page{}, fmt.Errorf("convert page: %w", err)
 	}
 	return page, nil
+}
+
+// toDomainEvent は、API の Event から run.Event を生成する。
+func toDomainEvent(e oapi.Event) (run.Event, error) {
+	answer, err := toDomainAnswer(e.Answer)
+	if err != nil {
+		return run.Event{}, err
+	}
+	spec := run.EventSpec{Type: run.EventType(e.Type), Succeeded: e.Succeeded, Answer: answer}
+	if e.Goal != nil {
+		spec.Goal = *e.Goal
+	}
+	event, err := run.NewEvent(spec)
+	if err != nil {
+		return run.Event{}, fmt.Errorf("convert event: %w", err)
+	}
+	return event, nil
 }
 
 // toDomainAnswer は、API の Answer から run.Answer を生成する。
@@ -107,20 +139,44 @@ func toDomainAnswer(a *oapi.Answer) (run.Answer, error) {
 // fromAction は、run.Action に対応する API の Action を返す。
 func fromAction(a run.Action) oapi.Action {
 	out := oapi.Action{Type: oapi.ActionType(a.Type()), Message: a.Message()}
-	if t, ok := a.Target(); ok {
-		v := int32(t) //nolint:gosec // run.NewAction が要素のインデックスを32ビットの範囲に制限している
-		out.Target = &v
+	if op, ok := a.Operation(); ok {
+		out.Operation = new(fromOperation(op))
 	}
-	if a.Value() != "" {
-		v := a.Value()
-		out.Value = &v
+	if targets := a.Targets(); len(targets) > 0 {
+		out.Targets = new(toInt32s(targets))
 	}
 	if a.Label() != "" {
-		v := a.Label()
-		out.Label = &v
+		out.Label = new(a.Label())
 	}
 	if options := a.Options(); len(options) > 0 {
 		out.Options = new(fromOptions(options))
+	}
+	if a.Outcome() != "" {
+		out.Outcome = new(oapi.Outcome(a.Outcome()))
+	}
+	if a.Reason() != "" {
+		out.Reason = new(oapi.Reason(a.Reason()))
+	}
+	return out
+}
+
+// fromOperation は、run.Operation に対応する API の Operation を返す。
+func fromOperation(op run.Operation) oapi.Operation {
+	out := oapi.Operation{Kind: oapi.OperationKind(op.Kind())}
+	if t, ok := op.Target(); ok {
+		out.Target = new(int32(t)) //nolint:gosec // run.NewOperation が要素のインデックスを32ビットの範囲に制限している
+	}
+	if op.Value() != "" {
+		out.Value = new(op.Value())
+	}
+	return out
+}
+
+// toInt32s は、要素のインデックスの並びを、API の32ビットの整数の並びに変換して返す。
+func toInt32s(targets []int) []int32 {
+	out := make([]int32, 0, len(targets))
+	for _, t := range targets {
+		out = append(out, int32(t)) //nolint:gosec // run.NewAction が要素のインデックスを32ビットの範囲に制限している
 	}
 	return out
 }

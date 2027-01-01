@@ -38,6 +38,7 @@ type Config struct {
 type DynamoDB struct {
 	Endpoint         string
 	RunsTable        string
+	StepsTable       string
 	IdempotencyTable string
 }
 
@@ -79,6 +80,7 @@ func loadDynamoDB(r *reader) DynamoDB {
 	return DynamoDB{
 		Endpoint:         r.str("DYNAMODB_ENDPOINT", ""),
 		RunsTable:        r.str("RUNS_TABLE", "annai-runs"),
+		StepsTable:       r.str("STEPS_TABLE", "annai-steps"),
 		IdempotencyTable: r.str("IDEMPOTENCY_TABLE", "annai-idempotency"),
 	}
 }

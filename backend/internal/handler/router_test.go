@@ -14,33 +14,52 @@ import (
 	"github.com/RIKU-SEINO/annai/backend/internal/domain/run"
 	"github.com/RIKU-SEINO/annai/backend/internal/handler"
 	"github.com/RIKU-SEINO/annai/backend/internal/idempotency"
+	"github.com/RIKU-SEINO/annai/backend/internal/usecase"
 )
 
+// fakeUsecase は、決まった結果を返し、受け取った値を保持する handler.RunUsecase を表す。
 type fakeUsecase struct {
-	action run.Action
-	// result と answer は、ContinueRun が受け取った結果と回答を表す。
-	result run.StepResult
-	answer run.Answer
-	err    error
-	panics bool
+	action       run.Action
+	step         int
+	previousDone *bool
+	err          error
+	panics       bool
 	// waits が true の場合は、context が終了するまで待ってから、そのエラーを返す。
 	waits bool
+	// calls は、StartRun と ContinueRun を呼ばれた回数を表す。
+	calls int
+	// goal、base、event は、受け取った目的、ステップの番号、出来事を表す。
+	goal  string
+	base  int
+	event run.Event
 }
 
-func (f *fakeUsecase) StartRun(ctx context.Context, _ string, _ run.Page) (run.ID, run.Action, error) {
+func (f *fakeUsecase) StartRun(ctx context.Context, goal string, _ run.Page) (usecase.StepResult, error) {
+	f.calls++
+	f.goal = goal
 	if f.panics {
 		panic("boom")
 	}
 	if f.waits {
 		<-ctx.Done()
-		return "", run.Action{}, ctx.Err()
+		return usecase.StepResult{}, ctx.Err()
 	}
-	return testRunID, f.action, f.err
+	return f.result(), f.err
 }
 
-func (f *fakeUsecase) ContinueRun(_ context.Context, _ run.ID, result run.StepResult, answer run.Answer, _ run.Page) (run.Action, error) {
-	f.result, f.answer = result, answer
-	return f.action, f.err
+func (f *fakeUsecase) ContinueRun(_ context.Context, _ run.ID, base int, event run.Event, _ run.Page) (usecase.StepResult, error) {
+	f.calls++
+	f.base, f.event = base, event
+	return f.result(), f.err
+}
+
+// result は、f の値から usecase.StepResult を生成する。
+func (f *fakeUsecase) result() usecase.StepResult {
+	step := f.step
+	if step == 0 {
+		step = 1
+	}
+	return usecase.StepResult{RunID: testRunID, Step: step, Decision: run.Decision{Action: f.action, PreviousDone: f.previousDone, Note: "料金は月額500円"}}
 }
 
 // passStore は、どのリクエストも初めてとして扱い、呼ばれた回数と保存した返答を保持する idempotency.Store を表す。
@@ -83,6 +102,14 @@ const testRunID = "3f1c9a2e-8b4d-4c6e-9a1f-2b3c4d5e6f70"
 
 const validBody = `{"goal":"送付先を変えたい","page":{"url":"https://example.com/a?x=1","title":"会員トップ","format":"page-agent/1","content":"[3]<a >契約情報 />"}}`
 
+// continuePage は、POST /runs/{run_id}/steps の本文に入れる画面を表す。
+const continuePage = `"page":{"url":"https://example.com/b","title":"契約情報","format":"page-agent/1","content":"[3]<a >変更 />"}`
+
+// continueBody は、base_step を 1、出来事を event とする POST /runs/{run_id}/steps の本文を返す。
+func continueBody(event string) string {
+	return `{"base_step":1,"event":` + event + `,` + continuePage + `}`
+}
+
 func newRouter(t *testing.T, uc *fakeUsecase) http.Handler {
 	t.Helper()
 	return newRouterWithStore(t, uc, &passStore{})
@@ -108,6 +135,42 @@ func problemType(t *testing.T, rec *httptest.ResponseRecorder) string {
 	return got.Type
 }
 
+// actionJSON は、返答の action を読み取るための型を表す。
+type actionJSON struct {
+	Type      string `json:"type"`
+	Operation *struct {
+		Kind   string  `json:"kind"`
+		Target *int    `json:"target"`
+		Value  *string `json:"value"`
+	} `json:"operation"`
+	Targets []int   `json:"targets"`
+	Label   *string `json:"label"`
+	Message string  `json:"message"`
+	Outcome *string `json:"outcome"`
+	Reason  *string `json:"reason"`
+}
+
+// responseJSON は、返答の本文を読み取るための型を表す。
+type responseJSON struct {
+	RunID        string     `json:"run_id"`
+	Step         int        `json:"step"`
+	Action       actionJSON `json:"action"`
+	PreviousDone *bool      `json:"previous_done"`
+}
+
+// decodeResponse は、rec が 200 であることを確かめ、本文を responseJSON に変換して返す。
+func decodeResponse(t *testing.T, rec *httptest.ResponseRecorder) responseJSON {
+	t.Helper()
+	if rec.Code != http.StatusOK {
+		t.Fatalf("code = %d, body = %s", rec.Code, rec.Body)
+	}
+	var got responseJSON
+	if err := json.Unmarshal(rec.Body.Bytes(), &got); err != nil {
+		t.Fatalf("body = %s: %v", rec.Body, err)
+	}
+	return got
+}
+
 func TestRouter_requestTimeout(t *testing.T) {
 	t.Run("リクエスト全体のタイムアウトを超えたとき、503のbusyと既定のRetry-Afterを返す", func(t *testing.T) {
 		// arrange
@@ -129,53 +192,52 @@ func TestRouter_requestTimeout(t *testing.T) {
 func post(h http.Handler, path, body string) *httptest.ResponseRecorder {
 	req := httptest.NewRequest(http.MethodPost, path, strings.NewReader(body))
 	req.Header.Set("Content-Type", "application/json")
-	req.Header.Set(idempotency.HeaderName, "7b9e2c1a-4f3d-4e8a-9c2b-1d5e6f7a8b9c")
+	req.Header.Set(idempotency.HeaderName, testKey)
 	rec := httptest.NewRecorder()
 	h.ServeHTTP(rec, req)
 	return rec
 }
 
-func clickAction(t *testing.T) run.Action {
+func actionOf(t *testing.T, spec run.ActionSpec) run.Action {
 	t.Helper()
-	target := 3
-	a, err := run.NewAction(run.ActionSpec{Type: run.Click, Target: &target, Label: "ここを押す", Message: "契約情報から変えられます"})
+	a, err := run.NewAction(spec)
 	if err != nil {
 		t.Fatal(err)
 	}
 	return a
 }
 
+// clickAction は、要素のインデックス3をクリックする operate の Action を返す。
+func clickAction(t *testing.T) run.Action {
+	t.Helper()
+	target := 3
+	return actionOf(t, run.ActionSpec{
+		Type: run.Operate, Operation: &run.OperationSpec{Kind: run.Click, Target: &target}, Label: "契約情報を開く", Message: "契約情報から変えられます",
+	})
+}
+
 func TestRouter_StartRun(t *testing.T) {
-	t.Run("操作を判断したとき、200でrun_idと操作を返し、値のないフィールドを省略する", func(t *testing.T) {
+	t.Run("操作を判断したとき、200でrun_idとステップの番号と操作を返し、値のないフィールドとメモを省略する", func(t *testing.T) {
 		// arrange
-		h := newRouter(t, &fakeUsecase{action: clickAction(t)})
+		uc := &fakeUsecase{action: clickAction(t)}
+		h := newRouter(t, uc)
 
 		// act
 		rec := post(h, "/runs", validBody)
 
 		// assert
-		if rec.Code != http.StatusOK {
-			t.Fatalf("code = %d, body = %s", rec.Code, rec.Body)
+		got := decodeResponse(t, rec)
+		if got.RunID != testRunID || got.Step != 1 || uc.goal != "送付先を変えたい" {
+			t.Fatalf("body = %s, goal = %q", rec.Body, uc.goal)
 		}
-		var got struct {
-			RunID  string `json:"run_id"`
-			Action struct {
-				Type   string          `json:"type"`
-				Target int             `json:"target"`
-				Value  json.RawMessage `json:"value"`
-			} `json:"action"`
-		}
-		if err := json.Unmarshal(rec.Body.Bytes(), &got); err != nil {
-			t.Fatal(err)
-		}
-		if got.RunID != testRunID || got.Action.Type != "click" || got.Action.Target != 3 {
+		a := got.Action
+		if a.Type != "operate" || a.Operation == nil || a.Operation.Kind != "click" || a.Operation.Target == nil || *a.Operation.Target != 3 || a.Label == nil || *a.Label != "契約情報を開く" {
 			t.Fatalf("body = %s", rec.Body)
 		}
-		if strings.Contains(rec.Body.String(), "note") {
-			t.Fatalf("メモが返答に含まれている: %s", rec.Body)
-		}
-		if got.Action.Value != nil {
-			t.Fatalf("値のないフィールドが省略されていない: %s", rec.Body)
+		for _, field := range []string{`"value"`, `"targets"`, `"options"`, `"outcome"`, `"reason"`, `"previous_done"`, `"note"`, "料金"} {
+			if strings.Contains(rec.Body.String(), field) {
+				t.Fatalf("返答に %s が含まれる: %s", field, rec.Body)
+			}
 		}
 	})
 
@@ -189,6 +251,7 @@ func TestRouter_StartRun(t *testing.T) {
 	}{
 		{"対応していない取得形式のとき、400を返す", strings.Replace(validBody, "page-agent/1", "page-agent/9", 1), nil, 400, "/problems/invalid-request"},
 		{"本文がJSONでないとき、400を返す", "{", nil, 400, "/problems/invalid-request"},
+		{"入力がルールに合わないとき、400を返す", validBody, run.ErrInvalidInput, 400, "/problems/invalid-request"},
 		{"画面の内容が大きすぎるとき、413を返す", validBody, run.ErrTooLarge, 413, "/problems/page-too-large"},
 		{"本文が上限を超えるとき、413を返す", strings.Replace(validBody, "契約情報", strings.Repeat("あ", 1<<20), 1), nil, 413, "/problems/request-too-large"},
 		{"要素のインデックスが画面にないとき、502を返す", validBody, run.ErrTargetNotOnPage, 502, "/problems/invalid-answer"},
@@ -213,14 +276,8 @@ func TestRouter_StartRun(t *testing.T) {
 			if ct := rec.Header().Get("Content-Type"); ct != "application/problem+json" {
 				t.Fatalf("Content-Type = %q", ct)
 			}
-			var got struct {
-				Type string `json:"type"`
-			}
-			if err := json.Unmarshal(rec.Body.Bytes(), &got); err != nil {
-				t.Fatal(err)
-			}
-			if got.Type != tt.wantType {
-				t.Fatalf("type = %q", got.Type)
+			if got := problemType(t, rec); got != tt.wantType {
+				t.Fatalf("type = %q", got)
 			}
 			if tt.err != nil && strings.Contains(rec.Body.String(), tt.err.Error()) {
 				t.Fatalf("返答にエラーの文が含まれる: %s", rec.Body)
@@ -231,34 +288,50 @@ func TestRouter_StartRun(t *testing.T) {
 
 func TestRouter_ContinueRun(t *testing.T) {
 	// arrange
-	body := `{"result":"done","page":{"url":"https://example.com/b","title":"契約情報","format":"page-agent/1","content":"[3]<a >変更 />"}}`
+	body := continueBody(`{"type":"operated","succeeded":true}`)
+	path := "/runs/" + testRunID + "/steps"
 
 	t.Run("run_idがUUIDの形でないとき、処理を呼ばずに404を返す", func(t *testing.T) {
 		// arrange
-		h := newRouter(t, &fakeUsecase{action: clickAction(t)})
+		uc := &fakeUsecase{action: clickAction(t)}
+		h := newRouter(t, uc)
 
 		// act
 		rec := post(h, "/runs/run-1/steps", body)
 
 		// assert
-		if rec.Code != http.StatusNotFound || !strings.Contains(rec.Body.String(), "/problems/run-not-found") {
-			t.Fatalf("code = %d, body = %s", rec.Code, rec.Body.String())
+		if rec.Code != http.StatusNotFound || problemType(t, rec) != "/problems/run-not-found" || uc.calls != 0 {
+			t.Fatalf("code = %d, calls = %d, body = %s", rec.Code, uc.calls, rec.Body.String())
 		}
 	})
 
-	t.Run("Runが見つからないとき、404を返す", func(t *testing.T) {
-		// arrange
-		h := newRouter(t, &fakeUsecase{err: run.ErrNotFound})
+	// arrange
+	errorTests := []struct {
+		name       string
+		err        error
+		wantStatus int
+		wantType   string
+	}{
+		{"Runが見つからないとき、404を返す", run.ErrNotFound, http.StatusNotFound, "/problems/run-not-found"},
+		{"baseか出来事を受け付けないとき、400を返す", run.ErrInvalidInput, http.StatusBadRequest, "/problems/invalid-request"},
+		{"ステップの上限を超えたとき、429を返す", run.ErrLimitExceeded, http.StatusTooManyRequests, "/problems/limit-exceeded"},
+	}
+	for _, tt := range errorTests {
+		t.Run(tt.name, func(t *testing.T) {
+			// arrange
+			h := newRouter(t, &fakeUsecase{err: tt.err})
 
-		// act
-		rec := post(h, "/runs/"+testRunID+"/steps", body)
+			// act
+			rec := post(h, path, body)
 
-		// assert
-		if rec.Code != http.StatusNotFound {
-			t.Fatalf("code = %d", rec.Code)
-		}
-	})
+			// assert
+			if rec.Code != tt.wantStatus || problemType(t, rec) != tt.wantType {
+				t.Fatalf("code = %d, body = %s", rec.Code, rec.Body)
+			}
+		})
+	}
 
+	// arrange
 	retryTests := []struct {
 		name       string
 		retryAfter time.Duration
@@ -275,7 +348,7 @@ func TestRouter_ContinueRun(t *testing.T) {
 			h := newRouter(t, &fakeUsecase{err: &run.BusyError{RetryAfter: tt.retryAfter}})
 
 			// act
-			rec := post(h, "/runs/"+testRunID+"/steps", body)
+			rec := post(h, path, body)
 
 			// assert
 			if rec.Code != http.StatusServiceUnavailable || rec.Header().Get("Retry-After") != tt.want {
@@ -284,86 +357,181 @@ func TestRouter_ContinueRun(t *testing.T) {
 		})
 	}
 
-	t.Run("終了したRunを続けようとしたとき、409のrun-endedを返す", func(t *testing.T) {
-		// arrange
-		h := newRouter(t, &fakeUsecase{err: run.ErrRunEnded})
-
-		// act
-		rec := post(h, "/runs/"+testRunID+"/steps", body)
-
-		// assert
-		if rec.Code != http.StatusConflict || !strings.Contains(rec.Body.String(), "/problems/run-ended") {
-			t.Fatalf("code = %d, body = %s", rec.Code, rec.Body.String())
-		}
-	})
-
-	answerTests := []struct {
-		name   string
-		answer string
-		want   func(t *testing.T, a run.Answer)
+	// arrange
+	eventTests := []struct {
+		name  string
+		event string
+		want  func(t *testing.T, e run.Event)
 	}{
-		{"選択肢の番号で回答したとき、その番号を渡す", `{"option":1}`, func(t *testing.T, a run.Answer) {
-			if i, ok := a.Option(); !ok || i != 1 {
-				t.Fatalf("answer = %+v", a)
+		{"operatedで成功を送ったとき、成功したoperatedを渡す", `{"type":"operated","succeeded":true}`, func(t *testing.T, e run.Event) {
+			if e.Type() != run.Operated || !e.Succeeded() {
+				t.Fatalf("event = %+v", e)
 			}
 		}},
-		{"自由記述で回答したとき、その文を渡す", `{"text":"両方"}`, func(t *testing.T, a run.Answer) {
-			if a.Text() != "両方" {
-				t.Fatalf("answer = %+v", a)
+		{"operatedで失敗を送ったとき、失敗したoperatedを渡す", `{"type":"operated","succeeded":false}`, func(t *testing.T, e run.Event) {
+			if e.Type() != run.Operated || e.Succeeded() {
+				t.Fatalf("event = %+v", e)
+			}
+		}},
+		{"skippedを送ったとき、skippedを渡す", `{"type":"skipped"}`, func(t *testing.T, e run.Event) {
+			if e.Type() != run.Skipped {
+				t.Fatalf("event = %+v", e)
+			}
+		}},
+		{"goalを送ったとき、目的の文を渡す", `{"type":"goal","goal":"解約したい"}`, func(t *testing.T, e run.Event) {
+			if e.Type() != run.GoalEvent || e.Goal() != "解約したい" {
+				t.Fatalf("event = %+v", e)
+			}
+		}},
+		{"選択肢の番号で回答したとき、その番号を渡す", `{"type":"answered","answer":{"option":1}}`, func(t *testing.T, e run.Event) {
+			if i, ok := e.Answer().Option(); e.Type() != run.Answered || !ok || i != 1 {
+				t.Fatalf("event = %+v", e)
+			}
+		}},
+		{"自由記述で回答したとき、その文を渡す", `{"type":"answered","answer":{"text":"両方"}}`, func(t *testing.T, e run.Event) {
+			if e.Type() != run.Answered || e.Answer().Text() != "両方" {
+				t.Fatalf("event = %+v", e)
 			}
 		}},
 	}
-	for _, tt := range answerTests {
+	for _, tt := range eventTests {
 		t.Run(tt.name, func(t *testing.T) {
 			// arrange
 			uc := &fakeUsecase{action: clickAction(t)}
 			h := newRouter(t, uc)
 
 			// act
-			rec := post(h, "/runs/"+testRunID+"/steps", strings.Replace(body, `"result":"done"`, `"result":"done","answer":`+tt.answer, 1))
+			rec := post(h, path, continueBody(tt.event))
 
 			// assert
-			if rec.Code != http.StatusOK {
-				t.Fatalf("code = %d, body = %s", rec.Code, rec.Body.String())
+			if rec.Code != http.StatusOK || uc.base != 1 {
+				t.Fatalf("code = %d, base = %d, body = %s", rec.Code, uc.base, rec.Body.String())
 			}
-			tt.want(t, uc.answer)
+			tt.want(t, uc.event)
 		})
 	}
 
-	badAnswerTests := []struct {
-		name   string
-		answer string
+	// arrange
+	badEventTests := []struct {
+		name  string
+		event string
 	}{
-		{"選択肢の番号と自由記述の文の両方があるとき、400を返す", `{"option":0,"text":"両方"}`},
-		{"どちらもないとき、400を返す", `{}`},
-		{"選択肢の番号が負のとき、400を返す", `{"option":-1}`},
-		{"自由記述の文が空白のみのとき、400を返す", `{"text":" "}`},
+		{"未知の出来事の種類のとき、処理を呼ばずに400を返す", `{"type":"maybe"}`},
+		{"operatedにsucceededがないとき、処理を呼ばずに400を返す", `{"type":"operated"}`},
+		{"operated以外にsucceededがあるとき、処理を呼ばずに400を返す", `{"type":"skipped","succeeded":true}`},
+		{"goalに目的の文がないとき、処理を呼ばずに400を返す", `{"type":"goal"}`},
+		{"goal以外に目的の文があるとき、処理を呼ばずに400を返す", `{"type":"changed","goal":"解約したい"}`},
+		{"answeredに回答がないとき、処理を呼ばずに400を返す", `{"type":"answered"}`},
+		{"answered以外に回答があるとき、処理を呼ばずに400を返す", `{"type":"skipped","answer":{"option":0}}`},
+		{"回答に選択肢の番号と自由記述の文の両方があるとき、処理を呼ばずに400を返す", `{"type":"answered","answer":{"option":0,"text":"両方"}}`},
+		{"回答に選択肢の番号と自由記述の文のどちらもないとき、処理を呼ばずに400を返す", `{"type":"answered","answer":{}}`},
+		{"回答の選択肢の番号が負のとき、処理を呼ばずに400を返す", `{"type":"answered","answer":{"option":-1}}`},
+		{"回答の自由記述の文が空白のみのとき、処理を呼ばずに400を返す", `{"type":"answered","answer":{"text":" "}}`},
 	}
-	for _, tt := range badAnswerTests {
+	for _, tt := range badEventTests {
 		t.Run(tt.name, func(t *testing.T) {
 			// arrange
-			h := newRouter(t, &fakeUsecase{action: clickAction(t)})
+			uc := &fakeUsecase{action: clickAction(t)}
+			h := newRouter(t, uc)
 
 			// act
-			rec := post(h, "/runs/"+testRunID+"/steps", strings.Replace(body, `"result":"done"`, `"result":"done","answer":`+tt.answer, 1))
+			rec := post(h, path, continueBody(tt.event))
 
 			// assert
-			if rec.Code != http.StatusBadRequest || !strings.Contains(rec.Body.String(), "/problems/invalid-request") {
-				t.Fatalf("code = %d, body = %s", rec.Code, rec.Body.String())
+			if rec.Code != http.StatusBadRequest || problemType(t, rec) != "/problems/invalid-request" || uc.calls != 0 {
+				t.Fatalf("code = %d, calls = %d, body = %s", rec.Code, uc.calls, rec.Body.String())
 			}
 		})
 	}
 
-	t.Run("askの選択肢を返すとき、文言と説明を返す", func(t *testing.T) {
+	t.Run("ステップの番号とprevious_doneがあるとき、そのまま返す", func(t *testing.T) {
 		// arrange
-		a, err := run.NewAction(run.ActionSpec{Type: run.Ask, Message: "どちらですか", Options: []run.Option{{Label: "契約者の住所", Description: "契約書の宛先"}, {Label: "送付先"}}})
-		if err != nil {
-			t.Fatal(err)
+		h := newRouter(t, &fakeUsecase{action: clickAction(t), step: 4, previousDone: new(true)})
+
+		// act
+		rec := post(h, path, body)
+
+		// assert
+		got := decodeResponse(t, rec)
+		if got.Step != 4 || got.PreviousDone == nil || !*got.PreviousDone {
+			t.Fatalf("body = %s", rec.Body)
 		}
+	})
+
+	t.Run("previous_doneがfalseのとき、省略せずにfalseを返す", func(t *testing.T) {
+		// arrange
+		h := newRouter(t, &fakeUsecase{action: clickAction(t), previousDone: new(false)})
+
+		// act
+		rec := post(h, path, body)
+
+		// assert
+		got := decodeResponse(t, rec)
+		if got.PreviousDone == nil || *got.PreviousDone {
+			t.Fatalf("body = %s", rec.Body)
+		}
+	})
+}
+
+func TestRouter_actionConversion(t *testing.T) {
+	// arrange
+	path := "/runs/" + testRunID + "/steps"
+	body := continueBody(`{"type":"changed"}`)
+
+	t.Run("operateのinputのとき、操作の種類と要素のインデックスと入力する内容を返す", func(t *testing.T) {
+		// arrange
+		target := 3
+		a := actionOf(t, run.ActionSpec{
+			Type: run.Operate, Operation: &run.OperationSpec{Kind: run.Input, Target: &target, Value: "東京都"}, Label: "都道府県を入力", Message: "都道府県を入力します",
+		})
 		h := newRouter(t, &fakeUsecase{action: a})
 
 		// act
-		rec := post(h, "/runs/"+testRunID+"/steps", body)
+		rec := post(h, path, body)
+
+		// assert
+		op := decodeResponse(t, rec).Action.Operation
+		if op == nil || op.Kind != "input" || op.Target == nil || *op.Target != 3 || op.Value == nil || *op.Value != "東京都" {
+			t.Fatalf("body = %s", rec.Body)
+		}
+	})
+
+	t.Run("operateのbackのとき、要素のインデックスと入力する内容を省略する", func(t *testing.T) {
+		// arrange
+		a := actionOf(t, run.ActionSpec{Type: run.Operate, Operation: &run.OperationSpec{Kind: run.Back}, Label: "前のページに戻る", Message: "前のページに戻ります"})
+		h := newRouter(t, &fakeUsecase{action: a})
+
+		// act
+		rec := post(h, path, body)
+
+		// assert
+		if op := decodeResponse(t, rec).Action.Operation; op == nil || op.Kind != "back" || op.Target != nil || op.Value != nil {
+			t.Fatalf("body = %s", rec.Body)
+		}
+	})
+
+	t.Run("requestのとき、枠で囲む要素のインデックスと文言を返し、operationを省略する", func(t *testing.T) {
+		// arrange
+		a := actionOf(t, run.ActionSpec{Type: run.Request, Targets: []int{3, 5}, Label: "住所を入力", Message: "新しい住所を入力してください"})
+		h := newRouter(t, &fakeUsecase{action: a})
+
+		// act
+		rec := post(h, path, body)
+
+		// assert
+		got := decodeResponse(t, rec).Action
+		if got.Type != "request" || len(got.Targets) != 2 || got.Targets[0] != 3 || got.Targets[1] != 5 || got.Label == nil || *got.Label != "住所を入力" || got.Operation != nil {
+			t.Fatalf("body = %s", rec.Body)
+		}
+	})
+
+	t.Run("askの選択肢を返すとき、文言と説明を返す", func(t *testing.T) {
+		// arrange
+		a := actionOf(t, run.ActionSpec{Type: run.Ask, Message: "どちらですか", Options: []run.Option{{Label: "契約者の住所", Description: "契約書の宛先"}, {Label: "送付先"}}})
+		h := newRouter(t, &fakeUsecase{action: a})
+
+		// act
+		rec := post(h, path, body)
 
 		// assert
 		want := `"options":[{"description":"契約書の宛先","label":"契約者の住所"},{"label":"送付先"}]`
@@ -372,32 +540,36 @@ func TestRouter_ContinueRun(t *testing.T) {
 		}
 	})
 
-	t.Run("結果がskippedのとき、そのまま渡す", func(t *testing.T) {
-		// arrange
-		uc := &fakeUsecase{action: clickAction(t)}
-		h := newRouter(t, uc)
+	// arrange
+	finishTests := []struct {
+		name       string
+		outcome    run.Outcome
+		reason     run.Reason
+		wantReason *string
+	}{
+		{"finishで達成したとき、outcomeを返し、reasonを省略する", run.Achieved, "", nil},
+		{"finishで達成できないとき、outcomeとreasonを返す", run.Unachievable, run.ReasonNotOffered, new("not-offered")},
+		{"finishで一部のみを達成したとき、outcomeとreasonを返す", run.PartiallyAchieved, run.ReasonUnknown, new("unknown")},
+	}
+	for _, tt := range finishTests {
+		t.Run(tt.name, func(t *testing.T) {
+			// arrange
+			a := actionOf(t, run.ActionSpec{Type: run.Finish, Message: "結果をお伝えします", Outcome: tt.outcome, Reason: tt.reason})
+			h := newRouter(t, &fakeUsecase{action: a})
 
-		// act
-		rec := post(h, "/runs/"+testRunID+"/steps", strings.Replace(body, `"done"`, `"skipped"`, 1))
+			// act
+			rec := post(h, path, body)
 
-		// assert
-		if rec.Code != http.StatusOK || uc.result != run.Skipped {
-			t.Fatalf("code = %d, result = %q", rec.Code, uc.result)
-		}
-	})
-
-	t.Run("未知の結果のとき、400を返す", func(t *testing.T) {
-		// arrange
-		h := newRouter(t, &fakeUsecase{action: clickAction(t)})
-
-		// act
-		rec := post(h, "/runs/"+testRunID+"/steps", strings.Replace(body, `"done"`, `"maybe"`, 1))
-
-		// assert
-		if rec.Code != http.StatusBadRequest {
-			t.Fatalf("code = %d", rec.Code)
-		}
-	})
+			// assert
+			got := decodeResponse(t, rec).Action
+			if got.Type != "finish" || got.Outcome == nil || *got.Outcome != string(tt.outcome) {
+				t.Fatalf("body = %s", rec.Body)
+			}
+			if (got.Reason == nil) != (tt.wantReason == nil) || (got.Reason != nil && *got.Reason != *tt.wantReason) {
+				t.Fatalf("body = %s", rec.Body)
+			}
+		})
+	}
 }
 
 func TestRouter_CORS(t *testing.T) {

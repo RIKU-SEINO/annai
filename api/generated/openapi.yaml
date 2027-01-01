@@ -92,7 +92,7 @@ paths:
   /runs/{run_id}/steps:
     post:
       operationId: Runs_continueRun
-      description: 前の操作の結果と新しい画面を受け取り、次の操作を返す
+      description: 前の応答の後に起きた出来事と新しい画面を受け取り、次の操作を返す
       parameters:
         - name: run_id
           in: path
@@ -189,22 +189,25 @@ components:
       properties:
         type:
           $ref: '#/components/schemas/ActionType'
-        target:
-          type: integer
-          format: int32
-          description: 操作する要素のインデックス。click と input では必須で、request ではハイライトできる要素があるときのみ含む
-        value:
-          type: string
-          maxLength: 500
-          description: 入力する内容。input のときのみ含む
+        operation:
+          allOf:
+            - $ref: '#/components/schemas/Operation'
+          description: 実行する操作。operate のときのみ含む
+        targets:
+          type: array
+          items:
+            type: integer
+            format: int32
+          maxItems: 20
+          description: 枠で囲む要素のインデックス。request のときのみ、囲む要素があれば含む
         label:
           type: string
           maxLength: 100
-          description: 操作を表す短い文言。ハイライトした要素の横とパネルに表示する。click と input では含み、request では含むことがある
+          description: 操作を表す短い文言。操作の行に表示する。operate では含み、request では含むことがある
         message:
           type: string
           maxLength: 1000
-          description: パネルに表示する説明。request では依頼の内容を、ask では質問を書く
+          description: パネルに表示する説明。request では依頼の内容を、ask では質問を、finish では結果を書く
         options:
           type: array
           items:
@@ -212,18 +215,23 @@ components:
           minItems: 2
           maxItems: 4
           description: 質問の選択肢。ask のときのみ、2〜4つ含む
+        outcome:
+          allOf:
+            - $ref: '#/components/schemas/Outcome'
+          description: 伝える結果。finish のときのみ含む
+        reason:
+          allOf:
+            - $ref: '#/components/schemas/Reason'
+          description: 目的の全体か一部を達成できなかった原因。outcome が partially-achieved か unachievable のときのみ含む
       description: 次の1つの操作
     ActionType:
       type: string
       enum:
-        - click
-        - input
-        - back
+        - operate
         - request
         - ask
         - finish
-        - unable
-      description: 次の操作の種類。finish と unable で Run が終了する
+      description: 次の操作の種類。どの種類でも Run は終了しない
     Answer:
       type: object
       properties:
@@ -239,17 +247,72 @@ components:
     ContinueRunRequest:
       type: object
       required:
-        - result
+        - base_step
+        - event
         - page
       properties:
-        result:
-          $ref: '#/components/schemas/StepResult'
+        base_step:
+          type: integer
+          format: int32
+          description: クライアントが最後に表示したステップの番号（1 から）
+        event:
+          $ref: '#/components/schemas/Event'
+        page:
+          $ref: '#/components/schemas/Page'
+    Event:
+      type: object
+      required:
+        - type
+      properties:
+        type:
+          $ref: '#/components/schemas/EventType'
+        succeeded:
+          type: boolean
+          description: 操作に成功したか。operated のときのみ含める
         answer:
           allOf:
             - $ref: '#/components/schemas/Answer'
-          description: 前の操作が ask のときのみ含められる
-        page:
-          $ref: '#/components/schemas/Page'
+          description: 質問への回答。answered のときのみ含める
+        goal:
+          type: string
+          maxLength: 500
+          description: 新しい目的。goal のときのみ含める
+      description: 前の応答の後に起きた出来事
+    EventType:
+      type: string
+      enum:
+        - operated
+        - cancelled
+        - changed
+        - completed
+        - skipped
+        - answered
+        - goal
+      description: 前の応答の後に起きた出来事の種類
+    Operation:
+      type: object
+      required:
+        - kind
+      properties:
+        kind:
+          $ref: '#/components/schemas/OperationKind'
+        target:
+          type: integer
+          format: int32
+          description: 操作する要素のインデックス。click と input のときのみ含む
+        value:
+          type: string
+          maxLength: 500
+          description: 入力する内容。input のときのみ含む
+      description: annai がページに対して実行する操作
+    OperationKind:
+      type: string
+      enum:
+        - click
+        - input
+        - back
+        - forward
+      description: annai がページに対して実行する操作の種類
     Option:
       type: object
       required:
@@ -263,6 +326,13 @@ components:
           maxLength: 200
           description: 選択肢の補足。補足がないときは含まない
       description: 質問の選択肢
+    Outcome:
+      type: string
+      enum:
+        - achieved
+        - partially-achieved
+        - unachievable
+      description: finish で伝える結果
     Page:
       type: object
       required:
@@ -303,17 +373,36 @@ components:
         detail:
           type: string
       description: RFC 9457 の本文
+    Reason:
+      type: string
+      enum:
+        - not-offered
+        - not-eligible
+        - not-found
+        - unclear-goal
+        - unrelated-goal
+        - prohibited
+        - unknown
+      description: 目的の全体か一部を達成できなかった原因
     RunResponse:
       type: object
       required:
         - run_id
+        - step
         - action
       properties:
         run_id:
           type: string
           format: uuid
+        step:
+          type: integer
+          format: int32
+          description: この応答のステップの番号（1 から）。次に続けるときの base_step に使う
         action:
           $ref: '#/components/schemas/Action'
+        previous_done:
+          type: boolean
+          description: 前の依頼が済んだと判断したか。最後に表示した操作が request のときのみ含む
     StartRunRequest:
       type: object
       required:
@@ -325,10 +414,3 @@ components:
           maxLength: 500
         page:
           $ref: '#/components/schemas/Page'
-    StepResult:
-      type: string
-      enum:
-        - done
-        - skipped
-        - failed
-      description: 前の操作の結果

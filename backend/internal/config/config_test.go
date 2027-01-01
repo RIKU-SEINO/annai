@@ -22,7 +22,7 @@ func TestLoad(t *testing.T) {
 			if c.LLMModel != "claude-sonnet-5-6" || c.LLMEffort != "medium" || c.Addr != ":8080" || c.IdempotencyLockTTL != 120*time.Second || c.LLMTimeout != 60*time.Second || c.RequestTimeout != 100*time.Second {
 				t.Fatalf("cfg = %+v", c)
 			}
-			if c.DynamoDB != (DynamoDB{RunsTable: "annai-runs", IdempotencyTable: "annai-idempotency"}) {
+			if c.DynamoDB != (DynamoDB{RunsTable: "annai-runs", StepsTable: "annai-steps", IdempotencyTable: "annai-idempotency"}) {
 				t.Fatalf("dynamodb = %+v", c.DynamoDB)
 			}
 		}},

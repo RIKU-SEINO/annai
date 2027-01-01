@@ -19,12 +19,8 @@ var (
 	ErrConflict = errors.New("run: conflict")
 	// ErrLimitExceeded は、利用上限を超えたことを表す。
 	ErrLimitExceeded = errors.New("run: limit exceeded")
-	// ErrTooLarge は、画面の内容が大きすぎて案内できないことを表す。
+	// ErrTooLarge は、画面の内容が大きすぎて判断できないことを表す。
 	ErrTooLarge = errors.New("run: too large")
-	// ErrRunEnded は、終了した Run を続けようとしたことを表す。
-	ErrRunEnded = errors.New("run: ended")
-	// ErrNoStep は、結果を記録するステップがないことを表す。
-	ErrNoStep = errors.New("run: no step")
 	// ErrNavigatorUnavailable は、認証や残高の問題で LLM が使えないことを表す。
 	ErrNavigatorUnavailable = errors.New("run: navigator unavailable")
 )

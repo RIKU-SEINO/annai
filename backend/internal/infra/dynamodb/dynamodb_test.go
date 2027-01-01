@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"os"
+	"reflect"
 	"strconv"
 	"testing"
 	"time"
@@ -18,7 +19,7 @@ import (
 )
 
 // newClient は、DynamoDB Local にテスト用のテーブルを作成し、クライアントとテーブルの名前を返す。
-func newClient(t *testing.T) (*dynamodb.Client, string, string) {
+func newClient(t *testing.T) (*dynamodb.Client, ddb.Tables) {
 	t.Helper()
 	endpoint := os.Getenv("DYNAMODB_ENDPOINT")
 	if endpoint == "" {
@@ -30,48 +31,94 @@ func newClient(t *testing.T) (*dynamodb.Client, string, string) {
 		t.Fatal(err)
 	}
 	suffix := strconv.FormatInt(time.Now().UnixNano(), 36)
-	runs, idem := "runs-"+suffix, "idem-"+suffix
-	if err := ddb.CreateTables(ctx, client, runs, idem); err != nil {
+	tables := ddb.Tables{Runs: "runs-" + suffix, Steps: "steps-" + suffix, Idempotency: "idem-" + suffix}
+	if err := ddb.CreateTables(ctx, client, tables); err != nil {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() {
-		for _, name := range []string{runs, idem} {
+		for _, name := range []string{tables.Runs, tables.Steps, tables.Idempotency} {
 			_, _ = client.DeleteTable(context.Background(), &dynamodb.DeleteTableInput{TableName: aws.String(name)})
 		}
 	})
-	return client, runs, idem
+	return client, tables
 }
 
 // now は、テストで使う時刻を表す。
 // 過去の時刻だと、DynamoDB Local の TTL がテストの途中で項目を削除するため、未来の時刻にする。
 var now = time.Now().UTC().Truncate(time.Millisecond).Add(24 * time.Hour)
 
-// newRun は、ステップを1つ保持する、まだ保存していない Run を返す。
-func newRun(t *testing.T, id run.ID) *run.Run {
-	t.Helper()
-	r, err := run.Start(id, "送付先を変えたい", now)
-	if err != nil {
-		t.Fatal(err)
-	}
-	target := 3
-	a, err := run.NewAction(run.ActionSpec{Type: run.Click, Target: &target, Label: "ここを押す", Message: "契約情報から変えられます"})
-	if err != nil {
-		t.Fatal(err)
-	}
-	if err := r.AddStep(testPage(t), run.Decision{Action: a, Model: "m", Effort: "medium", PromptVersion: "navigator/1", InputTokens: 10, Duration: 1500 * time.Millisecond}, now); err != nil {
-		t.Fatal(err)
-	}
-	return r
-}
-
-// testPage は、インデックス 3 の要素がある Page を返す。
+// testPage は、インデックス 3 と 7 の要素がある Page を返す。
 func testPage(t *testing.T) run.Page {
 	t.Helper()
-	p, err := run.NewPage("https://example.com/top", "会員トップ", "page-agent/1", "[3]<a >契約情報 />")
+	p, err := run.NewPage("https://example.com/top", "会員トップ", "page-agent/1", "[3]<a >契約情報 />\n[7]<input >郵便番号 />")
 	if err != nil {
 		t.Fatal(err)
 	}
 	return p
+}
+
+// mustEvent は、spec の Event を返す。
+func mustEvent(t *testing.T, spec run.EventSpec) run.Event {
+	t.Helper()
+	e, err := run.NewEvent(spec)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return e
+}
+
+// mustAnswer は、newAnswer が生成した Answer を返す。
+func mustAnswer(t *testing.T, newAnswer func() (run.Answer, error)) run.Answer {
+	t.Helper()
+	a, err := newAnswer()
+	if err != nil {
+		t.Fatal(err)
+	}
+	return a
+}
+
+// mustDecision は、spec の操作を持つ Decision を返す。
+func mustDecision(t *testing.T, spec run.ActionSpec) run.Decision {
+	t.Helper()
+	a, err := run.NewAction(spec)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return run.Decision{Action: a}
+}
+
+// addStep は、r に、ステップの番号 base の表示の後に起きた出来事 event と、判断 decision のステップを追加する。
+func addStep(t *testing.T, r *run.Run, base int, event run.Event, decision run.Decision, at time.Time) {
+	t.Helper()
+	turn, err := r.NewTurn(base, event)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := r.AddStep(turn, testPage(t), decision, at); err != nil {
+		t.Fatal(err)
+	}
+}
+
+// clickDecision は、インデックス 3 の要素をクリックする Decision を返す。
+func clickDecision(t *testing.T) run.Decision {
+	t.Helper()
+	return mustDecision(t, run.ActionSpec{
+		Type: run.Operate, Operation: &run.OperationSpec{Kind: run.Click, Target: new(3)}, Label: "ここを押す", Message: "契約情報から変えられます",
+	})
+}
+
+// newRun は、目的を受け取ってクリックを判断したステップを1つ持つ、まだ保存していない Run を返す。
+func newRun(t *testing.T, id run.ID) *run.Run {
+	t.Helper()
+	r, err := run.Start(id, now)
+	if err != nil {
+		t.Fatal(err)
+	}
+	d := clickDecision(t)
+	d.Note, d.Model, d.Effort, d.PromptVersion = "契約情報から変える", "m", "medium", "navigator/8"
+	d.InputTokens, d.OutputTokens, d.Duration = 10, 5, 1500*time.Millisecond
+	addStep(t, r, 0, mustEvent(t, run.EventSpec{Type: run.GoalEvent, Goal: "送付先を変えたい"}), d, now)
+	return r
 }
 
 // mustSave は、r を保存し、保存した Run を読み込んで返す。
@@ -87,173 +134,142 @@ func mustSave(t *testing.T, repo *ddb.RunRepository, r *run.Run) *run.Run {
 	return got
 }
 
+// queryStepItems は、steps テーブルから、Run id のステップの項目を直接読み込んで返す。
+func queryStepItems(t *testing.T, client *dynamodb.Client, table string, id run.ID) []map[string]types.AttributeValue {
+	t.Helper()
+	out, err := client.Query(context.Background(), &dynamodb.QueryInput{
+		TableName:                 aws.String(table),
+		KeyConditionExpression:    aws.String("run_id = :id"),
+		ExpressionAttributeValues: map[string]types.AttributeValue{":id": &types.AttributeValueMemberS{Value: string(id)}},
+		ConsistentRead:            aws.Bool(true),
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	return out.Items
+}
+
+// numberAttribute は、item の数値の属性 name の文字列を返す。
+func numberAttribute(t *testing.T, item map[string]types.AttributeValue, name string) string {
+	t.Helper()
+	n, ok := item[name].(*types.AttributeValueMemberN)
+	if !ok {
+		t.Fatalf("%s = %#v", name, item[name])
+	}
+	return n.Value
+}
+
 func TestRunRepository(t *testing.T) {
 	// arrange
-	client, runs, _ := newClient(t)
-	repo := ddb.NewRunRepository(client, runs)
+	client, tables := newClient(t)
+	repo := ddb.NewRunRepository(client, tables.Runs, tables.Steps)
 	ctx := context.Background()
 
-	t.Run("保存したRunを読み込むとき、同じ値と1つ上のバージョンを返す", func(t *testing.T) {
+	t.Run("すべての種類の出来事と操作を持つRunを保存して読み込むとき、同じステップと1つ上のバージョンと同じ有効期限を返す", func(t *testing.T) {
 		// arrange
-		r := newRun(t, "run-read")
+		r := newRun(t, "run-round-trip")
+		request := mustDecision(t, run.ActionSpec{Type: run.Request, Targets: []int{3, 7}, Label: "ログインする", Message: "ログインしてください"})
+		addStep(t, r, 1, mustEvent(t, run.EventSpec{Type: run.Operated, Succeeded: new(true)}), request, now)
+		// ステップ 2 を表示されなかったステップにする。
+		addStep(t, r, 1, mustEvent(t, run.EventSpec{Type: run.Changed}), mustDecision(t, run.ActionSpec{Type: run.Request, Targets: []int{7}, Message: "郵便番号を入れてください"}), now)
+		ask := mustDecision(t, run.ActionSpec{Type: run.Ask, Message: "どちらですか", Options: []run.Option{{Label: "契約者の住所", Description: "契約書の宛先"}, {Label: "請求書の送付先"}}})
+		ask.PreviousDone = new(true)
+		addStep(t, r, 3, mustEvent(t, run.EventSpec{Type: run.Completed}), ask, now)
+		input := mustDecision(t, run.ActionSpec{Type: run.Operate, Operation: &run.OperationSpec{Kind: run.Input, Target: new(7), Value: "1000001"}, Label: "郵便番号を入れる", Message: "郵便番号を入れます"})
+		addStep(t, r, 4, mustEvent(t, run.EventSpec{Type: run.Answered, Answer: mustAnswer(t, func() (run.Answer, error) { return run.NewOptionAnswer(1) })}), input, now)
+		back := mustDecision(t, run.ActionSpec{Type: run.Operate, Operation: &run.OperationSpec{Kind: run.Back}, Label: "戻る", Message: "前のページに戻ります"})
+		addStep(t, r, 5, mustEvent(t, run.EventSpec{Type: run.Operated, Succeeded: new(false)}), back, now)
+		addStep(t, r, 6, mustEvent(t, run.EventSpec{Type: run.Cancelled}), mustDecision(t, run.ActionSpec{Type: run.Request, Message: "届いた確認コードを入れてください"}), now)
+		addStep(t, r, 7, mustEvent(t, run.EventSpec{Type: run.Skipped}), mustDecision(t, run.ActionSpec{Type: run.Ask, Message: "どれですか", Options: []run.Option{{Label: "A"}, {Label: "B"}}}), now)
+		partial := mustDecision(t, run.ActionSpec{Type: run.Finish, Outcome: run.PartiallyAchieved, Reason: run.ReasonUnknown, Message: "一部のみ変えました"})
+		addStep(t, r, 8, mustEvent(t, run.EventSpec{Type: run.Answered, Answer: mustAnswer(t, func() (run.Answer, error) { return run.NewTextAnswer("両方") })}), partial, now)
+		forward := mustDecision(t, run.ActionSpec{Type: run.Operate, Operation: &run.OperationSpec{Kind: run.Forward}, Label: "進む", Message: "次のページに進みます"})
+		addStep(t, r, 9, mustEvent(t, run.EventSpec{Type: run.GoalEvent, Goal: "電話番号も変えたい"}), forward, now)
+		unachievable := mustDecision(t, run.ActionSpec{Type: run.Finish, Outcome: run.Unachievable, Reason: run.ReasonNotOffered, Message: "電話でのみ受け付けています"})
+		addStep(t, r, 10, mustEvent(t, run.EventSpec{Type: run.Changed}), unachievable, now.Add(time.Minute))
 
 		// act
 		got := mustSave(t, repo, r)
 
 		// assert
-		if got.Version() != 1 || got.Goal() != "送付先を変えたい" || len(got.Steps()) != 1 {
-			t.Fatalf("got = v%d %q %d", got.Version(), got.Goal(), len(got.Steps()))
+		if got.Version() != 1 || !got.ExpiresAt().Equal(r.ExpiresAt()) {
+			t.Fatalf("version = %d, ExpiresAt = %v, want 1, %v", got.Version(), got.ExpiresAt(), r.ExpiresAt())
 		}
-		d := got.Steps()[0].Decision()
-		if target, _ := d.Action.Target(); target != 3 || d.Duration != 1500*time.Millisecond || d.PromptVersion != "navigator/1" {
-			t.Fatalf("decision = %+v", d)
+		if gotSteps, want := got.Steps(), r.Steps(); !reflect.DeepEqual(gotSteps, want) {
+			t.Fatalf("steps =\n%+v\nwant\n%+v", gotSteps, want)
 		}
-		if got.Steps()[0].Result() != "" || !got.ExpiresAt().Equal(r.ExpiresAt()) {
-			t.Fatalf("Result = %q, ExpiresAt = %v, want %v", got.Steps()[0].Result(), got.ExpiresAt(), r.ExpiresAt())
-		}
-		if s := got.Steps()[0]; s.URL() != "https://example.com/top" || s.Title() != "会員トップ" || s.TargetText() != "契約情報" {
-			t.Fatalf("step = %+v", s)
+		if !got.Steps()[1].Hidden() || got.Steps()[3].Decision().PreviousDone == nil {
+			t.Fatal("hidden か previous_done が、保存する前の値と一致していない")
 		}
 	})
 
-	t.Run("Runを保存するとき、画面の構造を保存しない", func(t *testing.T) {
+	t.Run("読み込んだRunにステップを追加して保存するとき、前のステップのhiddenを更新する", func(t *testing.T) {
 		// arrange
-		r := newRun(t, "run-no-content")
-		if err := repo.Save(ctx, r); err != nil {
-			t.Fatal(err)
-		}
+		r := newRun(t, "run-hidden")
+		addStep(t, r, 1, mustEvent(t, run.EventSpec{Type: run.Operated, Succeeded: new(true)}), clickDecision(t), now)
+		loaded := mustSave(t, repo, r)
+		addStep(t, loaded, 1, mustEvent(t, run.EventSpec{Type: run.Changed}), clickDecision(t), now)
 
 		// act
-		out, err := client.GetItem(ctx, &dynamodb.GetItemInput{
-			TableName: aws.String(runs),
-			Key:       map[string]types.AttributeValue{"id": &types.AttributeValueMemberS{Value: "run-no-content"}},
-		})
-
-		// assert
-		if err != nil {
-			t.Fatal(err)
-		}
-		steps, ok := out.Item["steps"].(*types.AttributeValueMemberL)
-		if !ok || len(steps.Value) != 1 {
-			t.Fatalf("steps = %#v", out.Item["steps"])
-		}
-		step, ok := steps.Value[0].(*types.AttributeValueMemberM)
-		if !ok {
-			t.Fatalf("step = %#v", steps.Value[0])
-		}
-		if _, found := step.Value["content"]; found {
-			t.Fatal("画面の構造が保存されている")
-		}
-	})
-
-	t.Run("読み込んだRunを更新して保存するとき、バージョンが上がり、結果と要素のインデックスのない操作も読み込める", func(t *testing.T) {
-		// arrange
-		r := mustSave(t, repo, newRun(t, "run-update"))
-		if err := r.RecordResult(run.Done, run.Answer{}); err != nil {
-			t.Fatal(err)
-		}
-		a, err := run.NewAction(run.ActionSpec{Type: run.Unable, Message: "電話でだけ受け付けています"})
-		if err != nil {
-			t.Fatal(err)
-		}
-		if err := r.AddStep(testPage(t), run.Decision{Action: a}, now); err != nil {
-			t.Fatal(err)
-		}
-
-		// act
-		got := mustSave(t, repo, r)
+		got := mustSave(t, repo, loaded)
 
 		// assert
 		steps := got.Steps()
-		if got.Version() != 2 || len(steps) != 2 || steps[0].Result() != run.Done {
-			t.Fatalf("got = v%d, steps = %d", got.Version(), len(steps))
-		}
-		if _, ok := steps[1].Decision().Action.Target(); ok || steps[1].Decision().Action.Type() != run.Unable {
-			t.Fatalf("2つ目の操作 = %+v", steps[1].Decision().Action)
+		if got.Version() != 2 || len(steps) != 3 || steps[0].Hidden() || !steps[1].Hidden() || steps[2].Hidden() {
+			t.Fatalf("version = %d, steps = %+v", got.Version(), steps)
 		}
 	})
 
-	t.Run("要素のインデックスのないrequestとメモと失敗した結果を保存するとき、そのまま読み込める", func(t *testing.T) {
+	t.Run("有効期限を延長して保存するとき、すべてのステップのexpires_atをRunのexpires_atと同じ値にする", func(t *testing.T) {
 		// arrange
-		r, err := run.Start("run-request-note", "送付先を変えたい", now)
-		if err != nil {
-			t.Fatal(err)
-		}
-		a, err := run.NewAction(run.ActionSpec{Type: run.Request, Message: "届いた確認コードを入れてください"})
-		if err != nil {
-			t.Fatal(err)
-		}
-		if err := r.AddStep(testPage(t), run.Decision{Action: a, Note: "確認コードはSMSで届く"}, now); err != nil {
-			t.Fatal(err)
-		}
-		if err := r.RecordResult(run.Failed, run.Answer{}); err != nil {
+		loaded := mustSave(t, repo, newRun(t, "run-step-ttl"))
+		addStep(t, loaded, 1, mustEvent(t, run.EventSpec{Type: run.Operated, Succeeded: new(true)}), clickDecision(t), now.Add(10*time.Minute+500*time.Millisecond))
+		if err := repo.Save(ctx, loaded); err != nil {
 			t.Fatal(err)
 		}
 
 		// act
-		got := mustSave(t, repo, r)
+		stepItems := queryStepItems(t, client, tables.Steps, "run-step-ttl")
 
 		// assert
-		step := got.Steps()[0]
-		if step.Decision().Action.Type() != run.Request || step.Decision().Note != "確認コードはSMSで届く" || step.Result() != run.Failed {
-			t.Fatalf("step = %+v", step)
+		out, err := client.GetItem(ctx, &dynamodb.GetItemInput{
+			TableName: aws.String(tables.Runs),
+			Key:       map[string]types.AttributeValue{"id": &types.AttributeValueMemberS{Value: "run-step-ttl"}},
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+		want := numberAttribute(t, out.Item, "expires_at")
+		if want != strconv.FormatInt(loaded.ExpiresAt().Unix()+1, 10) {
+			t.Fatalf("runs の expires_at = %s, Run の有効期限 = %v", want, loaded.ExpiresAt())
+		}
+		if len(stepItems) != 2 {
+			t.Fatalf("steps = %d", len(stepItems))
+		}
+		for i, item := range stepItems {
+			if got := numberAttribute(t, item, "expires_at"); got != want {
+				t.Fatalf("ステップ %d の expires_at = %s, want %s", i+1, got, want)
+			}
 		}
 	})
 
-	askTests := []struct {
-		name   string
-		id     run.ID
-		answer func(t *testing.T) run.Answer
-	}{
-		{"askに選択肢の番号で回答したRunを保存するとき、選択肢と回答も読み込める", "run-ask-option", func(t *testing.T) run.Answer {
-			a, err := run.NewOptionAnswer(1)
-			if err != nil {
-				t.Fatal(err)
-			}
-			return a
-		}},
-		{"askに自由記述で回答したRunを保存するとき、選択肢と回答も読み込める", "run-ask-text", func(t *testing.T) run.Answer {
-			a, err := run.NewTextAnswer("両方")
-			if err != nil {
-				t.Fatal(err)
-			}
-			return a
-		}},
-		{"askに回答がないRunを保存するとき、回答がないまま読み込める", "run-ask-none", func(*testing.T) run.Answer { return run.Answer{} }},
-	}
-	for _, tt := range askTests {
-		t.Run(tt.name, func(t *testing.T) {
-			// arrange
-			r, err := run.Start(tt.id, "送付先を変えたい", now)
-			if err != nil {
-				t.Fatal(err)
-			}
-			options := []run.Option{{Label: "契約者の住所", Description: "契約書の宛先"}, {Label: "請求書の送付先"}}
-			a, err := run.NewAction(run.ActionSpec{Type: run.Ask, Message: "どちらですか", Options: options})
-			if err != nil {
-				t.Fatal(err)
-			}
-			if err := r.AddStep(testPage(t), run.Decision{Action: a}, now); err != nil {
-				t.Fatal(err)
-			}
-			answer := tt.answer(t)
-			if err := r.RecordResult(run.Done, answer); err != nil {
-				t.Fatal(err)
-			}
+	t.Run("Runを保存するとき、画面の構造をステップの項目に保存しない", func(t *testing.T) {
+		// arrange
+		if err := repo.Save(ctx, newRun(t, "run-no-content")); err != nil {
+			t.Fatal(err)
+		}
 
-			// act
-			got := mustSave(t, repo, r)
+		// act
+		stepItems := queryStepItems(t, client, tables.Steps, "run-no-content")
 
-			// assert
-			step := got.Steps()[0]
-			if gotOptions := step.Decision().Action.Options(); len(gotOptions) != 2 || gotOptions[0] != options[0] || gotOptions[1] != options[1] {
-				t.Fatalf("options = %+v", gotOptions)
-			}
-			if step.Answer() != answer {
-				t.Fatalf("answer = %+v, want %+v", step.Answer(), answer)
-			}
-		})
-	}
+		// assert
+		if len(stepItems) != 1 {
+			t.Fatalf("steps = %d", len(stepItems))
+		}
+		if _, found := stepItems[0]["content"]; found {
+			t.Fatal("画面の構造が保存されている")
+		}
+	})
 
 	t.Run("存在しないRunを読み込むとき、ErrNotFoundを返す", func(t *testing.T) {
 		// act
@@ -289,58 +305,6 @@ func TestRunRepository(t *testing.T) {
 		}
 	})
 
-	t.Run("保存した項目がルールに合わないとき、キーを保持するCorruptItemErrorを返す", func(t *testing.T) {
-		// arrange
-		_, err := client.PutItem(ctx, &dynamodb.PutItemInput{
-			TableName: aws.String(runs),
-			Item: map[string]types.AttributeValue{
-				"id":            &types.AttributeValueMemberS{Value: "run-corrupt"},
-				"goal":          &types.AttributeValueMemberS{Value: " "},
-				"version":       &types.AttributeValueMemberN{Value: "1"},
-				"expires_at_ms": &types.AttributeValueMemberN{Value: strconv.FormatInt(now.Add(time.Hour).UnixMilli(), 10)},
-			},
-		})
-		if err != nil {
-			t.Fatal(err)
-		}
-
-		// act
-		_, err = repo.Get(ctx, "run-corrupt")
-
-		// assert
-		corrupt, ok := errors.AsType[*ddb.CorruptItemError](err)
-		if !ok || corrupt.Key != "run-corrupt" || corrupt.Table != runs {
-			t.Fatalf("err = %v", err)
-		}
-	})
-
-	t.Run("有効期限に1秒未満の端数があるとき、expires_atを秒に切り上げて保存する", func(t *testing.T) {
-		// arrange
-		expiresAt := now.Add(time.Hour).Truncate(time.Second).Add(500 * time.Millisecond)
-		r, err := run.Restore("run-ttl", "送付先を変えたい", nil, 0, expiresAt)
-		if err != nil {
-			t.Fatal(err)
-		}
-		if err := repo.Save(ctx, r); err != nil {
-			t.Fatal(err)
-		}
-
-		// act
-		out, err := client.GetItem(ctx, &dynamodb.GetItemInput{
-			TableName: aws.String(runs),
-			Key:       map[string]types.AttributeValue{"id": &types.AttributeValueMemberS{Value: "run-ttl"}},
-		})
-
-		// assert
-		if err != nil {
-			t.Fatal(err)
-		}
-		got, ok := out.Item["expires_at"].(*types.AttributeValueMemberN)
-		if want := strconv.FormatInt(expiresAt.Unix()+1, 10); !ok || got.Value != want {
-			t.Fatalf("expires_at = %#v, want %s", out.Item["expires_at"], want)
-		}
-	})
-
 	t.Run("同じIDの新しいRunを保存するとき、ErrConflictを返す", func(t *testing.T) {
 		// arrange
 		mustSave(t, repo, newRun(t, "run-duplicate"))
@@ -353,12 +317,93 @@ func TestRunRepository(t *testing.T) {
 			t.Fatalf("err = %v", err)
 		}
 	})
+
+	t.Run("stepsテーブルのステップの数がrunsテーブルの記録と一致しないとき、キーを保持するCorruptItemErrorを返す", func(t *testing.T) {
+		// arrange
+		if err := repo.Save(ctx, newRun(t, "run-missing-step")); err != nil {
+			t.Fatal(err)
+		}
+		_, err := client.DeleteItem(ctx, &dynamodb.DeleteItemInput{
+			TableName: aws.String(tables.Steps),
+			Key: map[string]types.AttributeValue{
+				"run_id": &types.AttributeValueMemberS{Value: "run-missing-step"},
+				"step":   &types.AttributeValueMemberN{Value: "1"},
+			},
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		// act
+		_, err = repo.Get(ctx, "run-missing-step")
+
+		// assert
+		corrupt, ok := errors.AsType[*ddb.CorruptItemError](err)
+		if !ok || corrupt.Key != "run-missing-step" || corrupt.Table != tables.Steps {
+			t.Fatalf("err = %v", err)
+		}
+	})
+
+	t.Run("保存したステップの項目がルールに合わないとき、キーを保持するCorruptItemErrorを返す", func(t *testing.T) {
+		// arrange
+		if err := repo.Save(ctx, newRun(t, "run-corrupt-step")); err != nil {
+			t.Fatal(err)
+		}
+		_, err := client.UpdateItem(ctx, &dynamodb.UpdateItemInput{
+			TableName: aws.String(tables.Steps),
+			Key: map[string]types.AttributeValue{
+				"run_id": &types.AttributeValueMemberS{Value: "run-corrupt-step"},
+				"step":   &types.AttributeValueMemberN{Value: "1"},
+			},
+			UpdateExpression:          aws.String("SET #action.#type = :type"),
+			ExpressionAttributeNames:  map[string]string{"#action": "action", "#type": "type"},
+			ExpressionAttributeValues: map[string]types.AttributeValue{":type": &types.AttributeValueMemberS{Value: "explain"}},
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		// act
+		_, err = repo.Get(ctx, "run-corrupt-step")
+
+		// assert
+		corrupt, ok := errors.AsType[*ddb.CorruptItemError](err)
+		if !ok || corrupt.Key != "run-corrupt-step" || corrupt.Table != tables.Steps {
+			t.Fatalf("err = %v", err)
+		}
+	})
+
+	t.Run("有効期限に1秒未満の端数があるとき、expires_atを秒に切り上げて保存する", func(t *testing.T) {
+		// arrange
+		expiresAt := now.Add(time.Hour).Truncate(time.Second).Add(500 * time.Millisecond)
+		r, err := run.Restore("run-ttl", nil, 0, expiresAt)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := repo.Save(ctx, r); err != nil {
+			t.Fatal(err)
+		}
+
+		// act
+		out, err := client.GetItem(ctx, &dynamodb.GetItemInput{
+			TableName: aws.String(tables.Runs),
+			Key:       map[string]types.AttributeValue{"id": &types.AttributeValueMemberS{Value: "run-ttl"}},
+		})
+
+		// assert
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got, want := numberAttribute(t, out.Item, "expires_at"), strconv.FormatInt(expiresAt.Unix()+1, 10); got != want {
+			t.Fatalf("expires_at = %s, want %s", got, want)
+		}
+	})
 }
 
 func TestIdempotencyStore(t *testing.T) {
 	// arrange
-	client, _, idem := newClient(t)
-	store := ddb.NewIdempotencyStore(client, idem)
+	client, tables := newClient(t)
+	store := ddb.NewIdempotencyStore(client, tables.Idempotency)
 	ctx := context.Background()
 	lock := idempotency.Lock{Token: "t1", Until: now.Add(time.Minute)}
 	resp := idempotency.Response{Status: 200, ContentType: "application/json", Body: []byte(`{"ok":true}`)}
@@ -533,18 +578,45 @@ func TestIdempotencyStore(t *testing.T) {
 func TestCreateTables(t *testing.T) {
 	t.Run("すでにテーブルがあるとき、エラーにせずTTLを有効にする", func(t *testing.T) {
 		// arrange
-		client, runs, idem := newClient(t)
+		client, tables := newClient(t)
 
 		// act
-		err := ddb.CreateTables(context.Background(), client, runs, idem)
+		err := ddb.CreateTables(context.Background(), client, tables)
 
 		// assert
 		if err != nil {
 			t.Fatal(err)
 		}
-		out, err := client.DescribeTimeToLive(context.Background(), &dynamodb.DescribeTimeToLiveInput{TableName: aws.String(runs)})
-		if err != nil || out.TimeToLiveDescription.TimeToLiveStatus != types.TimeToLiveStatusEnabled {
-			t.Fatalf("TTL = %+v, err = %v", out, err)
+		for _, name := range []string{tables.Runs, tables.Steps, tables.Idempotency} {
+			out, err := client.DescribeTimeToLive(context.Background(), &dynamodb.DescribeTimeToLiveInput{TableName: aws.String(name)})
+			if err != nil || out.TimeToLiveDescription.TimeToLiveStatus != types.TimeToLiveStatusEnabled {
+				t.Fatalf("%s の TTL = %+v, err = %v", name, out, err)
+			}
+		}
+	})
+
+	t.Run("テーブルを作成するとき、stepsテーブルの主キーを文字列のrun_idと数値のstepの複合キーにする", func(t *testing.T) {
+		// arrange
+		client, tables := newClient(t)
+
+		// act
+		out, err := client.DescribeTable(context.Background(), &dynamodb.DescribeTableInput{TableName: aws.String(tables.Steps)})
+
+		// assert
+		if err != nil {
+			t.Fatal(err)
+		}
+		keys := out.Table.KeySchema
+		if len(keys) != 2 || aws.ToString(keys[0].AttributeName) != "run_id" || keys[0].KeyType != types.KeyTypeHash ||
+			aws.ToString(keys[1].AttributeName) != "step" || keys[1].KeyType != types.KeyTypeRange {
+			t.Fatalf("KeySchema = %+v", keys)
+		}
+		attrTypes := map[string]types.ScalarAttributeType{}
+		for _, d := range out.Table.AttributeDefinitions {
+			attrTypes[aws.ToString(d.AttributeName)] = d.AttributeType
+		}
+		if attrTypes["run_id"] != types.ScalarAttributeTypeS || attrTypes["step"] != types.ScalarAttributeTypeN {
+			t.Fatalf("AttributeDefinitions = %+v", out.Table.AttributeDefinitions)
 		}
 	})
 }
