@@ -17,7 +17,7 @@ const modeTexts: Readonly<Record<InputKind, Readonly<{ label: string; placeholde
 export type ComposerProps = Readonly<{ state: RunState; controller: RunController }>;
 
 // Composer は、パネルの下部に配置する、目的か質問への回答を入力して送信する入力欄を返す。
-// Enter で送信し、Shift+Enter と IME の変換中の Enter では送信しない。
+// Enter で送信し、Shift+Enter と IME の変換中の Enter では送信しない。応答を待つ間は、送信ボタンを停止ボタンに変える。
 export function Composer({ state, controller }: ComposerProps) {
   const [text, setText] = useState("");
   const mode = acceptedInput(state);
@@ -35,7 +35,7 @@ export function Composer({ state, controller }: ComposerProps) {
   // submit は、入力した文を、受け付けている入力の種類に応じて controller に渡し、入力欄を空にする。
   const submit = (): void => {
     if (!canSend) return;
-    if (mode === "goal") void controller.start(trimmed);
+    if (mode === "goal") void controller.sendGoal(trimmed);
     if (mode === "answer") void controller.answer({ text: trimmed });
     setText("");
   };
@@ -63,9 +63,20 @@ export function Composer({ state, controller }: ComposerProps) {
           submit();
         }}
       />
-      <button type="submit" class="annai-chat__send" aria-label={messages.send} disabled={!canSend}>
-        <SendIcon />
-      </button>
+      {state.phase === "sending" ? (
+        <button
+          type="button"
+          class="annai-chat__send"
+          aria-label={messages.stop}
+          onClick={() => void controller.stop()}
+        >
+          <StopIcon />
+        </button>
+      ) : (
+        <button type="submit" class="annai-chat__send" aria-label={messages.send} disabled={!canSend}>
+          <SendIcon />
+        </button>
+      )}
     </form>
   );
 }
@@ -92,6 +103,15 @@ function SendIcon() {
         stroke-linecap="round"
         stroke-linejoin="round"
       />
+    </svg>
+  );
+}
+
+// StopIcon は、停止ボタンに表示する四角のアイコンを返す。
+function StopIcon() {
+  return (
+    <svg viewBox="0 0 16 16" width="1em" height="1em" aria-hidden="true" focusable="false">
+      <rect x="4" y="4" width="8" height="8" rx="1" fill="currentColor" />
     </svg>
   );
 }

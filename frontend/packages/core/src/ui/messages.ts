@@ -13,17 +13,21 @@ export const messages = {
   answerLabel: "答え",
   answerPlaceholder: "答えを書く（選択肢を押しても答えられます）",
   composerOff: "いまは入力できません",
-  send: "送る",
+  send: "送信",
+  stop: "停止",
+  stopped: "停止しました",
   sending: "考えています",
-  delegate: "代わりに操作する",
-  back: "前の画面に戻る",
-  done: "終わった",
-  skip: "飛ばす",
+  done: "完了",
+  approve: "許可する",
+  deny: "拒否する",
+  skipOperation: "この操作をスキップ",
+  skipQuestion: "この質問をスキップ",
+  cancel: "この操作を中止",
+  irreversible: "元に戻せない操作のおそれがあります。内容を確かめてから、許可するかを選んでください。",
   close: "閉じる",
-  restart: "始め直す",
-  startOver: "もう一度始める",
-  retry: "もう一度送る",
-  unexpected: "うまく動きませんでした",
+  restart: "最初からやり直す",
+  retry: "再試行",
+  cursor: "annai",
   dragHandle: "つかんでパネルを動かす",
   resizeHandle: "つかんでパネルの大きさを変える",
   collapse: "畳む",
@@ -32,40 +36,39 @@ export const messages = {
 
 // cardTitles は、短い文言がない操作を、タイムラインに出すときの見出しを表す。
 export const cardTitles: Readonly<Record<ActionType, string>> = {
-  click: "示した場所を押す",
-  input: "示した欄に入力する",
-  back: "前の画面に戻る",
+  operate: "annai が操作する",
   request: "あなたが操作する",
   ask: "質問に答える",
-  finish: "案内を終える",
-  unable: "案内をやめる",
+  finish: "結果を伝える",
 };
 
-// statusLabels は、タイムラインの操作の進み具合ごとに、画面読み上げに渡す文言を表す。
+// statusLabels は、タイムラインの操作の状態ごとに、画面読み上げに渡す文言を表す。
 export const statusLabels: Readonly<Record<CardStatus, string>> = {
-  current: "いまの手順",
+  current: "実行中",
+  waiting: "確認中",
   done: "完了",
-  skipped: "飛ばした",
-  failed: "うまくいかなかった",
+  skipped: "スキップ",
+  failed: "失敗",
+};
+
+// statusSymbols は、タイムラインの操作の状態ごとに、行の頭に出す記号を表す。
+export const statusSymbols: Readonly<Record<CardStatus, string>> = {
+  current: "●",
+  waiting: "●",
+  done: "✓",
+  skipped: "–",
+  failed: "!",
 };
 
 // problemMessages は、Run が止まった理由ごとに、利用者に見せる文言を表す。
 export const problemMessages: Readonly<Record<Problem, string>> = {
-  "not-found": "案内が終わりました。始め直してください",
-  conflict: "うまく動きませんでした",
-  retryable: "案内できませんでした",
-  "too-large": "この画面では案内できません",
-  limit: "利用の上限を超えました。始め直してください",
-  busy: "混み合っています。しばらくしてから送ってください",
-  unavailable: "いまは使えません",
-  network: "通信できません",
-  unexpected: "うまく動きませんでした",
-};
-
-// statusSymbols は、タイムラインの操作の進み具合ごとに、行の頭に出す記号を表す。
-export const statusSymbols: Readonly<Record<CardStatus, string>> = {
-  current: "●",
-  done: "✓",
-  skipped: "–",
-  failed: "!",
+  "not-found": "有効期限が切れました。最初からやり直してください",
+  conflict: "エラーが発生しました。もう一度お試しください",
+  retryable: "エラーが発生しました。もう一度お試しください",
+  "too-large": "このページには対応していません",
+  limit: "利用上限に達しました。最初からやり直してください",
+  busy: "混み合っています。しばらくしてからもう一度お試しください",
+  unavailable: "現在ご利用いただけません",
+  network: "通信エラーが発生しました。接続を確認して、もう一度お試しください",
+  unexpected: "エラーが発生しました。もう一度お試しください",
 };

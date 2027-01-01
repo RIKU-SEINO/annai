@@ -30,7 +30,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description 前の操作の結果と新しい画面を受け取り、次の操作を返す */
+        /** @description 前の応答の後に起きた出来事と新しい画面を受け取り、次の操作を返す */
         post: operations["Runs_continueRun"];
         delete?: never;
         options?: never;
@@ -45,25 +45,26 @@ export interface components {
         /** @description 次の1つの操作 */
         Action: {
             type: components["schemas"]["ActionType"];
-            /**
-             * Format: int32
-             * @description 操作する要素のインデックス。click と input では必須で、request ではハイライトできる要素があるときのみ含む
-             */
-            target?: number;
-            /** @description 入力する内容。input のときのみ含む */
-            value?: string;
-            /** @description 操作を表す短い文言。ハイライトした要素の横とパネルに表示する。click と input では含み、request では含むことがある */
+            /** @description 実行する操作。operate のときのみ含む */
+            operation?: components["schemas"]["Operation"];
+            /** @description 枠で囲む要素のインデックス。request のときのみ、囲む要素があれば含む */
+            targets?: number[];
+            /** @description 操作を表す短い文言。操作の行に表示する。operate では含み、request では含むことがある */
             label?: string;
-            /** @description パネルに表示する説明。request では依頼の内容を、ask では質問を書く */
+            /** @description パネルに表示する説明。request では依頼の内容を、ask では質問を、finish では結果を書く */
             message: string;
             /** @description 質問の選択肢。ask のときのみ、2〜4つ含む */
             options?: components["schemas"]["Option"][];
+            /** @description 伝える結果。finish のときのみ含む */
+            outcome?: components["schemas"]["Outcome"];
+            /** @description 目的の全体か一部を達成できなかった原因。outcome が partially-achieved か unachievable のときのみ含む */
+            reason?: components["schemas"]["Reason"];
         };
         /**
-         * @description 次の操作の種類。finish と unable で Run が終了する
+         * @description 次の操作の種類。どの種類でも Run は終了しない
          * @enum {string}
          */
-        ActionType: "click" | "input" | "back" | "request" | "ask" | "finish" | "unable";
+        ActionType: "operate" | "request" | "ask" | "finish";
         /** @description ask への利用者の回答。option と text のどちらか1つのみを含める */
         Answer: {
             /**
@@ -75,17 +76,56 @@ export interface components {
             text?: string;
         };
         ContinueRunRequest: {
-            result: components["schemas"]["StepResult"];
-            /** @description 前の操作が ask のときのみ含められる */
-            answer?: components["schemas"]["Answer"];
+            /**
+             * Format: int32
+             * @description クライアントが最後に表示したステップの番号（1 から）
+             */
+            base_step: number;
+            event: components["schemas"]["Event"];
             page: components["schemas"]["Page"];
         };
+        /** @description 前の応答の後に起きた出来事 */
+        Event: {
+            type: components["schemas"]["EventType"];
+            /** @description 操作に成功したか。operated のときのみ含める */
+            succeeded?: boolean;
+            /** @description 質問への回答。answered のときのみ含める */
+            answer?: components["schemas"]["Answer"];
+            /** @description 新しい目的。goal のときのみ含める */
+            goal?: string;
+        };
+        /**
+         * @description 前の応答の後に起きた出来事の種類
+         * @enum {string}
+         */
+        EventType: "operated" | "cancelled" | "changed" | "completed" | "skipped" | "answered" | "goal";
+        /** @description annai がページに対して実行する操作 */
+        Operation: {
+            kind: components["schemas"]["OperationKind"];
+            /**
+             * Format: int32
+             * @description 操作する要素のインデックス。click と input のときのみ含む
+             */
+            target?: number;
+            /** @description 入力する内容。input のときのみ含む */
+            value?: string;
+        };
+        /**
+         * @description annai がページに対して実行する操作の種類
+         * @enum {string}
+         */
+        OperationKind: "click" | "input" | "back" | "forward";
         /** @description 質問の選択肢 */
         Option: {
             label: string;
             /** @description 選択肢の補足。補足がないときは含まない */
             description?: string;
         };
+        /**
+         * @description finish で伝える結果
+         * @enum {string}
+         */
+        Outcome: "achieved" | "partially-achieved" | "unachievable";
         /** @description 画面。入力欄の値は含まない */
         Page: {
             /** @description オリジンとパス。クエリとフラグメントは含まない */
@@ -104,20 +144,27 @@ export interface components {
             status: number;
             detail?: string;
         };
+        /**
+         * @description 目的の全体か一部を達成できなかった原因
+         * @enum {string}
+         */
+        Reason: "not-offered" | "not-eligible" | "not-found" | "unclear-goal" | "unrelated-goal" | "prohibited" | "unknown";
         RunResponse: {
             /** Format: uuid */
             run_id: string;
+            /**
+             * Format: int32
+             * @description この応答のステップの番号（1 から）。次に続けるときの base_step に使う
+             */
+            step: number;
             action: components["schemas"]["Action"];
+            /** @description 前の依頼が済んだと判断したか。最後に表示した操作が request のときのみ含む */
+            previous_done?: boolean;
         };
         StartRunRequest: {
             goal: string;
             page: components["schemas"]["Page"];
         };
-        /**
-         * @description 前の操作の結果
-         * @enum {string}
-         */
-        StepResult: "done" | "skipped" | "failed";
     };
     responses: never;
     parameters: never;

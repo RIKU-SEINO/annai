@@ -9,14 +9,24 @@ const PageSchema = v.pipe(
   v.transform(toSendablePage),
 );
 
-const StepResultSchema = v.picklist(["done", "skipped", "failed"]);
-
 const AnswerSchema = v.union([
   v.object({ option: v.pipe(v.number(), v.integer(), v.minValue(0)) }),
   v.object({ text: v.string() }),
 ]);
 
+const EventSchema = v.variant("type", [
+  v.object({ type: v.literal("operated"), succeeded: v.boolean() }),
+  v.object({ type: v.literal("cancelled") }),
+  v.object({ type: v.literal("changed") }),
+  v.object({ type: v.literal("completed") }),
+  v.object({ type: v.literal("skipped") }),
+  v.object({ type: v.literal("answered"), answer: AnswerSchema }),
+  v.object({ type: v.literal("goal"), goal: v.string() }),
+]);
+
 const StoredActionSchema = v.pipe(ActionSchema, v.transform(toAction));
+
+const StepNumberSchema = v.pipe(v.number(), v.integer(), v.minValue(1));
 
 const PendingRequestSchema = v.variant("endpoint", [
   v.object({
@@ -28,24 +38,29 @@ const PendingRequestSchema = v.variant("endpoint", [
     endpoint: v.literal("continue"),
     key: v.string(),
     runId: v.string(),
-    body: v.object({ result: StepResultSchema, answer: v.exactOptional(AnswerSchema), page: PageSchema }),
+    body: v.object({ base_step: StepNumberSchema, event: EventSchema, page: PageSchema }),
   }),
 ]);
 
 const SessionStepSchema = v.variant("kind", [
   v.object({ kind: v.literal("sending"), request: PendingRequestSchema }),
-  v.object({ kind: v.literal("showing"), action: StoredActionSchema, url: v.string() }),
-  v.object({ kind: v.literal("settling"), result: StepResultSchema, answer: v.exactOptional(AnswerSchema) }),
-  v.object({ kind: v.literal("ended"), action: StoredActionSchema }),
+  v.object({ kind: v.literal("operating"), action: StoredActionSchema }),
+  v.object({ kind: v.literal("settling"), event: EventSchema }),
+  v.object({ kind: v.literal("showing"), action: StoredActionSchema, confirm: v.exactOptional(v.literal(true)) }),
+  v.object({ kind: v.literal("finished") }),
+  v.object({ kind: v.literal("stopped") }),
 ]);
 
 const TimelineEntrySchema = v.variant("kind", [
+  v.object({ kind: v.literal("goal"), text: v.string() }),
+  v.object({ kind: v.literal("answer"), text: v.string() }),
   v.object({
     kind: v.literal("action"),
     action: StoredActionSchema,
-    status: v.picklist(["current", "done", "skipped", "failed"]),
+    status: v.picklist(["current", "waiting", "done", "skipped", "failed"]),
+    confirm: v.exactOptional(v.literal(true)),
   }),
-  v.object({ kind: v.literal("answer"), text: v.string() }),
+  v.object({ kind: v.literal("stopped") }),
 ]);
 
 const TimelineSchema = v.pipe(v.array(TimelineEntrySchema), v.maxLength(maxTimelineEntries));
@@ -54,7 +69,7 @@ const TimelineSchema = v.pipe(v.array(TimelineEntrySchema), v.maxLength(maxTimel
 // 保存した画面も、送信する前と同じく toSendablePage で検証する。
 const SessionSchema = v.object({
   runId: v.exactOptional(v.string()),
-  goal: v.exactOptional(v.string()),
+  shownStep: v.exactOptional(StepNumberSchema),
   timeline: v.exactOptional(TimelineSchema),
   step: SessionStepSchema,
 });

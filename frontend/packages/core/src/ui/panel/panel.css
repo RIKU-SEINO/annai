@@ -208,3 +208,15 @@
     medium / 1.6 system-ui,
     sans-serif;
 }
+
+/* annai-panel__link は、ボタンの直下に小さく表示する、補助の操作のボタンを表す。 */
+.annai-panel button.annai-panel__link {
+  align-self: flex-start;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--annai-muted);
+  font-size: 0.8125em;
+  font-weight: 400;
+  text-decoration: underline;
+}

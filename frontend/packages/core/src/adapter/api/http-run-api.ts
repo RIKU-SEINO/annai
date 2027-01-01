@@ -43,7 +43,13 @@ async function send(request: () => Promise<SentResponse>): Promise<Outcome<RunRe
   const { response } = sent;
   if (response.ok) {
     const parsed = v.parse(RunResponseSchema, sent.data);
-    return { ok: true, value: { run_id: parsed.run_id, action: toAction(parsed.action) } };
+    const value: RunResponse = {
+      run_id: parsed.run_id,
+      step: parsed.step,
+      action: toAction(parsed.action),
+      ...(parsed.previous_done === undefined ? {} : { previous_done: parsed.previous_done }),
+    };
+    return { ok: true, value };
   }
   const problem = v.safeParse(ProblemTypeSchema, sent.error);
   if (!problem.success) throw new Error(`unexpected error response: ${response.status}`);
