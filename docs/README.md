@@ -5,7 +5,7 @@
 | [project/](project/README.md) | 何のために、何を目指すか（背景、ゴール、ロードマップ） |
 | [design/](design/README.md) | 何を、どう作るか |
 | [research/](research/README.md) | LLMの学習と推論の手法を、annaiのaction予測で試して比べる |
-| [guidelines/](guidelines/) | コードをどう書くか（[開発環境](guidelines/development.md)、[バックエンド](guidelines/backend/README.md)、[フロントエンド](guidelines/frontend/README.md)） |
+| [guidelines/](guidelines/) | コードと文書をどう書くか（[書き方](guidelines/writing.md)、[用語](guidelines/common.md)、[開発環境](guidelines/development.md)、[バックエンド](guidelines/backend/README.md)、[フロントエンド](guidelines/frontend/README.md)） |
 
 ## 置き場所の基準
 
