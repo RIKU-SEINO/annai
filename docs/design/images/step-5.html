@@ -1,0 +1,449 @@
+<!doctype html>
+<html lang="ja">
+<meta charset="utf-8">
+<title>ステップ5 行動についての質問に回答する</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font:10px/1.45 "Noto Sans CJK JP","Noto Sans JP","Hiragino Sans",sans-serif;color:#222;background:#fff}
+.s{position:relative;width:680px;height:520px;border:1px solid #9aa4ad;border-radius:8px;overflow:hidden;background:#fff}
+.bar{height:26px;background:#e6eaed;display:flex;align-items:center;gap:6px;padding:0 12px}.bar i{width:9px;height:9px;border-radius:50%;background:#b9c2ca}.bar span{margin-left:8px;background:#fff;border-radius:4px;padding:1px 10px;color:#66727d;flex:1}
+.util{height:26px;padding:0 10px;background:#eef3e2;border-bottom:1px solid #9bb35a;display:flex;align-items:center;gap:6px}.util b{font-size:13px;color:#3f6b12}.util em{margin-left:auto;font-style:normal;font-size:8.5px;color:#1a4fa0}
+.tabs{display:flex;background:#5b8a1f}.tabs span{flex:1;text-align:center;color:#fff;padding:5px 0;border-right:1px solid #a9c47c;font-size:10px}.tabs .on{background:#fff;color:#3f6b12}
+.cols{display:flex;height:440px}.side{width:112px;background:#f6f6ea;border-right:1px solid #c8cfb4;padding:5px}.side h5{background:#d9e4bd;padding:1px 5px;margin:4px 0 2px;font-size:9.5px}.side li{list-style:none;color:#1a4fa0;text-decoration:underline;padding-left:8px;font-size:9.5px;line-height:1.6}
+.main{flex:1;padding:6px 10px}.ad{width:78px;padding:5px;border-left:1px solid #ddd;text-align:center;font-weight:700}.ad div{padding:8px 2px;margin-bottom:6px;line-height:1.35}.b1{background:#ffe04a;color:#c00000}.b2{background:#d6409f;color:#fff}.b3{background:#2f7fc4;color:#fff}.ad big{font-size:18px}.ad p{font-weight:400;font-size:7.5px;text-align:left;color:#555}
+.warn{border:2px solid #d00000;color:#d00000;padding:3px 6px;font-weight:700;margin-bottom:5px}
+h3{font-size:11px;background:#e3ecd0;border-left:4px solid #5b8a1f;padding:1px 6px;margin:4px 0}.news li{list-style:none;color:#1a4fa0;text-decoration:underline}
+table{border-collapse:collapse;width:100%}th,td{border:1px solid #b8b8a4;padding:1.5px 5px;font-weight:400;text-align:left}th{background:#f1f1e2}.k th{width:112px}.k td{height:21px}.k .c{width:70px;white-space:nowrap;border-left:0}.k td:empty{display:none}
+a{color:#1a4fa0;text-decoration:underline}.lk{color:#1a4fa0;text-decoration:underline}.nt,th b,.nt b{color:#c00000;font-weight:400;font-size:8.5px}.nt{margin:3px 0}
+s{display:inline-block;height:14px;border:1px solid #888;background:#fff;vertical-align:middle}.bt{text-align:center;margin-top:8px}u{display:inline-block;text-decoration:none;border:1px solid #888;background:linear-gradient(#fff,#d8d8d8);padding:3px 9px;margin:0 3px}
+.hl{position:relative;z-index:2;border-radius:3px;box-shadow:0 0 0 3px #fff,0 0 0 7px #e8590c,0 0 0 2000px #1c23294d}a.hl{background:#fff;padding:0 2px}.tabs .hl{background:#5b8a1f}.g{background:#fff;margin:9px 0}
+.l{position:absolute;z-index:4;background:#e8590c;background:#c94b08;color:#fff;font-size:16px;font-weight:700;line-height:1.35;border-radius:7px;padding:6px 13px;box-shadow:0 3px 10px #0005}.l::before{content:"";position:absolute;left:var(--x);top:-6px;width:13px;height:13px;background:#c94b08;transform:rotate(45deg)}.l.dn::before{top:auto;bottom:-6px}
+.w{position:absolute;z-index:5;width:290px;background:#fff;border-radius:10px;box-shadow:0 8px 26px #0007;overflow:hidden;font-size:15px;line-height:1.5}.w header{height:32px;background:#c94b08;color:#fff;display:flex;align-items:center;padding:0 12px;font-weight:700}.w header::before{content:"";width:15px;height:15px;margin-right:8px;background:radial-gradient(circle,#fff 1.4px,transparent 1.6px) 0 0/5px 5px}.w header span{flex:1}.w header i{font-style:normal;font-weight:400}.w p{padding:9px 13px}.w .q{margin:10px 12px 0 44px;background:#fff0e6;border-radius:8px;padding:4px 10px}.w .t{margin:0 12px 11px;border:1px solid #c5ccd2;border-radius:5px;padding:3px 10px;color:#66727d;font-size:14px}
+.o{display:inline-block;border-radius:5px;padding:3px 13px;margin:6px 6px 0 0;border:1px solid #c94b08;color:#b8440a;font-weight:700}.o.on{background:#c94b08;color:#fff}
+
+/* theme.css は、annai の色を表す。色はこのファイルのみで定義し、ほかの CSS は変数で参照する。 */
+.annai-theme {
+  display: contents;
+  /* color-scheme は、サイトがダークモードであっても、入力欄の文字やカーソルの色を annai の配色に合わせる。 */
+  color-scheme: light;
+  /* accent は、見出しと主要なボタンと、ハイライトの label の背景の色を表す。白い文字とのコントラストを確保する濃さにする。 */
+  --annai-accent: #c94b08;
+  /* accent-text は、白い背景の上に表示するオレンジの文字の色を表す。 */
+  --annai-accent-text: #b8440a;
+  /* accent-ring は、ハイライトの枠と、キーボードのフォーカスの枠の色を表す。 */
+  --annai-accent-ring: #e8590c;
+  /* accent-soft は、目的を表示する欄の背景の色を表す。 */
+  --annai-accent-soft: #fff0e6;
+  --annai-on-accent: #ffffff;
+  --annai-surface: #ffffff;
+  --annai-text: #28253d;
+  --annai-muted: #66727d;
+  --annai-border: #c5ccd2;
+  /* danger は、エラーのメッセージと、失敗した操作の色を表す。 */
+  --annai-danger: #b42318;
+  --annai-disabled: #f1f3f5;
+}
+/* panel.css は、パネルのスタイルを表す。Shadow Root の中のみで読み込む。色は theme.css の変数で参照する。 */
+.annai-panel {
+  position: fixed;
+  right: 1em;
+  bottom: 1em;
+  z-index: 2147483647;
+  display: flex;
+  flex-direction: column;
+  width: 24em;
+  height: min(30em, 60vh);
+  min-width: 18em;
+  max-width: min(40em, calc(100vw - 2em));
+  min-height: 12em;
+  max-height: 90vh;
+  box-sizing: border-box;
+  overflow: hidden;
+  border-radius: 0.75em;
+  background: var(--annai-surface);
+  color: var(--annai-text);
+  box-shadow: 0 0.5em 1.5em rgb(0 0 0 / 25%);
+  font:
+    medium / 1.6 system-ui,
+    sans-serif;
+}
+
+.annai-panel[hidden] {
+  display: none;
+}
+
+.annai-panel__resize {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 1;
+  width: 0.875em;
+  height: 0.875em;
+  cursor: nwse-resize;
+  touch-action: none;
+}
+
+.annai-panel__header {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 0.5em;
+  padding: 0.25em 0.25em 0.25em 0.75em;
+  background: var(--annai-accent);
+  color: var(--annai-on-accent);
+  cursor: move;
+  touch-action: none;
+  user-select: none;
+}
+
+.annai-panel__grip {
+  width: 0.625em;
+  height: 1em;
+  background-image: radial-gradient(circle, currentcolor 1.5px, transparent 1.5px);
+  background-size: 0.3125em 0.3333em;
+  opacity: 0.8;
+}
+
+.annai-panel__title {
+  flex: 1;
+  font-weight: 700;
+}
+
+.annai-panel button.annai-panel__icon-button {
+  display: grid;
+  place-items: center;
+  width: 2em;
+  height: 2em;
+  padding: 0;
+  border: 0;
+  border-radius: 0.375em;
+  background: transparent;
+  color: inherit;
+}
+
+.annai-panel button.annai-panel__icon-button:hover {
+  background: rgb(255 255 255 / 20%);
+}
+
+.annai-panel__minimize {
+  width: 0.75em;
+  border-top: 2px solid currentcolor;
+}
+
+.annai-panel__visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.annai-panel__options {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5em;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.annai-panel__option-description {
+  display: block;
+  font-size: 0.875em;
+  font-weight: 400;
+  color: var(--annai-muted);
+}
+
+.annai-panel__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5em;
+}
+
+.annai-panel textarea {
+  box-sizing: border-box;
+  color: var(--annai-text);
+  caret-color: var(--annai-text);
+  width: 100%;
+  padding: 0.375em 0.5em;
+  border: 1px solid var(--annai-border);
+  border-radius: 0.375em;
+  font: inherit;
+}
+
+.annai-panel button {
+  padding: 0.375em 0.875em;
+  border: 1px solid var(--annai-accent);
+  border-radius: 0.375em;
+  background: var(--annai-accent);
+  color: var(--annai-on-accent);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.annai-panel button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.annai-panel button.annai-panel__secondary,
+.annai-panel .annai-panel__options button {
+  background: var(--annai-surface);
+  color: var(--annai-accent-text);
+}
+
+.annai-panel .annai-panel__options button {
+  width: 100%;
+  text-align: left;
+}
+
+.annai-launcher {
+  position: fixed;
+  right: 1em;
+  bottom: 1em;
+  z-index: 2147483647;
+  padding: 0.5em 1em;
+  border: 0;
+  border-radius: 999px;
+  background: var(--annai-accent);
+  color: var(--annai-on-accent);
+  box-shadow: 0 0.25em 0.75em rgb(0 0 0 / 25%);
+  font:
+    700 medium / 1.6 system-ui,
+    sans-serif;
+  cursor: pointer;
+}
+
+.annai-fallback__button {
+  padding: 0.375em 0.875em;
+  border: 1px solid var(--annai-accent);
+  border-radius: 0.375em;
+  background: var(--annai-accent);
+  color: var(--annai-on-accent);
+  font: inherit;
+  cursor: pointer;
+}
+
+.annai-panel button:focus-visible,
+.annai-panel textarea:focus-visible,
+.annai-launcher:focus-visible,
+.annai-fallback__button:focus-visible {
+  outline: 3px solid var(--annai-accent-ring);
+  outline-offset: 2px;
+}
+
+.annai-panel__header button.annai-panel__icon-button:focus-visible {
+  outline-color: var(--annai-on-accent);
+  outline-offset: -3px;
+}
+
+.annai-fallback {
+  position: fixed;
+  right: 1em;
+  bottom: 1em;
+  z-index: 2147483647;
+  padding: 0.75em;
+  border-radius: 0.75em;
+  background: var(--annai-surface);
+  color: var(--annai-text);
+  box-shadow: 0 0.5em 1.5em rgb(0 0 0 / 25%);
+  font:
+    medium / 1.6 system-ui,
+    sans-serif;
+}
+/* chat.css は、パネルの中のタイムラインと入力欄のスタイルを表す。色は theme.css の変数で参照する。 */
+.annai-chat__log {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 0.625em;
+  min-height: 0;
+  padding: 0.75em;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.annai-chat__welcome {
+  margin: auto;
+  color: var(--annai-muted);
+  text-align: center;
+}
+
+.annai-chat__annai,
+.annai-chat__user,
+.annai-chat__typing {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.annai-chat__annai--error {
+  color: var(--annai-danger);
+}
+
+.annai-chat__user {
+  align-self: flex-end;
+  max-width: 85%;
+  padding: 0.375em 0.75em;
+  border-radius: 0.875em 0.875em 0.25em;
+  background: var(--annai-accent-soft);
+}
+
+.annai-chat__card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5em;
+}
+
+.annai-chat__card-head {
+  display: flex;
+  align-items: baseline;
+  gap: 0.5em;
+  color: var(--annai-muted);
+  font-size: 0.875em;
+}
+
+.annai-chat__card-symbol {
+  flex: none;
+  width: 1em;
+  text-align: center;
+  font-weight: 700;
+}
+
+.annai-chat__card--current .annai-chat__card-symbol {
+  color: var(--annai-accent);
+}
+
+.annai-chat__card--failed .annai-chat__card-symbol {
+  color: var(--annai-danger);
+}
+
+.annai-chat__card-title {
+  overflow-wrap: anywhere;
+}
+
+.annai-chat__card--current .annai-chat__card-title {
+  color: var(--annai-text);
+  font-weight: 700;
+}
+
+.annai-chat__typing {
+  display: flex;
+  align-items: center;
+  gap: 0.375em;
+  color: var(--annai-muted);
+}
+
+.annai-chat__dots {
+  display: inline-flex;
+  gap: 0.25em;
+}
+
+.annai-chat__dots span {
+  width: 0.375em;
+  height: 0.375em;
+  border-radius: 50%;
+  background: currentcolor;
+  animation: annai-chat-blink 1.2s infinite ease-in-out;
+}
+
+.annai-chat__dots span:nth-child(2) {
+  animation-delay: 0.2s;
+}
+
+.annai-chat__dots span:nth-child(3) {
+  animation-delay: 0.4s;
+}
+
+@keyframes annai-chat-blink {
+  0%,
+  80%,
+  100% {
+    opacity: 0.25;
+  }
+
+  40% {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .annai-chat__dots span {
+    animation: none;
+    opacity: 0.6;
+  }
+}
+
+.annai-chat__composer {
+  display: grid;
+  flex: none;
+  grid-template-columns: 1fr auto;
+  align-items: end;
+  gap: 0.5em;
+  margin: 0.5em 0.75em 0.75em;
+  padding: 0.375em 0.375em 0.375em 0.75em;
+  border: 1px solid var(--annai-border);
+  border-radius: 1em;
+  background: var(--annai-surface);
+}
+
+.annai-chat__composer:focus-within {
+  border-color: var(--annai-accent-ring);
+  box-shadow: 0 0 0 2px var(--annai-accent-ring);
+}
+
+.annai-chat__composer--multiline {
+  grid-template-columns: 1fr;
+  padding-top: 0.5em;
+}
+
+.annai-chat__composer--multiline .annai-chat__send {
+  justify-self: end;
+}
+
+.annai-panel .annai-chat__composer textarea {
+  align-self: center;
+  max-height: 8em;
+  padding: 0.25em 0;
+  border: 0;
+  background: transparent;
+  line-height: 1.5;
+  resize: none;
+  overflow-y: auto;
+}
+
+.annai-panel .annai-chat__composer textarea:focus-visible {
+  outline: none;
+}
+
+.annai-chat__composer:has(textarea:disabled) {
+  background: var(--annai-disabled);
+}
+
+.annai-panel button.annai-chat__send {
+  display: grid;
+  place-items: center;
+  width: 2.25em;
+  height: 2.25em;
+  padding: 0;
+  border-radius: 0.625em;
+  font-size: 1em;
+}
+
+.s{display:none;border:0;border-radius:0}.s:target{display:block}
+.s .annai-panel{position:absolute;right:16px;bottom:16px;width:290px;font-size:12.5px;font-family:"Hiragino Sans",system-ui,sans-serif}
+.annai-panel *{box-sizing:border-box}
+.hl{box-shadow:0 0 0 3px #fff,0 0 0 7px #e8590c}
+.annai-skip-row{display:flex;justify-content:flex-start;margin-top:-0.125em}
+.annai-panel button.annai-skip{padding:0;border:0;background:none;color:var(--annai-muted);font-weight:400;font-size:0.875em;text-decoration:underline}
+</style>
+<div class="s" id="answered">
+  <div class="bar"><i></i><i></i><i></i><span>member.example.com/keiyaku/shokai.do?id=0123</span></div>
+  <div class="util"><b>サンプル電力</b> 会員さま専用ページ<em>サイトマップ｜文字サイズ 小 中 大｜English｜ご利用規約｜個人情報の取扱い｜ログアウト</em></div>
+  <div class="tabs"><span class="">ホーム</span><span class="on">契約情報</span><span class="">お客さま情報</span><span class="">各種手続き</span><span class="">料金・使用量</span><span class="">ポイント</span><span class="">キャンペーン</span><span class="">サポート</span></div>
+  <div class="cols"><div class="side"><h5>ご利用メニュー</h5><ul><li>使用量照会</li><li>請求書ダウンロード</li><li>料金シミュレーション</li><li>検針票の見方</li><li>口座振替のご案内</li></ul><h5>お手続き</h5><ul><li>使用開始・停止</li><li>アンペア変更</li><li>名義変更</li><li>お支払方法変更</li><li>Web明細登録</li></ul><h5>サポート</h5><ul><li>よくあるご質問</li><li>停電情報</li><li>用語集</li><li>お問い合わせ</li></ul></div><div class="main"><h3>■ ご契約内容照会・変更（電灯）</h3><p class="nt">※変更のお手続きは項目ごとに必要です。一部項目はWebではお受付できません。</p><table class="k"><tr><th>お客さま番号</th><td>01-2345-6789-0</td><td class="c"><a>照会</a></td></tr><tr><th>供給地点特定番号</th><td>03-0000-1234-5678-9012-3456</td><td class="c"><a>照会</a></td></tr><tr><th>ご契約名義</th><td>サンプル 太郎</td><td class="c"><a>照会</a> <a>変更</a></td></tr><tr><th>供給場所</th><td>東京都〇〇区1-2-3</td><td class="c"><a>照会</a> <a>変更</a></td></tr><tr><th>ご連絡先</th><td>東京都〇〇区1-2-3</td><td class="c"><a>照会</a> <a>変更</a></td></tr><tr><th>ご請求先</th><td>東京都〇〇区1-2-3</td><td class="c"><a>照会</a> <a>変更</a></td></tr><tr><th>ご送付物区分</th><td>検針票：無／請求書：有</td><td class="c"><a>照会</a> <a>変更</a></td></tr><tr><th>契約種別・容量</th><td>従量電灯B／40A</td><td class="c"><a>照会</a> <a>変更</a></td></tr><tr><th>検針区分</th><td>第12班</td><td class="c"><a>照会</a></td></tr><tr><th>お支払方法</th><td>振込用紙</td><td class="c"><a>照会</a> <a>変更</a></td></tr></table><p class="nt">※供給場所と需要場所が異なる場合は、別途お届けが必要です。</p></div>
+  <div class="ad"><div class="b1">ポイント<br><big>3倍</big><br>キャンペーン</div><div class="b2">ガスも<br>まとめて<br>おトク!</div><div class="b3">アプリ版<br>はこちら</div><p>※適用には条件があります。詳しくは約款をご確認ください。</p></div></div>
+  <div class="annai-theme"><section class="annai-panel" style="height:360px"><header class="annai-panel__header"><span class="annai-panel__grip"></span><span class="annai-panel__title">annai</span><button type="button" class="annai-panel__icon-button"><span class="annai-panel__minimize"></span></button></header><div class="annai-chat__log"><p class="annai-chat__user"><span>請求書の送付先を変えたい</span></p><p class="annai-chat__annai annai-chat__annai--normal"><span>送付先は、次のどちらの方法でも変えられます。どちらで進めますか？</span></p><p class="annai-chat__user"><span>Webで届け出る</span></p><p class="annai-chat__typing">考えています<span class="annai-chat__dots"><span></span><span></span><span></span></span></p></div><form class="annai-chat__composer"><textarea rows="1" placeholder="いまは入力できません" disabled></textarea><button type="button" class="annai-chat__send" aria-label="停止"><svg viewBox="0 0 16 16" width="1em" height="1em" aria-hidden="true"><rect x="4" y="4" width="8" height="8" rx="1.5" fill="currentColor"/></svg></button></form></section></div></div>
+</html>
